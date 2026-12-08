@@ -1,0 +1,120 @@
+import EZFeedRules
+import Foundation
+import Testing
+@testable import EZFeedDev
+
+/// DX12, DX-T5: EZFeedDev's log file.
+struct DevLogTests {
+    @Test func dx12_aLineHasThePrefixTheCodeAndNumbersOnly() {
+        let line = DevLog.line(.cofidLoaded, [.ms: 45, .foods: 2887], now: Date(timeIntervalSince1970: 1_796_718_600))
+        #expect(line == "EZFEEDDEV 2026-12-08T08:30:00Z COFID_LOADED ms=45 foods=2887")
+    }
+
+    @Test func dx12_filesOlderThanSevenDaysAreDeleted() throws {
+        let folder = URL.temporaryDirectory.appending(path: "devlog-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let now = Date()
+        let old = folder.appending(path: "ezfeed-dev-old.log")
+        let recent = folder.appending(path: "ezfeed-dev-recent.log")
+        for (file, days) in [(old, 8.0), (recent, 6.0)] {
+            try Data("x\n".utf8).write(to: file)
+            try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-days * 86_400)],
+                                                  ofItemAtPath: file.path)
+        }
+        DevLog.write(.storeOpened, [:], now: now, folder: folder)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        #expect(!names.contains("ezfeed-dev-old.log"))
+        #expect(names.contains("ezfeed-dev-recent.log"))
+        #expect(names.count == 2)
+    }
+
+    /// DX-T5: a planted food name and weight never reach the log.
+    @Test @MainActor func dxT5_aLoggedFoodNameAndWeightNeverReachTheFile() async throws {
+        let model = await sampleModel(.empty)
+        let food = Food(id: .own(UUID()), name: "Plantedfoodname", per100g: Nutrients([.energyKcal: 100]))
+        model.log(food, grams: 173, via: "check")
+        let files = try FileManager.default.contentsOfDirectory(at: DevLog.folder, includingPropertiesForKeys: nil)
+        let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+        #expect(text.contains("LOGGED"))
+        #expect(!text.contains("Plantedfoodname"))
+        #expect(!text.contains("173"))
+    }
+}
+
+/// E6, CEO-6: Health readings.
+struct HealthTests {
+    @Test func e6_readingsOutOfRangeAreIgnoredAndTheNewestGoodOneWins() {
+        let snapshot = HealthSnapshot.make(
+            weights: [(80, at("2026-12-01T08:00")), (300, at("2026-12-07T08:00")), (79, at("2026-12-05T08:00"))],
+            heightsCm: [(500, at("2026-12-06T08:00"))],
+            days: [])
+        #expect(snapshot.weightKg == 79)
+        #expect(snapshot.weightAt == at("2026-12-05T08:00"))
+        #expect(snapshot.heightCm == nil)
+    }
+
+    @Test func ceo6_weightIsAskedAfter7DaysWhenLosingWeightAnd14Otherwise() {
+        let now = at("2026-12-08T08:00")
+        let eightDays = at("2026-11-30T07:00")
+        #expect(WeightCheck.needsWeight(lastReading: eightDays, goal: .loseWeight, now: now))
+        #expect(!WeightCheck.needsWeight(lastReading: eightDays, goal: .eatBetter, now: now))
+        #expect(WeightCheck.needsWeight(lastReading: nil, goal: .eatBetter, now: now))
+    }
+}
+
+/// E27, ENG-T19: the expiry warning from day 80.
+struct ExpiryLineTests {
+    let built = at("2026-12-08T10:00")
+
+    @Test func e27_day79SaysNothing() {
+        #expect(ExpiryLine.line(buildDate: built, now: at("2027-02-25T12:00"), calendar: london) == nil)
+    }
+
+    @Test func e27_day80NamesTheDayItStopsOpening() {
+        #expect(ExpiryLine.line(buildDate: built, now: at("2027-02-26T12:00"), calendar: london)
+            == "Expires 8 March: update in TestFlight.")
+    }
+
+    @Test func e27_noBuildDateSaysNothing() {
+        #expect(ExpiryLine.line(buildDate: nil, now: at("2027-02-26T12:00"), calendar: london) == nil)
+    }
+}
+
+/// E57, ENG-T21: the early use check.
+struct UseCheckTests {
+    @Test func e57_theMedianSkipsUntimedLogs() {
+        #expect(UseCheck.median([9, -1, 3, 5]) == 5)
+        #expect(UseCheck.median([4, 8, -1, 2, 6]) == 5)
+        #expect(UseCheck.median([-1]) == nil)
+        #expect(UseCheck.line(6.6) == "Median log: 7 s")
+    }
+
+    @Test func e57_aOneTapLogCountsOnlyWithinTenMinutesOfOpening() {
+        let opened = at("2026-12-08T08:00")
+        #expect(UseCheck.oneTapSeconds(activeSince: opened, now: opened.addingTimeInterval(4)) == 4)
+        #expect(UseCheck.oneTapSeconds(activeSince: opened, now: opened.addingTimeInterval(601)) == nil)
+        #expect(UseCheck.oneTapSeconds(activeSince: nil, now: opened) == nil)
+    }
+}
+
+/// DR-8, DR-21, Design T4: the Today layout follows the window and the fold, never the hinge angle. Sizes from
+/// ~/.claude/reference/iphone-duo.md section 9.
+struct DuoShapeTests {
+    @Test func dr21_closedAndSideBySideAreOneColumn() {
+        #expect(TodayView.shape(size: CGSize(width: 382, height: 678), fold: nil) == .closed)
+        #expect(TodayView.shape(size: CGSize(width: 385, height: 669), fold: nil) == .closed)
+        #expect(TodayView.shape(size: CGSize(width: 678, height: 466), fold: nil) == .closed)
+    }
+
+    @Test func dr8_openFlatAndBookAreTwoHalves() {
+        #expect(TodayView.shape(size: CGSize(width: 951, height: 669), fold: nil) == .open)
+        let book = CGRect(x: 455.5, y: 0, width: 40, height: 669)
+        #expect(TodayView.shape(size: CGSize(width: 951, height: 669), fold: book) == .open)
+    }
+
+    @Test func dr21_laptopReadsAboveTheFoldAndTapsBelow() {
+        let laptop = CGRect(x: 0, y: 373.5, width: 669, height: 40)
+        #expect(TodayView.shape(size: CGSize(width: 669, height: 951), fold: laptop) == .laptop(laptop))
+    }
+}

@@ -1,0 +1,190 @@
+import EZFeedRules
+import Foundation
+import SwiftData
+
+// The stored records (ENG-T9, E28): SwiftData with its built-in iCloud sync. iCloud data only grows (E26): add
+// fields with defaults; never rename or delete one. Every field has a default, as iCloud sync needs.
+// `Schema/ezfeed-schema.json` lists every field; `SchemaTests` fails if one goes missing.
+//
+// Health readings are never stored here (CEO-6, N10): only weight and height the owner typed.
+
+@Model final class ProfileRecord {
+    var createdAt: Date = Date()
+    /// 0 until set.
+    var birthYear: Int = 0
+    var birthMonth: Int = 0
+    var sex: String = ""
+    /// Typed by the owner; used only when Apple Health has none (CEO-6).
+    var typedHeightCm: Double = 0
+    var typedWeightKg: Double = 0
+    var typedWeightAt: Date?
+    var activity: String = ActivityLevel.typical.rawValue
+    var goal: String = Goal.eatBetter.rawValue
+    var pregnant: Bool = false
+    var breastfeeding: Bool = false
+    /// N7: the eating window, minutes after midnight.
+    var firstMealMinute: Int = 7 * 60
+    var lastMealMinute: Int = 21 * 60
+    /// DR-12: when each meal time ends.
+    var breakfastEnds: Int = 10 * 60 + 30
+    var lunchEnds: Int = 14 * 60 + 30
+    var eveningMealEnds: Int = 20 * 60 + 30
+    /// D14: the "never" list.
+    var neverWords: [String] = []
+    var mealReminders: Bool = true
+    /// N5: "BMI already healthy." is shown once.
+    var bmiNoteShown: Bool = false
+    /// The first food day of use, for "Logged days: 9 of 10" (CEO-11).
+    var startedOn: String = ""
+
+    init() {}
+}
+
+@Model final class FoodRecord {
+    var id: UUID = UUID()
+    var createdAt: Date = Date()
+    /// `FoodRef`: own, cofid, packet or recipe, and its value.
+    var refKind: String = "own"
+    var refValue: String = ""
+    var name: String = ""
+    /// Per 100 g, as JSON (`NutrientsCoding`), so new nutrients need no new field.
+    var per100gJSON: Data = Data()
+    /// 0 when unknown (N8).
+    var portionGrams: Double = 0
+    var group: String = ""
+    var kindRaw: Int = 0
+    var ingredientsKnown: Bool = true
+    var ingredientsText: String = ""
+    var liked: Bool = false
+    var handsOnMinutes: Double = 0
+    var washingUpItems: Int = 0
+
+    init() {}
+}
+
+@Model final class LogRecord {
+    var id: UUID = UUID()
+    var eatenAt: Date = Date()
+    /// DR-14: "2026-12-08".
+    var foodDay: String = ""
+    var name: String = ""
+    var grams: Double = 0
+    /// For `grams`, as JSON (`NutrientsCoding`). E2: the entry's own copy.
+    var nutrientsJSON: Data = Data()
+    var refKind: String = ""
+    var refValue: String = ""
+    var group: String = ""
+    var kindRaw: Int = 0
+    var ingredientsKnown: Bool = true
+    var loggedAt: Date = Date()
+    /// ENG-T21: seconds from starting to log to saving; -1 when not measured.
+    var logSeconds: Double = -1
+    /// How it was logged: card, recent, sameAsYesterday, typeIt, food.
+    var via: String = ""
+
+    init() {}
+}
+
+enum StoreSchema {
+    static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self]
+}
+
+/// Nutrients as a JSON object of nutrient name to amount. Names a build does not know are skipped, so an older
+/// build can still read what a newer one wrote (DX-T10).
+enum NutrientsCoding {
+    static func encode(_ nutrients: Nutrients) -> Data {
+        let object = Dictionary(uniqueKeysWithValues: nutrients.values.map { ($0.key.rawValue, $0.value) })
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+    }
+
+    static func decode(_ data: Data) -> Nutrients {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Nutrients() }
+        var values: [Nutrient: Double] = [:]
+        for (key, value) in object {
+            guard let nutrient = Nutrient(rawValue: key) else { continue }
+            if let number = value as? NSNumber { values[nutrient] = number.doubleValue }
+        }
+        return Nutrients(values)
+    }
+}
+
+extension FoodRef {
+    var stored: (kind: String, value: String) {
+        switch self {
+        case .cofid(let id): ("cofid", id)
+        case .packet(let barcode): ("packet", barcode)
+        case .own(let id): ("own", id.uuidString)
+        case .recipe(let id): ("recipe", id.uuidString)
+        }
+    }
+
+    init(kind: String, value: String) {
+        switch kind {
+        case "cofid": self = .cofid(value)
+        case "packet": self = .packet(barcode: value)
+        case "recipe": self = .recipe(UUID(uuidString: value) ?? UUID())
+        default: self = .own(UUID(uuidString: value) ?? UUID())
+        }
+    }
+}
+
+extension FoodRecord {
+    var food: Food {
+        Food(id: FoodRef(kind: refKind, value: refValue), name: name, per100g: NutrientsCoding.decode(per100gJSON),
+             portionGrams: portionGrams > 0 ? portionGrams : nil, group: group, kind: FoodKind(rawValue: kindRaw),
+             ingredientsKnown: ingredientsKnown, ingredientsText: ingredientsText)
+    }
+
+    convenience init(_ food: Food) {
+        self.init()
+        update(from: food)
+    }
+
+    func update(from food: Food) {
+        let ref = food.id.stored
+        refKind = ref.kind
+        refValue = ref.value
+        name = food.name
+        per100gJSON = NutrientsCoding.encode(food.per100g)
+        portionGrams = food.portionGrams ?? 0
+        group = food.group
+        kindRaw = food.kind.rawValue
+        ingredientsKnown = food.ingredientsKnown
+        ingredientsText = food.ingredientsText
+    }
+
+    var lazyScore: Double {
+        LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems)
+    }
+}
+
+extension LogRecord {
+    var entry: LogEntry {
+        LogEntry(id: id, eatenAt: eatenAt, foodDay: FoodDay(string: foodDay) ?? FoodDay(year: 1970, month: 1, day: 1),
+                 name: name, grams: grams, nutrients: NutrientsCoding.decode(nutrientsJSON),
+                 food: FoodRef(kind: refKind, value: refValue), group: group, kind: FoodKind(rawValue: kindRaw),
+                 ingredientsKnown: ingredientsKnown)
+    }
+
+    convenience init(_ entry: LogEntry, via: String, logSeconds: Double? = nil) {
+        self.init()
+        id = entry.id
+        update(from: entry)
+        self.via = via
+        self.logSeconds = logSeconds ?? -1
+    }
+
+    func update(from entry: LogEntry) {
+        eatenAt = entry.eatenAt
+        foodDay = entry.foodDay.description
+        name = entry.name
+        grams = entry.grams
+        nutrientsJSON = NutrientsCoding.encode(entry.nutrients)
+        let ref = entry.food.stored
+        refKind = ref.kind
+        refValue = ref.value
+        group = entry.group
+        kindRaw = entry.kind.rawValue
+        ingredientsKnown = entry.ingredientsKnown
+    }
+}

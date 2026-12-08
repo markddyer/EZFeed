@@ -1,0 +1,109 @@
+# EZFeed
+
+EZFeed is a personal iPhone Duo app for easy, healthy food for one UK adult: it logs food, knows UK nutrition
+targets and limits, plans the day and week, answers "What do I eat now?", copies recipes from UK sites with an AI
+check, and runs a weekly AI recipe hunt. SwiftUI, Swift 6, iOS 27.1, SwiftData with iCloud sync. The owner is not
+a working engineer: ask him questions in plain words (global rules).
+
+**Current step:** build step 1 (set-up) done on 8 Dec 2026 except the owner's Apple and Anthropic set-up. Step 2
+(core with no AI) started on 8 Dec 2026; the food diary was dropped (D94). History and progress: `docs/status.md`.
+
+## Read first
+
+- The plan: `docs/designs/ezfeed.md` (about 440 KB; read it in parts with offset and limit). Map:
+  `grep -n "^## \|^### " docs/designs/ezfeed.md`. The current rules are in "Recommended Approach": "Parts" (1-9),
+  "Nutrition, safety and data rules" (N1-N15), "Screens", "Look and colour", "Design rules". The review sections
+  after it explain why. Find any ID with `grep -n "E38" docs/designs/ezfeed.md`.
+- What to build next: "Build order with task IDs" in the plan maps every task (CEO T1-T7, design T1-T17, ENG-T1 to
+  ENG-T22, DX-T1 to DX-T10) to build steps 0-7. Each task has Files and a Verify line.
+- `DESIGN.md`: the look (colours, type, spacing, shared parts, words). `TODOS.md`: work for later.
+- `~/.claude/reference/iphone-duo.md` before any layout work (five Safari widths do not apply: this is an app; read
+  its sizes, poses and bar sections).
+
+## Hard rules
+
+- The repository is public. Never commit personal data: made-up data only in screenshots, tests and fixtures.
+- Never commit `Config/Local.xcconfig` (team ID and keys) or `Private/` (real pages, photos, live-test results; E22).
+- The commit guard must be on in every copy: `git config core.hooksPath .githooks` (E21; `tools/doctor.sh` checks).
+- The profile and the stored food log never leave the phone and iCloud; an AI request carries one item only (N10).
+- No AI answer acts without the owner's tap (E19). Lines the owner set are never overwritten by AI (E3).
+- iCloud data only grows: add fields, never rename or delete (E26).
+- Anthropic's `ClaudeForFoundationModels` (exactly 0.2.3) is the only outside library. Model IDs live only in
+  `App/AI/AIModels.swift`.
+- `EZFeedRules` never imports `EZFeedAI` (E51; the build fails if it does).
+- Screen words: as few as possible, one line, never more than 8 words; no explainer text (DR-30, `DESIGN.md`).
+- Never delete or reset the owner's data automatically (DX15).
+
+## Layout
+
+- `EZFeedCore/`: Swift package, Foundation only, tested on Linux. `EZFeedRules` (food rules) and `EZFeedAI` (AI
+  request shapes and answer checks).
+- `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
+  `App/Dev/` (EZFeedDev only: sample flags, the styles page).
+- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run; `Words.swift` holds the screen words),
+  `App/Store/` (SwiftData records), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+- `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
+  field (add only, E26; a test checks it). `tools/`: doctor and show-screen. `Config/`: build settings.
+- `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
+- Two versions (E24): EZFeed (real data, TestFlight; `com.tracker.ezfeed`) and EZFeedDev (testing;
+  `com.tracker.ezfeed.dev`, "EZFeed Dev"), side by side. Only EZFeedDev has sample data and launch flags.
+
+## Commands
+
+Start here (the three-step start, DX4):
+
+```bash
+tools/doctor.sh                                  # "doctor: ready for the simulator", or one fix line per gap
+swift test --package-path EZFeedCore             # core tests (macOS; CI also runs them on Linux)
+tools/show-screen.sh today                       # builds EZFeedDev, saves build/screens/today.png
+```
+
+- Project: `xcodegen generate` after any change to `project.yml` or after adding files.
+- Builds, no signing: `xcodebuild build -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -quiet`
+  (and `-scheme EZFeed`).
+- App tests: `xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`
+  runs the app tests and the UI tests (one suite: add `-only-testing:EZFeedAppTests/SampleLaunchTests`; UI tests
+  only: `-only-testing:EZFeedUITests`).
+- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles> [flags]`. Flags:
+  `-sampleData day|week|empty`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
+  `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
+  default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
+  pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`).
+- Tests: narrow while working, the full set before a push, and always say which you ran (global rules). The full
+  set today: core tests plus app tests.
+- Real phone (needs `DEVELOPMENT_TEAM`; not yet run for EZFeed): build with `-destination 'id=<device id>'
+  -allowProvisioningUpdates` (a new phone also needs `-allowProvisioningDeviceRegistration`), then
+  `xcrun devicectl device install app` and `xcrun devicectl device process launch --terminate-existing
+  com.tracker.ezfeed.dev`. The phone must be unlocked.
+- TestFlight (not yet run for EZFeed; copy the steps from Little Log, the owner's other app):
+  full tests, push, CI green, raise `CURRENT_PROJECT_VERSION`, archive, export with the App Store Connect key from
+  `Config/Local.xcconfig`. Before the first upload: an app icon (none yet).
+- **Rollback (DX-T10, tested 8 Dec 2026, `AppTests/StoreVersionTests`):** an older build opens a newer build's store
+  and keeps every field it knows, but it moves the store down to its own version: **values in fields the newer build
+  added are lost**, and come back empty when the newer build returns. So: (1) fix forward with a new build when you
+  can; (2) roll back only to a build with the same stored fields (`git diff <old>..<new> -- Schema/`); (3) if you
+  must roll back past an added field, tell the owner first which values will be lost. A store that will not open
+  shows "Can't open your data. Nothing deleted." and is left as it was (DX15). The iCloud copy was not tested.
+- **Run every signing build, export and upload outside Claude's sandbox:** inside it, Xcode's sign-in is hidden.
+
+## AI
+
+- Paths: `App/AI/` and `EZFeedCore/Sources/EZFeedAI/` (from step 3: the gateway, prompts, request shapes, checks).
+- Phones use App Attest with `CLAUDE_CLIENT_ID` (no key in the app; started at launch, E53). The simulator uses
+  `CLAUDE_DEV_API_KEY` from `Config/Local.xcconfig`. Sample mode never calls AI.
+- The accuracy test (ENG-T20, DX-T7; from step 4) costs money: run it only after the owner's yes, under its dollar
+  cap, and again after any prompt, model or package change (DX13, DX14).
+- Error codes for the AI job log (DX11, from step 3): `AI_NO_SIGNAL`, `AI_TIMEOUT`, `AI_ATTEST`, `AI_BUDGET`,
+  `AI_BUSY`, `AI_BAD_ANSWER`, `AI_CHECK_FAILED`, `AI_NO_DEV_KEY`. The package reports 429 and 529 alike and keeps the
+  request ID only in its error text.
+- Store and dev log (from step 2): `STORE_OPEN_FAILED`; EZFeedDev's 7-day log file (DX12).
+
+## Toolchain
+
+Xcode 27.2, the iOS 27.1 SDK or later, Swift 6.4, XcodeGen, gitleaks (`brew install xcodegen gitleaks`). CI runs on
+GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository).
+
+## Rule IDs in code (DX10)
+
+Put the plan's rule ID in a comment where each rule is enforced (`// N3: salt limit 6 g`), and at the start of each
+test's name (`n3_saltOverSixGramsIsBlocked`). Check each step: `grep -rn "<rule ID>" EZFeedCore App ShareExtension`.

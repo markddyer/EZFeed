@@ -1,0 +1,508 @@
+import EZFeedRules
+import Foundation
+import Observation
+import os
+import SwiftData
+
+/// The app's state for every screen: the store, the food table, Health readings and what the rules work out from
+/// them. The rules themselves live in `EZFeedRules`; this class only gathers their inputs.
+@Observable @MainActor
+final class AppModel {
+    enum StoreState { case loading, open, failed }
+
+    /// DR-7: "Logged: Greek yoghurt 150 g · Undo · Change amount", shown for 5 seconds. DR-13: a swipe delete shows
+    /// the same bar with Undo.
+    struct Banner: Equatable {
+        enum Undo: Equatable {
+            /// Undo a log: delete these entries.
+            case unlog([UUID])
+            /// Undo a delete: put these entries back.
+            case restore([LogEntry], via: [String])
+        }
+
+        let text: String
+        let undo: Undo
+        /// "Change amount" shows after one item was logged.
+        let changeID: UUID?
+    }
+
+    let launch: AppLaunch
+    let calendar: Calendar
+    private(set) var storeState: StoreState = .loading
+    private(set) var table: CoFIDTable?
+    private(set) var standIns: StandIns?
+    private(set) var health = HealthSnapshot.none
+    private(set) var profile: ProfileRecord?
+    /// The last 21 food days of entries: enough for the 7-day limits window and Recent.
+    private(set) var entries: [LogEntry] = []
+    private(set) var myFoods: [FoodRecord] = []
+    var banner: Banner?
+    /// When the app last came to the front, to time one-tap logs (ENG-T21).
+    var activeSince: Date?
+    /// ENG-T21: the median seconds per log, from every timed log since the first day of use.
+    private(set) var medianLogSeconds: Double?
+    /// DR-10: iCloud signed out: "Backup off: this phone only."
+    private(set) var backupOff = false
+    /// "Something else" steps through the card's answers (DR-2).
+    var cardStep = 0
+
+    /// Kept for the app's life: a context does not keep its container, and a dropped container crashes the next read.
+    @ObservationIgnored private var container: ModelContainer?
+    @ObservationIgnored private var context: ModelContext?
+    @ObservationIgnored private var bannerTask: Task<Void, Never>?
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+    @ObservationIgnored private let healthReader = HealthReader()
+
+    init(launch: AppLaunch, calendar: Calendar = .current) {
+        self.launch = launch
+        self.calendar = calendar
+    }
+
+    /// Sample mode runs at the `-clock` time; the real app at the real time.
+    var now: Date { launch.clock ?? Date() }
+    var today: FoodDay { FoodDay(containing: now, calendar: calendar) }
+
+    // MARK: Start
+
+    /// Runs once; a second caller (a reminder's button at launch) waits for the first.
+    func start() async {
+        if let startTask { return await startTask.value }
+        let task = Task { await open() }
+        startTask = task
+        await task.value
+    }
+
+    private func open() async {
+        guard storeState == .loading else { return }
+        // E46: load the food table once, off the screen's work.
+        let started = Date()
+        let loaded = await Task.detached(priority: .userInitiated) { try? CoFIDTable.bundled() }.value
+        table = loaded
+        standIns = loaded.map(StandIns.init)
+        DevLog.event(.cofidLoaded, [.ms: Int(Date().timeIntervalSince(started) * 1000),
+                                    .foods: loaded?.foods.count ?? 0])
+
+        if launch.isSample {
+            guard let container = try? StoreOpen.inMemory() else { storeState = .failed; return }
+            self.container = container
+            context = container.mainContext
+            #if EZFEED_DEV
+            if let sample = launch.sample, let table = loaded {
+                SampleStore.fill(container.mainContext, with: sample, table: table, now: now, calendar: calendar)
+            }
+            #endif
+        } else {
+            switch StoreOpen.open(at: StoreOpen.defaultURL()) {
+            case .opened(let container):
+                self.container = container
+                context = container.mainContext
+                DevLog.event(.storeOpened)
+            case .failed:
+                storeState = .failed
+                return
+            }
+        }
+        storeState = .open
+        backupOff = Self.backupOff(isSample: launch.isSample,
+                                   hasICloudAccount: FileManager.default.ubiquityIdentityToken != nil)
+        reload()
+        await readHealthIfReady()
+    }
+
+    /// DR-10: "Backup off: this phone only." when no iCloud account is signed in (never in sample mode).
+    nonisolated static func backupOff(isSample: Bool, hasICloudAccount: Bool) -> Bool {
+        !isSample && !hasICloudAccount
+    }
+
+    /// DX-T5: try the store again after "Can't open your data." Nothing is deleted or reset (DX15).
+    func retryStore() async {
+        guard storeState == .failed else { return }
+        storeState = .loading
+        startTask = nil
+        await start()
+    }
+
+    /// CEO-6: Health is read each time the app opens, once the profile exists (the first-run screen asks for it).
+    func readHealthIfReady() async {
+        guard !launch.isSample, !needsProfile else { return }
+        await readHealth()
+    }
+
+    func readHealth() async {
+        guard HealthReader.isAvailable else { return }
+        _ = await healthReader.requestAccess()
+        health = await healthReader.read(now: now, calendar: calendar)
+        DevLog.event(.healthRead, [.days: health.days.count])
+    }
+
+    func reload() {
+        guard let context else { return }
+        let profiles = (try? context.fetch(FetchDescriptor<ProfileRecord>(
+            sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        if let first = profiles.first {
+            profile = first
+        } else {
+            let fresh = ProfileRecord()
+            fresh.startedOn = today.description
+            context.insert(fresh)
+            profile = fresh
+            save()
+        }
+        let since = today.adding(days: -21, calendar: calendar).description
+        let records = (try? context.fetch(FetchDescriptor<LogRecord>(
+            predicate: #Predicate { $0.foodDay >= since }, sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
+        entries = records.map(\.entry)
+        myFoods = (try? context.fetch(FetchDescriptor<FoodRecord>(sortBy: [SortDescriptor(\.name)]))) ?? []
+        var timed = FetchDescriptor<LogRecord>(predicate: #Predicate { $0.logSeconds >= 0 })
+        timed.propertiesToFetch = [\.logSeconds]
+        medianLogSeconds = UseCheck.median(((try? context.fetch(timed)) ?? []).map(\.logSeconds))
+        MealReminders.schedule(self)
+    }
+
+    private func save() {
+        do {
+            try context?.save()
+        } catch {
+            Logger(subsystem: "com.tracker.ezfeed", category: "store").error("STORE_SAVE_FAILED")
+        }
+    }
+
+    // MARK: Profile and targets
+
+    var ageYears: Int? {
+        guard let profile, profile.birthYear > 0 else { return nil }
+        let parts = calendar.dateComponents([.year, .month], from: now)
+        var age = (parts.year ?? 0) - profile.birthYear
+        if (parts.month ?? 1) < max(1, profile.birthMonth) { age -= 1 }
+        return age
+    }
+
+    var weightFromHealth: Bool { health.weightKg != nil }
+    var heightFromHealth: Bool { health.heightCm != nil }
+
+    /// The rules' profile, or nil until the first-run profile is complete.
+    var ruleProfile: Profile? {
+        guard let profile, let age = ageYears, let sex = Sex(rawValue: profile.sex) else { return nil }
+        let height = health.heightCm ?? (profile.typedHeightCm > 0 ? profile.typedHeightCm : nil)
+        let weight = health.weightKg ?? (profile.typedWeightKg > 0 ? profile.typedWeightKg : nil)
+        guard let height, let weight else { return nil }
+        return Profile(ageYears: age, sex: sex, heightCm: height, weightKg: weight,
+                       activity: ActivityLevel(rawValue: profile.activity) ?? .typical,
+                       goal: Goal(rawValue: profile.goal) ?? .eatBetter,
+                       pregnant: sex == .female && profile.pregnant,
+                       breastfeeding: sex == .female && profile.breastfeeding)
+    }
+
+    var needsProfile: Bool { storeState == .open && ruleProfile == nil }
+
+    var need: EnergyNeed? {
+        ruleProfile.map { EnergyNeedCalculator.need($0, healthDays: health.days, now: now, calendar: calendar) }
+    }
+
+    var targetsResult: TargetsResult? {
+        guard let ruleProfile, let need else { return nil }
+        return Targets.make(ruleProfile, need: need)
+    }
+
+    var targets: DayTargets? {
+        if case .targets(let targets) = targetsResult { return targets }
+        return nil
+    }
+
+    var targetsOff: TargetsOff? {
+        if case .totalsOnly(let reason) = targetsResult { return reason }
+        return nil
+    }
+
+    var needsWeight: Bool {
+        guard let profile else { return false }
+        let last = [health.weightAt, profile.typedWeightAt].compactMap { $0 }.max()
+        return WeightCheck.needsWeight(lastReading: last, goal: Goal(rawValue: profile.goal) ?? .eatBetter, now: now)
+    }
+
+    /// CEO-6: a typed weight, used when Health has none.
+    func setTypedWeight(_ kilograms: Double) {
+        editProfile {
+            $0.typedWeightKg = kilograms
+            $0.typedWeightAt = now
+        }
+    }
+
+    /// Every change to the profile goes through here, so it is saved at once.
+    func editProfile(_ change: (ProfileRecord) -> Void) {
+        guard let profile else { return }
+        change(profile)
+        save()
+        reload()
+        cardStep = 0
+    }
+
+    /// E27: "Expires 3 March: update in TestFlight." from day 80.
+    var expiryLine: String? { ExpiryLine.line(buildDate: ExpiryLine.buildDate, now: now, calendar: calendar) }
+
+    // MARK: Today
+
+    var todayEntries: [LogEntry] { entries.filter { $0.foodDay == today }.sorted { $0.eatenAt < $1.eatenAt } }
+
+    var todayTotals: DayTotals { DayTotals(day: today, entries: entries, standIns: standIns) }
+
+    /// The numbers line, "Low today" and the warnings (DR-9, DR-26, DR-27); nil until the profile is complete.
+    var status: TodayStatus? {
+        if let targets {
+            let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries,
+                                   calendar: calendar)
+            return TodayStatus.make(targets: targets, limits: check,
+                                    shareGone: eatingWindow.shareGone(at: now, calendar: calendar))
+        }
+        return targetsOff == nil ? nil : TodayStatus.totalsOnly(todayTotals)
+    }
+
+    func entries(on day: FoodDay) -> [LogEntry] {
+        entries.filter { $0.foodDay == day }.sorted { $0.eatenAt < $1.eatenAt }
+    }
+
+    /// The Week tab's days (DR-13: past days open their own list): today and the 6 before it, newest first.
+    var lastSevenDays: [FoodDay] { (0..<7).map { today.adding(days: -$0, calendar: calendar) } }
+
+    var mealTimes: MealTimes {
+        var times = MealTimes()
+        if let profile {
+            times.breakfastEnds = profile.breakfastEnds
+            times.lunchEnds = profile.lunchEnds
+            times.eveningMealEnds = profile.eveningMealEnds
+        }
+        return times
+    }
+
+    var eatingWindow: EatingWindow {
+        var window = EatingWindow()
+        if let profile {
+            window.firstMeal = profile.firstMealMinute
+            window.lastMeal = profile.lastMealMinute
+        }
+        return window
+    }
+
+    var neverList: NeverList { NeverList(profile?.neverWords ?? []) }
+
+    var recent: [LogEntry] { LogQueries.recent(entries, now: now, calendar: calendar) }
+
+    /// The meal time now, for "Same as yesterday's [meal]"; after the evening meal, the evening meal.
+    var currentMeal: MealTime {
+        mealTimes.meal(at: now, calendar: calendar) ?? .eveningMeal
+    }
+
+    var sameAsYesterday: [LogEntry] {
+        LogQueries.sameAsYesterday(currentMeal, entries: entries, today: today, mealTimes: mealTimes,
+                                   calendar: calendar)
+    }
+
+    /// DR-11: the card asks for foods until the library holds 10 of the owner's own foods.
+    static let ownFoodsForIdeas = 10
+
+    var card: NowCard {
+        guard let targets else { return NowCard(state: .off, mealsNotRead: 0) }
+        guard myFoods.count >= Self.ownFoodsForIdeas else { return NowCard(state: .addFoods, mealsNotRead: 0) }
+        let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries,
+                               calendar: calendar)
+        let dayAgo = now.addingTimeInterval(-86_400)
+        let recentRefs = Set(entries.filter { $0.eatenAt >= dayAgo }.map(\.food))
+        let candidates = myFoods.map { record in
+            NowCandidate(food: record.food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
+                         liked: record.liked, lazyScore: record.lazyScore)
+        }
+        return NowCard.make(targets: targets, limits: check, candidates: candidates, never: neverList,
+                            eatenInLastDay: recentRefs, mealsNotRead: 0, window: eatingWindow, now: now,
+                            calendar: calendar)
+    }
+
+    /// CEO-11: "Logged days: 9 of 10", from the first day of use to yesterday (today is not over).
+    var loggedDays: (count: Int, of: Int) {
+        guard let profile, let first = FoodDay(string: profile.startedOn), first < today else { return (0, 0) }
+        var days: [FoodDay] = []
+        var day = max(first, today.adding(days: -14, calendar: calendar))
+        while day < today {
+            days.append(day)
+            day = day.adding(days: 1, calendar: calendar)
+        }
+        return (LogQueries.loggedDays(days, entries: entries), days.count)
+    }
+
+    // MARK: Logging (one writer, E2)
+
+    @discardableResult
+    func log(_ food: Food, grams: Double, at time: Date? = nil, via: String, seconds: Double? = nil) -> LogEntry {
+        let entry = LogWriter.entry(for: food, grams: grams, eatenAt: time ?? now, calendar: calendar)
+        let timed = seconds ?? UseCheck.oneTapSeconds(activeSince: activeSince, now: Date())
+        context?.insert(LogRecord(entry, via: via, logSeconds: timed))
+        // Build choice (D94): a food logged for the first time joins My foods, with this amount as its usual portion,
+        // so the library fills through daily use.
+        if savedFood(for: food.id) == nil {
+            var copy = food
+            copy.portionGrams = grams
+            context?.insert(FoodRecord(copy))
+        }
+        save()
+        reload()
+        cardStep = 0
+        showBanner(Banner(text: "Logged: \(entry.name) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
+                          changeID: entry.id))
+        DevLog.event(.logged)
+        return entry
+    }
+
+    /// "Same as yesterday's [meal]" logs that meal's items again, now.
+    func logAgain(_ items: [LogEntry], via: String, at time: Date? = nil) {
+        guard !items.isEmpty else { return }
+        let eatenAt = time ?? now
+        let day = FoodDay(containing: eatenAt, calendar: calendar)
+        var ids: [UUID] = []
+        let timed = UseCheck.oneTapSeconds(activeSince: activeSince, now: Date())
+        for item in items {
+            let entry = LogEntry(id: UUID(), eatenAt: eatenAt, foodDay: day, name: item.name, grams: item.grams,
+                                 nutrients: item.nutrients, food: item.food, group: item.group, kind: item.kind,
+                                 ingredientsKnown: item.ingredientsKnown)
+            context?.insert(LogRecord(entry, via: via, logSeconds: ids.isEmpty ? timed : nil))
+            ids.append(entry.id)
+        }
+        save()
+        reload()
+        cardStep = 0
+        let text = items.count == 1 ? "Logged: \(items[0].name)" : "Logged: \(items.count) items"
+        showBanner(Banner(text: text, undo: .unlog(ids), changeID: items.count == 1 ? ids.first : nil))
+    }
+
+    /// DR-12: the reminder's "Same as yesterday's lunch", tapped with the app closed. Nothing is logged if that meal
+    /// was logged since.
+    func logSameAsBefore(_ meal: MealTime, at time: Date) {
+        let day = FoodDay(containing: time, calendar: calendar)
+        let alreadyLogged = entries(on: day).contains { mealTimes.meal(at: $0.eatenAt, calendar: calendar) == meal }
+        guard !alreadyLogged else { return }
+        let items = LogQueries.sameAsYesterday(meal, entries: entries, today: day, mealTimes: mealTimes,
+                                               calendar: calendar)
+        logAgain(items, via: "reminder", at: time)
+    }
+
+    func update(_ entry: LogEntry) {
+        guard let record = record(entry.id) else { return }
+        record.update(from: entry)
+        save()
+        reload()
+    }
+
+    func delete(_ id: UUID) {
+        guard let record = record(id) else { return }
+        context?.delete(record)
+        save()
+        reload()
+    }
+
+    /// DR-13: a swipe delete, with the 5-second Undo bar.
+    func deleteWithUndo(_ id: UUID) {
+        guard let record = record(id) else { return }
+        let entry = record.entry
+        let via = record.via
+        context?.delete(record)
+        save()
+        reload()
+        showBanner(Banner(text: "Deleted: \(entry.name)", undo: .restore([entry], via: [via]), changeID: nil))
+    }
+
+    func undoBanner() {
+        guard let banner else { return }
+        switch banner.undo {
+        case .unlog(let ids):
+            for id in ids { if let record = record(id) { context?.delete(record) } }
+        case .restore(let entries, let via):
+            for (entry, via) in zip(entries, via) { context?.insert(LogRecord(entry, via: via)) }
+        }
+        save()
+        reload()
+        self.banner = nil
+    }
+
+    func entry(_ id: UUID) -> LogEntry? { entries.first { $0.id == id } ?? record(id)?.entry }
+
+    private func record(_ id: UUID) -> LogRecord? {
+        try? context?.fetch(FetchDescriptor<LogRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    private func showBanner(_ new: Banner) {
+        banner = new
+        bannerTask?.cancel()
+        bannerTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.banner = nil
+        }
+    }
+
+    // MARK: My foods
+
+    func savedFood(for ref: FoodRef) -> FoodRecord? {
+        myFoods.first { $0.food.id == ref }
+    }
+
+    @discardableResult
+    func saveToMyFoods(_ food: Food, portionGrams: Double?) -> FoodRecord {
+        if let existing = savedFood(for: food.id) { return existing }
+        var copy = food
+        copy.portionGrams = portionGrams ?? food.portionGrams
+        let record = FoodRecord(copy)
+        context?.insert(record)
+        save()
+        reload()
+        return record
+    }
+
+    func setPortion(_ record: FoodRecord, grams: Double) {
+        record.portionGrams = grams
+        save()
+        reload()
+    }
+
+    func setLiked(_ record: FoodRecord, _ liked: Bool) {
+        record.liked = liked
+        save()
+        reload()
+    }
+
+    func removeFromMyFoods(_ record: FoodRecord) {
+        context?.delete(record)
+        save()
+        reload()
+    }
+
+    func addNever(_ word: String) {
+        guard let profile else { return }
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !profile.neverWords.contains(trimmed) else { return }
+        profile.neverWords.append(trimmed)
+        save()
+        reload()
+    }
+
+    func removeNever(_ word: String) {
+        guard let profile else { return }
+        profile.neverWords.removeAll { $0 == word }
+        save()
+        reload()
+    }
+
+    /// Search for "Type it" (step 2: on the phone, no AI) and the Food tab: the owner's own foods first, then CoFID
+    /// (E40's order).
+    func search(_ text: String) -> [Food] {
+        let words = text.trimmingCharacters(in: .whitespaces)
+        guard !words.isEmpty else { return [] }
+        let folded = words.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
+        let own = myFoods.map(\.food).filter {
+            $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
+                .contains(folded)
+        }
+        let ownRefs = Set(own.map(\.id))
+        let cofid = (table?.search(words, limit: 40) ?? []).map(\.asFood).filter { !ownRefs.contains($0.id) }
+        return own + cofid
+    }
+
+    func persist() { save() }
+}

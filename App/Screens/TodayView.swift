@@ -1,0 +1,468 @@
+import EZFeedRules
+import SwiftUI
+
+/// Today (DR-1, DR-8, DR-21). Closed: one column, the greeting, the numbers line, the "What do I eat now?" card,
+/// Recent, the eaten line, and Type it pinned at the bottom (DR-6). Open flat or book: "now" on the left half and the
+/// day on the right half, split round the fold by `ArrangementView`. Laptop (fold across): things to read above the
+/// fold, things to tap below it (the owner's choice B). Step 2 has no plan rows (step 5) and no Scan (step 3).
+struct TodayView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var typeIt = false
+    @State private var sheet: CheckItem?
+    @State private var weightSheet = false
+
+    enum Shape: Equatable { case closed, open, laptop(CGRect) }
+
+    /// Wide enough for two halves: the open inner screen (951 pt), not the closed one (466 pt) or side by side.
+    static let twoHalvesWidth: CGFloat = 700
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { proxy in
+                let shape = Self.shape(size: proxy.size,
+                                       fold: proxy.reservedRegions(kind: .division).first?.frame)
+                layout(shape)
+                    .smoothChange(shape)
+            }
+            .background {
+                ZStack(alignment: .top) {
+                    Palette.background
+                    GlowBackground(time: model.now, calendar: model.calendar)
+                }
+                .ignoresSafeArea()
+            }
+            .navigationDestination(for: FoodDay.self) { day in LoggedDayView(day: day) }
+            .toolbarVisibility(.hidden, for: .navigationBar)
+        }
+        .sheet(isPresented: $typeIt) { TypeItView() }
+        .sheet(item: $sheet) { CheckAndLogSheet(item: $0) }
+        .sheet(isPresented: $weightSheet) { WeightSheet() }
+        .sensoryFeedback(.success, trigger: model.banner?.text) { _, new in new?.hasPrefix("Logged") == true }
+    }
+
+    /// DR-21: the layout follows the window's shape and the fold region, never the hinge angle.
+    static func shape(size: CGSize, fold: CGRect?) -> Shape {
+        if let fold, fold.width > fold.height { return .laptop(fold) }
+        return size.width >= twoHalvesWidth ? .open : .closed
+    }
+
+    @ViewBuilder private func layout(_ shape: Shape) -> some View {
+        switch shape {
+        case .closed:
+            column {
+                greeting
+                notes
+                if let status = model.status { NumbersLine(status: status, targetsOn: model.targets != nil) }
+                NowCardView(part: .whole)
+                recent
+                eatenLine
+            }
+            .safeAreaInset(edge: .bottom) { bottom }
+        case .open:
+            ArrangementView {
+                column {
+                    greeting
+                    notes
+                    if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
+                    NowCardView(part: .whole)
+                    recent
+                    NutrientsTodayCard()
+                }
+                .safeAreaInset(edge: .bottom) { bottom }
+            } secondary: {
+                column { DayHalf(sheet: $sheet) }
+            }
+            .arrangementViewStyle(.split.axes(.horizontal))
+        case .laptop(let fold):
+            VStack(spacing: 0) {
+                column {
+                    greeting
+                    if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
+                    NowCardView(part: .answer)
+                }
+                .frame(height: max(0, fold.minY))
+                Color.clear.frame(height: fold.height).allowsHitTesting(false)
+                column {
+                    notes
+                    NowCardView(part: .buttons)
+                    recent
+                    eatenLine
+                }
+                .safeAreaInset(edge: .bottom) { bottom }
+            }
+        }
+    }
+
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16, content: content)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    // MARK: Parts
+
+    /// "GOOD AFTERNOON · TUESDAY 8 DECEMBER · 2 OF 3 EATING TIMES" (DR-1, DR-12).
+    private var greeting: some View {
+        let times = model.todayTotals.eatingTimes
+        return Text(Words.greeting(at: model.now, calendar: model.calendar) + " · " + Words.eatingTimes(times))
+            .textRole(.greeting)
+            .foregroundStyle(Palette.ink)
+            .contentTransition(.numericText())
+            .smoothChange(times)
+    }
+
+    /// Targets off (DR-26), a needed weight (CEO-6), backup off (DR-10) and the expiry line (E27).
+    @ViewBuilder private var notes: some View {
+        if let off = model.targetsOff {
+            HStack(spacing: 8) {
+                Text(Words.targetsOff(off)).textRole(.detail).foregroundStyle(Palette.ink)
+                if let url = Words.nhsAdvice(off) {
+                    Link("NHS advice", destination: url).textRole(.detail).fontWeight(.semibold)
+                        .foregroundStyle(Palette.action)
+                }
+            }
+        }
+        if model.needsWeight, model.targets != nil {
+            Button {
+                weightSheet = true
+            } label: {
+                Label(ScreenLines.weightNeeded, systemImage: "scalemass")
+                    .textRole(.detail).fontWeight(.semibold)
+            }
+            .foregroundStyle(Palette.action)
+        }
+        if let line = model.expiryLine {
+            Label(line, systemImage: "clock.badge.exclamationmark").textRole(.detail).foregroundStyle(Palette.ink)
+        }
+    }
+
+    /// Recent, with "Same as yesterday's [meal]" first (CEO-4). It scrolls sideways; at the accessibility sizes it is
+    /// a short list (DR-22).
+    @ViewBuilder private var recent: some View {
+        let recent = model.recent
+        let same = model.sameAsYesterday
+        if !recent.isEmpty || !same.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Recent").textRole(.sectionTitle).foregroundStyle(Palette.ink)
+                if textSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) { chips(recent: Array(recent.prefix(5)), same: same) }
+                } else {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) { chips(recent: recent, same: same) }
+                            .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func chips(recent: [LogEntry], same: [LogEntry]) -> some View {
+        if !same.isEmpty {
+            Button {
+                model.logAgain(same, via: "sameAsYesterday")
+            } label: {
+                Label("Same as yesterday's \(Words.meal(model.currentMeal))", systemImage: "arrow.counterclockwise")
+                    .textRole(.detail).fontWeight(.semibold)
+                    .foregroundStyle(Palette.onAction)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(Palette.action, in: .capsule)
+            }
+        }
+        ForEach(recent) { entry in
+            Button {
+                model.logAgain([entry], via: "recent")
+            } label: {
+                HStack(spacing: 8) {
+                    FoodThumb(name: entry.name, size: 28)
+                    Text(Words.short(entry.name)).textRole(.detail).fontWeight(.semibold)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                    Text(Words.grams(entry.grams)).textRole(.small).foregroundStyle(Palette.secondary)
+                }
+                .padding(.leading, 4).padding(.trailing, 14).padding(.vertical, 4)
+                .background(Palette.surface, in: .capsule)
+                .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 1))
+            }
+        }
+    }
+
+    /// "3 eaten: Oats, Tuna sandwich, Chilli" opens Logged today (DR-13); "Nothing logged today." when empty (DR-9).
+    @ViewBuilder private var eatenLine: some View {
+        let eaten = model.todayEntries
+        if eaten.isEmpty {
+            StateLine(text: ScreenLines.nothingLogged)
+        } else {
+            NavigationLink(value: model.today) {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
+                    Text("\(eaten.count) eaten: " + eaten.map { Words.short($0.name) }.joined(separator: " · "))
+                        .textRole(.detail)
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                }
+                .surface(padding: 14)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// The Logged bar above the add button (DR-7), then "Type it" (DR-6).
+    private var bottom: some View {
+        VStack(spacing: 10) {
+            if let banner = model.banner {
+                LoggedBar(text: banner.text, undo: model.undoBanner, changeAmount: banner.changeID.map { id in
+                    {
+                        if let entry = model.entry(id) {
+                            model.banner = nil
+                            sheet = .edit(entry)
+                        }
+                    }
+                })
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+            Button {
+                typeIt = true
+            } label: {
+                Label("Type it", systemImage: "keyboard")
+            }
+            .buttonStyle(FilledButtonStyle())
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .smoothChange(model.banner)
+    }
+}
+
+/// The slim numbers line (DR-1, DR-27): "1,140 / 2,500 kcal", with a thin bar each; "Low today" and the warnings
+/// under it (DR-9). Targets off: amounts only (DR-26).
+struct NumbersLine: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let status: TodayStatus
+    let targetsOn: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !targetsOn { Text("Eaten today").textRole(.small).foregroundStyle(Palette.secondary) }
+            AdaptiveStack(spacing: 16) {
+                ForEach(status.numbers, id: \.nutrient) { number in
+                    column(number)
+                }
+                if !targetsOn {
+                    column(TodayStatus.Number(nutrient: .saltG, eaten: status.saltEaten, target: nil))
+                }
+            }
+            StatusLines(status: status)
+        }
+    }
+
+    private func column(_ number: TodayStatus.Number) -> some View {
+        let colour = Self.colour(number.nutrient)
+        let unit = number.nutrient == .energyKcal ? "kcal" : Words.name(number.nutrient).lowercased()
+        let digits = number.nutrient == .saltG ? 1 : 0
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(Words.number(number.eaten, digits: digits)).textRole(.headline).foregroundStyle(Palette.ink)
+                    .contentTransition(.numericText(value: number.eaten))
+                if let target = number.target {
+                    Text(" / " + Words.number(target)).textRole(.detail).foregroundStyle(Palette.secondary)
+                }
+                if number.nutrient != .energyKcal {
+                    Text(" g").textRole(.detail).foregroundStyle(Palette.secondary)
+                }
+            }
+            if let target = number.target, target > 0 {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(colour.opacity(0.15))
+                        Capsule().fill(colour)
+                            .frame(width: proxy.size.width * min(1, number.eaten / target))
+                    }
+                }
+                .frame(height: 4)
+            }
+            Text(unit).textRole(.small).foregroundStyle(Palette.secondary)
+        }
+        .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .smoothChange(number.eaten)
+    }
+
+    static func colour(_ nutrient: Nutrient) -> Color {
+        switch nutrient {
+        case .energyKcal: Palette.calories
+        case .proteinG: Palette.protein
+        case .fibreG: Palette.fibre
+        default: Palette.secondary
+        }
+    }
+}
+
+/// "Low today" and the warning lines under the numbers or the rings (DR-1, DR-9).
+struct StatusLines: View {
+    let status: TodayStatus
+
+    var body: some View {
+        if let low = Words.low(status.low) {
+            Text(low).textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
+        }
+        ForEach(Array(status.warnings.enumerated()), id: \.offset) { _, warning in
+            if case .energyReached = warning {
+                Label(Words.warning(warning), systemImage: "checkmark.circle")
+                    .textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
+            } else {
+                WarningLine(text: Words.warning(warning))
+            }
+        }
+    }
+}
+
+/// The "What do I eat now?" card (DESIGN.md shared part 1, DR-2, N7, E33, E34, DR-11).
+struct NowCardView: View {
+    /// Laptop pose (DR-21 B): the answer reads above the fold, its buttons sit below it.
+    enum Part { case whole, answer, buttons }
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var part: Part = .whole
+
+    var body: some View {
+        let card = model.card
+        if card.state != .off {
+            if part == .buttons {
+                content(card.state)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Label("What do I eat now?", systemImage: "sparkle")
+                        .textRole(.small)
+                        .foregroundStyle(Palette.secondary)
+                    content(card.state)
+                }
+                .surface()
+            }
+        }
+    }
+
+    @ViewBuilder private func content(_ state: NowCard.State) -> some View {
+        let goal = model.targets?.goal ?? .eatBetter
+        switch state {
+        case .suggest(let list) where list.isEmpty:
+            answer(ScreenLines.nothingFits, detail: nil, offer: nil, more: false)
+        case .suggest(let list):
+            let pick = list[model.cardStep % list.count]
+            answer(pick.food.name, detail: detail(pick), offer: pick, more: list.count > 1)
+        case .onTrack(let ifHungry):
+            answer(ScreenLines.onTrack, detail: ifHungry.map { "\(ScreenLines.ifHungry) \($0.food.name)" },
+                   offer: ifHungry, more: false)
+        case .limitReached(let kind, let offer):
+            answer(Words.limitReached(kind, goal: goal), detail: offer.map(\.food.name), offer: offer, more: false)
+        case .caloriesDone(let lightest):
+            answer(Words.limitReached(.energy, goal: goal), detail: lightest.map(\.food.name), offer: lightest,
+                   more: false)
+        case .addFoods where part == .buttons:
+            EmptyView()
+        case .addFoods:
+            Text(ScreenLines.addFoods).textRole(.answer).foregroundStyle(Palette.ink)
+            // DR-30: no second "Type it" here; the one at the bottom is a thumb away.
+            Text("\(model.myFoods.count) of \(AppModel.ownFoodsForIdeas) foods")
+                .textRole(.detail).foregroundStyle(Palette.secondary)
+                .contentTransition(.numericText())
+        case .off:
+            EmptyView()
+        }
+    }
+
+    /// "150 g · 180 kcal · 10 g protein".
+    private func detail(_ pick: NowCandidate) -> String {
+        let grams = pick.grams
+        var parts = [Words.grams(grams)]
+        if let kcal = pick.food.per100g[.energyKcal] { parts.append("\(Words.number(kcal * grams / 100)) kcal") }
+        if let protein = pick.food.per100g[.proteinG] {
+            parts.append("\(Words.number(protein * grams / 100)) g protein")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder private func answer(_ line: String, detail: String?, offer: NowCandidate?, more: Bool) -> some View {
+        if part != .buttons { answerText(line, detail: detail) }
+        if part != .answer { buttons(offer: offer, more: more) }
+    }
+
+    private func answerText(_ line: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(line).textRole(.answer).foregroundStyle(Palette.ink)
+            if let detail { Text(detail).textRole(.detail).foregroundStyle(Palette.secondary) }
+        }
+        .id(line + (detail ?? ""))
+        .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                          removal: .opacity))
+        .smoothChange(model.cardStep)
+    }
+
+    @ViewBuilder private func buttons(offer: NowCandidate?, more: Bool) -> some View {
+        if offer != nil || more {
+            AdaptiveStack(spacing: 8) {
+                if let offer {
+                    Button("Ate it") {
+                        model.log(offer.food, grams: offer.grams, via: "card")
+                    }
+                    .buttonStyle(FilledButtonStyle())
+                }
+                if more {
+                    Button("Something else") {
+                        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { model.cardStep += 1 }
+                    }
+                    .buttonStyle(OutlinedButtonStyle())
+                }
+            }
+        }
+    }
+}
+
+/// CEO-6: a typed weight when Health has none recent enough.
+struct WeightSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var kilograms: Double?
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    TextField("Weight", value: $kilograms, format: .number.precision(.fractionLength(0...1)))
+                        .keyboardType(.decimalPad)
+                        .textRole(.answer)
+                        .fixedSize()
+                    Text("kg").textRole(.headline).foregroundStyle(Palette.secondary)
+                }
+                Spacer()
+                Button("Save") {
+                    if let kilograms { model.setTypedWeight(kilograms) }
+                    dismiss()
+                }
+                .buttonStyle(FilledButtonStyle())
+                .disabled(!(kilograms.map(HealthRanges.weightKg.contains) ?? false))
+            }
+            .padding(16)
+            .background(Palette.background)
+            .navigationTitle("Weight")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .onAppear { kilograms = model.ruleProfile?.weightKg }
+    }
+}

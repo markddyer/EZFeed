@@ -1,0 +1,21 @@
+import SwiftUI
+
+/// EZFeed's entry point. EZFeedDev reads the sample launch flags (DX5); EZFeed never does.
+@main
+struct EZFeedApp: App {
+    /// Owns the one `AppModel`, so a reminder's button can log with the app closed (DR-12).
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    init() {
+        // E53: prove the app is genuine in the background at first launch, so the first AI job
+        // does not wait for it. Never in sample mode or the simulator.
+        AttestAtLaunch.startIfNeeded(launch: AppLaunch.current)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView(launch: delegate.model.launch)
+                .environment(delegate.model)
+        }
+    }
+}

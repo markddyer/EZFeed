@@ -1,0 +1,10 @@
+// Build settings shared by every target and configuration.
+// Your Apple team ID and Claude keys go in Local.xcconfig, which is never committed. It is
+// optional, so CI and simulator builds work without it (outside voice 1, DX review).
+#include? "Local.xcconfig"
+
+// App Attest per environment (ENG-T1): development for builds run from Xcode (Debug),
+// production for TestFlight (Release). Both bundle IDs need an App Attest integration in the
+// Anthropic Console.
+APP_ATTEST_ENVIRONMENT = development
+APP_ATTEST_ENVIRONMENT[config=Release] = production

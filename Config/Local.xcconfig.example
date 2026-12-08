@@ -1,0 +1,17 @@
+// Copy this file to Config/Local.xcconfig (never committed) and fill in your own values.
+// The simulator builds and runs without it. A phone install needs DEVELOPMENT_TEAM.
+
+// Your Apple team ID: developer.apple.com > Account > Membership details.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// The Anthropic Console's App Attest client ID for EZFeed (Settings > App integrations).
+// Phones use it with no key in the app.
+CLAUDE_CLIENT_ID = clid_your_client_id
+
+// Simulator only: an API key from the EZFeed workspace (US$10 monthly cap). Never in a phone build.
+CLAUDE_DEV_API_KEY =
+
+// TestFlight uploads: an App Store Connect API key (Users and Access > Integrations > Team Keys).
+// Its file goes in ~/.appstoreconnect/private_keys/AuthKey_<key ID>.p8, never in the project.
+ASC_KEY_ID = ABC123DEF4
+ASC_ISSUER_ID = 00000000-0000-0000-0000-000000000000

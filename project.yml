@@ -1,0 +1,176 @@
+# XcodeGen spec. Generate the project with `xcodegen generate`; never hand-edit EZFeed.xcodeproj.
+#
+# Two versions, installable side by side (E24):
+# - EZFeed: TestFlight, the real data.
+# - EZFeedDev: testing, with its own bundle ID, iCloud container, App Group and App Attest set-up.
+#   Only EZFeedDev has the made-up sample data and the launch flags (DX5).
+#
+# Your Apple team ID and Claude keys go in Config/Local.xcconfig (never committed; copy
+# Config/Local.xcconfig.example). The simulator builds without it.
+
+name: EZFeed
+
+options:
+  bundleIdPrefix: com.tracker
+  deploymentTarget:
+    iOS: "27.1"
+  developmentLanguage: en-GB
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Screen text goes into a String Catalog, which Design T17's word test reads (DR-30).
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  EZFeedCore:
+    path: EZFeedCore
+  # The one outside library the project allows, pinned exactly while it is in beta. Move it only
+  # by choice, then re-run the accuracy test (DX13).
+  ClaudeForFoundationModels:
+    url: https://github.com/anthropics/ClaudeForFoundationModels.git
+    exactVersion: 0.2.3
+
+targetTemplates:
+  EZFeedApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: EZFeedCore
+        product: EZFeedRules
+      - package: EZFeedCore
+        product: EZFeedAI
+      - package: ClaudeForFoundationModels
+    # E27, ENG-T19: the build date goes into the app, so Me can warn from day 80 before a TestFlight build stops
+    # opening on day 90 (App/Me/ExpiryLine.swift).
+    postCompileScripts:
+      - name: Build date
+        script: date -u +%Y-%m-%d > "$SCRIPT_OUTPUT_FILE_0"
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/build-date.txt
+        basedOnDependencyAnalysis: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tracker.ezfeed${bundleSuffix}
+        PRODUCT_NAME: ${target_name}
+        # No app icon yet (needed before the first TestFlight upload; docs/status.md).
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # The simulator's development key for Claude, from the gitignored Config/Local.xcconfig
+        # (CLAUDE_DEV_API_KEY). Only simulator builds carry it; a phone build has none and uses
+        # App Attest.
+        CLAUDE_DEV_API_KEY_SIMULATOR: ""
+        "CLAUDE_DEV_API_KEY_SIMULATOR[sdk=iphonesimulator*]": $(CLAUDE_DEV_API_KEY)
+    info:
+      path: Generated/${target_name}/Info.plist
+      properties:
+        CFBundleDisplayName: ${displayName}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # Bricolage Grotesque (DR-16). Its licence is App/Fonts/BricolageGrotesque-OFL.txt.
+        UIAppFonts:
+          - BricolageGrotesque.ttf
+        # All four: the Duo's outer screen honours them (tent pose); the inner screen ignores them.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # iCloud sync's change notices (E28).
+        UIBackgroundModes:
+          - remote-notification
+        # ENG-T22, CEO-6: Apple Health is read only. One short sentence (DR-30).
+        NSHealthShareUsageDescription: Weight, height and energy set your targets.
+        # Only Apple's own encryption: TestFlight then does not ask the export question.
+        ITSAppUsesNonExemptEncryption: false
+        EZFeedCloudKitContainer: iCloud.com.tracker.ezfeed${bundleSuffix}
+        EZFeedAppGroup: group.com.tracker.ezfeed${bundleSuffix}
+        # The Anthropic Console's App Attest client ID (Config/Local.xcconfig, CLAUDE_CLIENT_ID),
+        # and the simulator-only development key (empty in a phone build).
+        ClaudeClientID: $(CLAUDE_CLIENT_ID)
+        ClaudeDevAPIKey: $(CLAUDE_DEV_API_KEY_SIMULATOR)
+    entitlements:
+      path: Generated/${target_name}/${target_name}.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.tracker.ezfeed${bundleSuffix}
+        com.apple.developer.icloud-services:
+          - CloudKit
+        # The share extension (E14, build step 4) hands pages to the app through this group.
+        com.apple.security.application-groups:
+          - group.com.tracker.ezfeed${bundleSuffix}
+        # CEO-6, CEO-13: read weight, height and energy from Apple Health (read only). The App ID needs HealthKit
+        # turned on (the owner's set-up list in docs/status.md).
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        # App Attest per environment (ENG-T1): see Config/Shared.xcconfig.
+        com.apple.developer.devicecheck.appattest-environment: $(APP_ATTEST_ENVIRONMENT)
+    scheme: {}
+
+targets:
+  EZFeed:
+    templates: [EZFeedApp]
+    templateAttributes:
+      bundleSuffix: ""
+      displayName: EZFeed
+  EZFeedDev:
+    templates: [EZFeedApp]
+    templateAttributes:
+      bundleSuffix: .dev
+      displayName: EZFeed Dev
+    settings:
+      base:
+        # Turns on the sample data, the launch flags and the dev screens (App/Dev), which never
+        # ship in EZFeed.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) EZFEED_DEV
+    scheme:
+      testTargets: [EZFeedAppTests, EZFeedUITests]
+
+  # Tests of the app's Apple-only parts, run in the simulator (Swift Testing, E44):
+  # xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+  EZFeedAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: EZFeedDev
+      - package: EZFeedCore
+        product: EZFeedRules
+      - package: EZFeedCore
+        product: EZFeedAI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tracker.ezfeed.dev.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  # Taps through the screens in the simulator, on made-up sample data (Design T5's check).
+  EZFeedUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: EZFeedDev
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tracker.ezfeed.dev.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: EZFeedDev

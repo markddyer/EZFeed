@@ -1,0 +1,143 @@
+# EZFeed build status
+
+Newest first. Each entry: what was built, how it was checked, what is left.
+
+## 8 December 2026: build step 2 (core with no AI), Claude's part built
+
+- The owner dropped the food diary (D94). The library fills through the first run and daily use.
+- Order: food rules and the food table first (core package), then the store and the log, then the screens.
+
+Done so far (core tests on this Mac only; Linux not run here, Docker is off):
+- ENG-T4 food table: `tools/make-cofid.swift` makes `EZFeedRules/CoFID/cofid-2021.json` (2,887 foods, 29
+  nutrients, 451 KB) from the gov.uk spreadsheet (SHA-256 in the file). Trace = 0; "N" and blank = unknown. Fibre is
+  AOAC, else NSP. CoFID repeats code 13-669, so the second food is `13-669#2`. CoFID has no sumac: the "few letters"
+  test uses "cour" (courgette). Loads in about 45 ms on the Mac; the phone time is still to measure.
+- CEO T1, CEO T2 and the targets: UK reference values from PHE's "Government Dietary Recommendations" (2016);
+  energy from SACN 2011 (Henry equations with weight and height; activity 1.49, 1.63, 1.78); E56 full Health days.
+  Checked against the sources: iodine 940 µg (SACN Iodine and Health 2014, para 65); NHS vitamin A 1.5 mg, liver
+  once a week, oily fish 4 or 2; NHS weight-loss floors 1,900 and 1,400 kcal and the 600 kcal cut.
+- Choices made while building: protein for "eat better" is 0.75 g per kg of current weight (DH 1991); every female
+  profile gets the 2-portion oily fish limit (the app cannot know plans for a baby).
+- Core rules (61 core tests): food day 04:00 (DR-14, Design T6); log entries keep their own figures and one log
+  writer (E2, ENG-T6); `DayTotals` with cover and stand-ins (E48, E8, N9); `LimitCheck` with the 7-day window
+  (E49, E38, E9, E36, R3-14); "never" list (ENG-T17); Recent, "Same as yesterday", logged days (CEO T5, T6 core
+  parts); the "What do I eat now?" card (ENG-T11, N7, E30, E33, E34).
+- More choices: an eating time is items within 30 minutes of each other (CEO-11 gives no definition); the lazy
+  score is a first version (10, minus hands-on minutes / 3, minus washing-up items; Open Question 8); "never" list
+  words match any part of a word ("nut" also blocks nutmeg), to block too much rather than too little.
+
+The app (build step 2):
+- Store (ENG-T9): SwiftData records for the profile, My foods and the log, every field with a default, nutrients as
+  JSON that skips unknown names (E26). `Schema/ezfeed-schema.json` lists every field; a test fails on a rename, a
+  removal or an unlisted new field. "Can't open your data. Nothing deleted." with Try again (DX-T5, DX15).
+- Apple Health, read only (CEO T3, ENG-T8): weight, height, resting and active energy, and worn hours (heart-rate
+  hours). Read at each open, held in memory, never stored (N10). The Health text: "Weight, height and energy set your
+  targets." (ENG-T22). Privacy manifest added; it must list the AI request from step 3.
+- Screens: first run "About you" (birth month and year, sex, height, weight, activity, goal, Apple Health); Today
+  closed (Design T3: greeting with eating times, numbers line, Low today, warning lines, the card, Recent with Same as
+  yesterday, the eaten line, Type it); Today open flat or book (Design T4: rings, card, Recent, Nutrients today on the
+  left; Logged today and the last 7 days on the right, with `ArrangementView`) and laptop (read above the fold, tap
+  below it); Check and log (DR-7, DR-13) with Save and Delete; Logged today with swipe delete and Undo; Type it (a
+  search on the phone, own foods first, E40); Food (My foods, search, food page with usual amount, liked and never);
+  Me (logged days, median log time, aim and range, need, your targets with their source behind a tap, you, eating
+  times, meal reminders, never list); Week ("No plan yet." and the last 7 days).
+- Meal reminders (Design T9): "No lunch logged." at each meal's end when nothing is logged, with "Same as yesterday's
+  lunch" (logs with the app closed) and "Open". Planned again after every change; off with the Me switch.
+- Expiry line (ENG-T19): the build date goes into the app; from day 80 Me and Today show "Expires 8 March: update in
+  TestFlight." Use check (ENG-T21): Me shows "Logged days" and "Median log: 7 s".
+- Movement (Design T12): numbers count, rings fill, the answer slides in, the Logged bar slides up with a light tap,
+  the glow drifts; all become short fades with Reduce Motion. Large text (Design T13): rows stack, Recent becomes a
+  list, nothing is cut off.
+- Screen words (Design T17): a test reads every screen string in `App/` and every line in `Words.swift` and fails on
+  one over 8 words. Build choice: it reads the Swift files, because command-line builds do not fill the string
+  catalogue.
+
+More build choices (step 2):
+- A food logged for the first time joins My foods, with that amount as its usual portion (D94: the library fills
+  through daily use). "Add" on the Food tab adds a food without logging it.
+- "Low today" names at most 2 nutrients that are 20% or more of their daily target behind where the day should be by
+  now (never energy).
+- A limit already passed blocks only foods that add to it: with oily fish over for the week an apple is still
+  suggested; with salt over, only salt-free foods are. The red line stays on Today. E34's "Salt limit reached." shows
+  when the limit blocks every food.
+- Tuna is not oily fish (NHS, read 8 December 2026: "Fresh and canned tuna do not count as oily fish."). CoFID puts
+  it in the fatty fish group, so the rule takes it out.
+- A log is timed from opening Type it to "Log it"; a one-tap log from the moment the app came to the front, if under
+  10 minutes. Other logs are not timed.
+- The empty card has no second "Type it" button (DR-30: never the same thing twice; the bottom one is there).
+  "UK advice" is not repeated on every target row; each row's source shows behind a tap.
+- The dev log's number names are a fixed list (`ms`, `foods`, `days`), so no food name can reach the file.
+- No food photos yet: a letter tile stands in until packets and recipes bring photos (steps 3 and 4).
+
+Found while testing:
+- Rollback (DX-T10): an older build opens a newer build's store and keeps the fields it knows, but values in a field
+  the newer build added are lost. The rollback steps in `CLAUDE.md` say so. iCloud's copy was not tested.
+- Today said "4 of 3 eating times" after a fourth snack. It now stops at "3 of 3" (test
+  `dr12_eatingTimesStopAtThreeOfThree`).
+- The simulator cannot write the app's output into Claude's scratch folder (`/private/tmp/claude-501/...`), so
+  `tools/show-screen.sh` run from a copy there waits 60 s and fails with `SHOW_SCREEN_NOT_READY`. Run it from a folder
+  under your home folder.
+
+Checked on this Mac (no commit yet):
+- Core tests, full set: 75 of 75 pass (macOS only; Linux not run here).
+- App tests, full set (iPhone 18 Pro simulator): 38 of 38 app tests and 5 of 5 tap-through tests pass. The "Store
+  failed to load" line in the output is the junk-store test working as planned.
+- Both versions build for the simulator with no errors and no warnings in `App/`.
+- Today closed, Food, Me and Week screenshots with made-up data, light and dark, default and largest text.
+- New-session start (DX-T8): a fresh copy of the files, no build folder, every simulator shut down: doctor 0 s, core
+  tests 7 s, `tools/show-screen.sh today` 22 s; 29 s in all (aim: under 5 minutes). This Mac already held the
+  package download cache, so a new Mac adds that download once.
+
+Not checked:
+- The open screen and its poses on a Duo (Design T4): the simulator opens only from Device Hub's "Open" button, so
+  `EZFEED_DISPLAY=inner` gives a black picture. The layout choice has tests (closed, side by side, open, book,
+  laptop). Check on the phone.
+- The glow on the phone at morning, midday and evening (Design T14, the owner).
+- Reminders and Health on a phone (need signing). A phone's CoFID load time.
+
+Left from step 2:
+- Design T16 (compare with the approved mockups on the phone).
+
+## 8 December 2026: build step 1 (set-up), Claude's part
+
+Built:
+- `EZFeedCore` package with `EZFeedRules` and `EZFeedAI` (ENG-T3). No rules yet: those start in step 2.
+- `project.yml` with EZFeed and EZFeedDev, App Group, iCloud container and App Attest per environment (ENG-T1);
+  App Attest started in the background at launch on phones (E53).
+- The four tabs, each with its empty line, on the edge-to-edge background.
+- Colour sets and text styles from the design rules, with the bundled Bricolage Grotesque font (Design T2);
+  `DESIGN.md` (Design T1); EZFeedDev's styles page.
+- EZFeedDev launch flags and `tools/show-screen.sh` (DX-T3, step 1 part); `tools/doctor.sh` and the commit guard
+  (DX-T2, ENG-T2); CI for GitHub's own machines (CEO T7); `CLAUDE.md` and this file (DX-T1).
+
+Checked on this Mac (no commit yet; CI has not run because nothing is on GitHub):
+- Core tests: `swift test --package-path EZFeedCore` passes (0 tests: none yet). A file in `EZFeedRules` that
+  imports `EZFeedAI` fails the build (E51).
+- Both versions build for the simulator with no errors or warnings.
+- App tests: 6 of 6 pass (`SampleLaunchTests`, the full app set today).
+- `tools/show-screen.sh today` saves the Duo's outer screen in about 24 seconds; a bad flag prints
+  `SAMPLE_FLAG_BAD` and exits 1.
+- The styles page in light, dark and the largest text size: weights, colours and wrapping are right.
+- `tools/doctor.sh`: "ready for the simulator" with no key file; `DOCTOR_HOOKS_OFF` and exit 1 with the guard off;
+  a fake key in `Config/Local.xcconfig` is never printed.
+- Commit guard: refuses `Config/Local.xcconfig` (`COMMIT_PRIVATE_FILE`) and a fake key (`COMMIT_SECRET`), and
+  never prints the key. gitleaks finds nothing in the files to be committed.
+- EZFeed (the real app) launched with `-sampleData day -openScreen styles` opens on Today and prints no sample line.
+- Not yet checked: signing, a phone install, App Attest on a phone, and CI on GitHub.
+
+Left for the owner (step 1):
+- Apple Developer: App IDs `com.tracker.ezfeed` and `com.tracker.ezfeed.dev` with iCloud
+  (`iCloud.com.tracker.ezfeed`, `iCloud.com.tracker.ezfeed.dev`), App Groups (`group.com.tracker.ezfeed`,
+  `group.com.tracker.ezfeed.dev`), App Attest, and HealthKit (added in step 2).
+- Anthropic Console: an "EZFeed" workspace with a US$10 monthly cap; App Attest integrations for both bundle IDs;
+  a development key for the simulator.
+- `Config/Local.xcconfig` from the example, with the team ID and keys.
+- The GitHub repository (public, CEO-9) and the first commit.
+
+Notes:
+- Spike 0d, first look from the Mac: 5 of 5 UK recipe pages give `Recipe` data (BBC Good Food, BBC Food, Jamie
+  Oliver, Waitrose, Mob). Jamie Oliver and Waitrose put salt under the sodium name, so rule N1 now checks the page's
+  own text before x 2.5. Details: the plan's "Facts established". The run from the phone is still to do.
+- No app icon yet: needed before the first TestFlight upload.
+- The Duo simulator opens closed. Inner-screen screenshots need it unfolded with Device Hub's "Open" button.
+- Spike 0e (20 real packets) needs the owner's packets.

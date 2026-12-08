@@ -1,0 +1,28 @@
+#!/bin/zsh
+# The commit guard (E21). The repository is public, so this refuses private files and anything
+# that looks like a key before each commit. CI runs the same check on every push.
+# Switch it on once per copy: git config core.hooksPath .githooks   (tools/doctor.sh checks it)
+set -u
+
+blocked=0
+git diff --cached --name-only -z --diff-filter=ACMR | while IFS= read -r -d '' file; do
+  case $file in
+    Config/Local.xcconfig|Private/*|*.p8|*.p12|*.mobileprovision|.env|CLAUDE.local.md|*.local.md)
+      echo "COMMIT_PRIVATE_FILE: $file must never be committed. fix: git rm --cached '$file'"
+      blocked=1
+      ;;
+  esac
+done
+(( blocked )) && exit 1
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "COMMIT_GUARD_NO_GITLEAKS: gitleaks is not installed. fix: brew install gitleaks"
+  exit 1
+fi
+
+# --redact keeps any key out of the output.
+if ! gitleaks git --pre-commit --staged --redact --no-banner --exit-code 1 2>&1; then
+  echo "COMMIT_SECRET: a staged change looks like a key. fix: remove it, then git add the file again"
+  exit 1
+fi
+exit 0

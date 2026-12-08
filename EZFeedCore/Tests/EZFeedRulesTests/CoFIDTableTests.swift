@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import EZFeedRules
+
+@Suite struct CoFIDTableTests {
+    static let table: CoFIDTable = try! CoFIDTable.bundled()
+
+    @Test func e46_bundledTableHoldsEveryCoFIDFood() {
+        #expect(Self.table.foods.count == 2887)
+        #expect(Self.table.edition == "CoFID 2021")
+        #expect(Self.table.licence.contains("Open Government Licence v3.0"))
+    }
+
+    @Test func e46_valuesArePer100gAndTraceIsZero() throws {
+        let ackee = try #require(Self.table.food(id: "13-145"))
+        #expect(ackee.name == "Ackee, canned, drained")
+        #expect(ackee.group == "DG")
+        #expect(ackee.per100g[.energyKcal] == 151)
+        #expect(ackee.per100g[.proteinG] == 2.9)
+        #expect(ackee.per100g[.iodineUg] == 0)  // "Tr" in CoFID
+    }
+
+    @Test func n3_unmeasuredValueIsUnknownNeverZero() throws {
+        let ackee = try #require(Self.table.food(id: "13-145"))
+        #expect(ackee.per100g[.saturatesG] == nil)  // "N" in CoFID
+        #expect(ackee.per100g[.seleniumUg] == nil)
+        #expect(ackee.per100g[.fibreG] == nil)  // no fibre figure of either kind
+    }
+
+    @Test func n3_saltIsSodiumTimesTwoAndAHalf() throws {
+        let ackee = try #require(Self.table.food(id: "13-145"))  // sodium 240 mg
+        #expect(abs(try #require(ackee.per100g[.saltG]) - 0.6) < 0.000_001)
+    }
+
+    @Test func e46_fibreUsesAOACAndFallsBackToNSP() throws {
+        let appleSauce = try #require(Self.table.food(id: "17-851"))  // AOAC 1.4, NSP 1.3
+        #expect(appleSauce.per100g[.fibreG] == 1.4)
+        let agar = try #require(Self.table.food(id: "13-146"))  // NSP only
+        #expect(agar.per100g[.fibreG] == 81.1)
+    }
+
+    @Test func e46_repeatedCoFIDCodeGetsItsOwnID() throws {
+        #expect(Self.table.food(id: "13-669")?.name == "Aubergine, flesh and skin, roasted in rapeseed oil")
+        #expect(Self.table.food(id: "13-669#2")?.name == "Watercress, raw")
+        #expect(Set(Self.table.foods.map(\.id)).count == Self.table.foods.count)
+    }
+
+    // N2: the owner finds a food from a few letters. (CoFID 2021 has no sumac, so the plan's example uses courgette.)
+    @Test func n2_aFewLettersFindTheFood() throws {
+        let results = Self.table.search("cour")
+        #expect(results.count >= 4)
+        #expect(results.prefix(4).allSatisfy { $0.name.hasPrefix("Courgette") })
+        #expect(results.allSatisfy { $0.name.lowercased().contains("courgette") })
+    }
+
+    @Test func n2_searchNeedsEveryWordAndIgnoresCaseAndAccents() throws {
+        let results = Self.table.search("PÂTÉ liv")
+        #expect(results.map(\.name).contains("Pate, liver"))
+        #expect(!results.map(\.name).contains("Pate, tuna"))
+        #expect(Self.table.search("   ").isEmpty)
+        #expect(Self.table.search("zzzz").isEmpty)
+    }
+
+    @Test func n2_namesStartingWithTheWordComeFirst() throws {
+        let results = Self.table.search("onion", limit: 50)
+        let first = try #require(results.first)
+        #expect(first.name.hasPrefix("Onion"))
+        let firstOther = results.firstIndex { !$0.name.lowercased().hasPrefix("onion") } ?? results.count
+        #expect(results[firstOther...].allSatisfy { !$0.name.lowercased().hasPrefix("onion") })
+    }
+
+    @Test func e46_badFileIsRefused() {
+        #expect(throws: CoFIDLoadError.notReadable) { try CoFIDTable.load(from: Data("not json".utf8)) }
+        let missing = Data(#"{"fields": ["id", "name"], "foods": []}"#.utf8)
+        #expect(throws: CoFIDLoadError.missingField("group")) { try CoFIDTable.load(from: missing) }
+    }
+
+    @Test func e2_nutrientsScaleByGramsAndKeepUnknowns() {
+        let per100g = Nutrients([.energyKcal: 200, .saltG: 1.0])
+        let portion = per100g.forGrams(30)
+        #expect(portion[.energyKcal] == 60)
+        #expect(abs(portion[.saltG]! - 0.3) < 0.000_001)
+        #expect(portion[.fibreG] == nil)
+    }
+}
