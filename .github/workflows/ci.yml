@@ -95,4 +95,11 @@ jobs:
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$SIM"
       - name: App tests
-        run: xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build $SIGNING
+        # A limit on the step, so a hang ends here and GitHub keeps the log: on 8 Dec 2026 a hang hit the
+        # job's own limit and GitHub kept no log at all. Each test also has its own limit (2 minutes, 5 at most),
+        # so the log names the test that hung.
+        timeout-minutes: 25
+        run: >-
+          xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination "platform=iOS Simulator,id=$SIM"
+          -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 120
+          -maximum-test-execution-time-allowance 300 $SIGNING
