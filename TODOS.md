@@ -124,4 +124,40 @@ owner's ruling D16). Until then, build task DX-T6 checks each step by hand with
 **Priority:** P2
 **Depends on:** Nothing.
 
+### Credit the food sources on screen
+
+**What:** A "Sources" line on the Me screen that credits each food data source with its licence: CoFID 2021 (Open
+Government Licence v3.0), USDA FoodData Central (public domain), the Australian Food Composition Database (FSANZ,
+its own licence based on CC BY-SA 3.0 Australia, with its "limitation of data" and "Australian data" statements),
+and Open Food Facts (ODbL).
+
+**Why:** Each data file in the public repository carries its licence today, but the app shows none. FSANZ's terms ask
+for credit "in a manner reasonable to the medium".
+
+**Effort:** S / S
+**Priority:** P2
+**Depends on:** Nothing.
+
+### Thai foods from Thailand's own food table
+
+**What:** Ask the Institute of Nutrition, Mahidol University, by email for written permission to copy about 10 rows
+of the Thai Food Composition Database (v3, Aug 2025) into this non-commercial open-source app, with credit. If they
+agree, add galangal, kaffir lime leaf, palm (coconut) sugar, coriander root and Thai basil from it.
+
+**Why:** It is the only source found with lab figures for nearly every Thai ingredient. Its terms say "All rights
+reserved", so copying needs permission (research of 9 Dec 2026; the owner chose option C without it for now).
+
+**Effort:** S / S (after the reply)
+**Priority:** P3
+**Depends on:** The owner sending the email.
+
+### UK packet search for typed meals
+
+**What:** Offer "Search UK packets" for a typed meal's item that comes back "none" (E39), as the recipe line sheet
+does since 9 Dec 2026.
+
+**Effort:** S / S
+**Priority:** P3
+**Depends on:** The owner's use of the recipe packet search.
+
 ## Completed

@@ -15,6 +15,8 @@ foods = [
     (174529, "Sauce, oyster, ready-to-serve (USDA)", "WCN"),
     # Owner's choice C (9 Dec 2026): Thai recipes; CoFID has no lemongrass.
     (168573, "Lemon grass (citronella), raw (USDA)", "DG"),
+    # Sixth accuracy test (9 Dec 2026): "nut butter (we used almond)" found no food; CoFID has no almond butter.
+    (168588, "Nuts, almond butter, plain, without salt added (USDA)", "GA"),
 ]
 # Our field -> USDA nutrient number. Carbohydrate is USDA's "by difference" less fibre, as CoFID counts it.
 by_number = {

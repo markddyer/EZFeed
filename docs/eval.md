@@ -96,3 +96,4 @@ Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 Decem
 | 9 Dec 2026 | `9977ea8` | `3eccafa7b2ce63cd` | US$0.34 | FAIL | tins, made-up stock, lean mince, nut butter |
 | 9 Dec 2026 | `7d4ee43` | `a1f063b37e08e1ac` | US$0.34 | FAIL | 3 page figures the pages' own lists do not give; oats fibre unknown |
 | 9 Dec 2026 | `bfc5ed1` | `7be9f8bdada6bffd` | US$0.32 | FAIL | pinch sent as "0 g"; a serving line split and counted; AI choices varied |
+| 9 Dec 2026 | `3926994` | `266098fed93c0e74` | US$0.35 | FAIL | the AI gave "nut butter (we used almond)" no food (run 5: peanut butter); the oats missed 3 hand-worked figures |

@@ -8,7 +8,7 @@ import Testing
     @Test func e46_bundledTableHoldsEveryCoFIDFood() {
         let extra = ["mix-", "usda-", "afcd-"]
         #expect(Self.table.foods.filter { food in !extra.contains(where: food.id.hasPrefix) }.count == 2887)
-        #expect(Self.table.foods.count == 2887 + 3 + 3 + CoFIDTable.mixes.count)
+        #expect(Self.table.foods.count == 2887 + 4 + 3 + CoFIDTable.mixes.count)
         #expect(Self.table.edition == "CoFID 2021")
         #expect(Self.table.licence.contains("Open Government Licence v3.0"))
     }
@@ -45,6 +45,9 @@ import Testing
         let lemongrass = try #require(Self.table.food(id: "usda-168573"))
         #expect(lemongrass.name == "Lemon grass (citronella), raw (USDA)")
         #expect(lemongrass.per100g[.energyKcal] == 99)
+        // Sixth accuracy test: almond butter, so "nut butter (we used almond)" has a true food.
+        let almond = try #require(Self.table.food(id: "usda-168588"))
+        #expect(almond.name == "Nuts, almond butter, plain, without salt added (USDA)")
     }
 
     @Test func n2_mixedBerriesAreHalfRaspberriesAndHalfBlueberries() throws {

@@ -228,6 +228,7 @@ private let good = [
             "1 tbsp corn oil": "Oil, corn",
             "2 Thai aubergines": "Aubergine, raw",
             "4 Thai shallots peeled and thinly sliced": "Shallots, raw",
+            "2 tbsp almond butter": "Nuts, almond butter, plain, without salt added (USDA)",
         ]
         for (text, name) in expected {
             let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)
