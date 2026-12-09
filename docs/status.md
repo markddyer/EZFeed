@@ -2,6 +2,47 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 9 December 2026: the owner's phone test, Thai foods, packet search
+
+The owner's phone test (EZFeed Dev on the Duo): barcode and label photo work. Three problems:
+- The camera picture was on its side with the Duo open (Apple's scanner screen does not turn on the inner screen).
+  Fixed: the app's own camera screens (`App/Camera/BarcodeScanner.swift`: `BarcodeScanner`, `LabelCamera`) turn the
+  picture with Apple's rotation coordinator, for the scan and the label photo. On the phone since 21:17; the owner
+  has not checked it again yet.
+- BBC Good Food's chilli showed "Figures disagree" (beef). Its figure fits about 12% fat mince; the app counts "lean
+  mince" as 5% fat. The owner keeps 5% (he buys it), so the chilli keeps "Figures disagree".
+- Thai green curry lines found no food. Owner's choice C: foods from the Australian table (FSANZ AFCD Release 3:
+  green curry paste, shrimp paste, soured cream; `tools/make-afcd-foods.py`, licence terms in the file), USDA
+  lemongrass and almond butter, the nearest UK food for galangal, palm sugar, baby corn, Thai aubergines and
+  shallots, and "Search UK packets" on a recipe line (Open Food Facts by name; only the food's words are sent).
+  The BBC Good Food Thai green chicken curry joined the test pages (14 now). Also fixed: "2 tbsp or 4 tsp sugar"
+  read "or 4 tsp" as part of the food.
+
+Sixth accuracy test (owner's yes, cap US$1.00; revision `3926994`): **FAIL**, US$0.35. The Thai curry passed with
+every line matched. The AI gave "nut butter (we used almond)" no food (run 5: peanut butter), so the oats missed 3
+hand-worked figures. The owner chose A: add USDA almond butter.
+
+Seventh accuracy test (owner's yes, cap US$1.00; revision `a7036f1`): **FAIL**, US$0.36. The AI picked almond
+butter but wrote its ID as "usda-168588", not "cofid:usda-168588", so the check did not know it and the oats
+counted no nut butter. The AI guessed 2 sweet potatoes at 400 g (runs 2, 4, 5 and 6: 500 g), so the curried lentil
+soup was 353 kcal against the page's 421 (bar: 358). The owner chose A:
+- An answer naming a listed food without its kind counts when exactly one listed food ends that way
+  (`[AIChoice].listed`, for recipe lines, food picks and packet matches).
+- Fixed weights on the phone for a count of a common whole item (`Measures.wholeItems`, as bought, medium only):
+  sweet potato 250 g (the middle of Tesco about 250 g, Waitrose 294 g and M&S 150 g), pepper 160 g (British
+  Dietetic Association: half a pepper is 80 g), garlic clove 3 g (USDA and FSANZ). Onions, carrots and parsnips
+  stay the AI's estimate: no UK weight found, and the AI gave the same figure in every run. FSANZ's own medium
+  sizes are larger than UK shop sizes (sweet potato 420 g, red pepper 271 g), so they were not used.
+
+Eighth accuracy test (owner's yes, cap US$1.00; revision `5f8ae55`): **PASS**, US$0.35 in 14 requests. The new
+baseline in `docs/eval.md`. Hand-worked dishes 18 of 18; page calories within 15% on 8 of 8 compared; copied lines
+and steps the same as run 7. The curried lentil soup passed by 0.5 kcal: the app takes peel off "2 sweet potatoes,
+scrubbed", but scrubbed ones keep their skin (`TODOS.md`). Eight paid runs today: about US$2.75 in all.
+
+Checked on this Mac (simulator), full set: core tests 132 + 42 pass; app tests 82 pass, 1 skipped (the paid
+accuracy test, on purpose); tap-through tests 8 pass. Not checked yet: the camera with the Duo open and closed, and
+"Search UK packets", on the phone.
+
 ## 9 December 2026: build step 4 (recipe copy), Claude's part built
 
 Built:

@@ -79,11 +79,17 @@ then rebuild `list.json` with the same file names. A page that has changed since
 
 ## Baselines
 
-Last baseline: `3e3b30d`. When a run passes, put its revision here in backticks.
+Last baseline: `5f8ae55`. When a run passes, put its revision here in backticks.
 
 | Date | Revision | Inputs | Spent | Figures | By eye |
 |------|----------|--------|-------|---------|--------|
 | 9 Dec 2026 | `3e3b30d` | `f887019c2f80d2d0` | US$0.36 (15 requests) | PASS | lines and steps match all 13 pages; no wrong fix; 6 "no change" salt notes; 1 extra "naan bread, to serve" line (not counted) |
+| 9 Dec 2026 | `5f8ae55` | `266098fed93c0e74` | US$0.35 (14 requests) | PASS | lines and steps the same as run 7 on all 14 pages; no wrong fix; 8 salt notes; 1 fat figure marked unclear (orange chicken: fat equals saturates); 1 extra "naan bread, to serve" line (not counted) |
+
+Run 8 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 8 of 8 compared
+(4 marked `pageDiffers`, 2 Mob pages print none). Close: the curried red lentil soup, 358.4 kcal against a bar of
+357.9 (page 421). The app counts "2 sweet potatoes, scrubbed" as bought less peel, but scrubbed ones keep their skin
+(`TODOS.md`).
 
 Run 5 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 7 of 7 compared
 (4 marked `pageDiffers`, 2 Mob pages print none); 2 checks took a second try (the answer skipped every line).

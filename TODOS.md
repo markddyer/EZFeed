@@ -103,7 +103,8 @@ owner's ruling D16). Until then, build task DX-T6 checks each step by hand with
 
 ### Small faults seen in the accuracy tests
 
-**What:** Three faults that change no figure, seen in runs 4 and 5 (9 Dec 2026, `docs/status.md`):
+**What:** Three faults that change no figure, seen in runs 4 and 5 (9 Dec 2026, `docs/status.md`), and one that
+does (run 8):
 1. A page-figure "fix" that changes nothing ("salt 1.0 g → 1.0 g: page prints salt, not sodium") is kept and shown as
    a fix. Drop a figure fix whose value equals the printed one (`RecipeActions.applyCheck`).
 2. The AI can add a line that repeats part of a serving line ("naan bread, to serve" next to "plain yogurt and naan
@@ -118,7 +119,12 @@ owner's ruling D16). Until then, build task DX-T6 checks each step by hand with
 
 **Cons:** Each change to these paths needs a paid accuracy test (about US$0.35, owner's yes first; DX13, DX14).
 
-**Context:** First baseline `3e3b30d` (`docs/eval.md`). Do 1 and 2 together, so one paid run covers both.
+4. "2 sweet potatoes, scrubbed" counts as bought less peel, but a scrubbed vegetable keeps its skin. Add "scrubbed"
+   to the words that count all of the weight (`IngredientLine`, beside "unpeeled" and "skin on"). Run 8's curried
+   lentil soup passed by only 0.5 kcal because of this (358.4 against a bar of 357.9).
+
+**Context:** First baseline `3e3b30d`, now `5f8ae55` (`docs/eval.md`). Do 1, 2 and 4 together, so one paid run
+covers them all.
 
 **Effort:** S (human team) / S (Claude Code with gstack)
 **Priority:** P2
