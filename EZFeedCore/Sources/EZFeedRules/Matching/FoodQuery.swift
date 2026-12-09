@@ -149,6 +149,12 @@ public extension CoFIDTable {
                          Self.stateFit(lineState, words: words, name: foods[position].name),
                          words.count - fit.matched.count, foldedNames[position].count, position))
         }
+        // Owner's choice A (9 Dec 2026): "lean" means a lean food ("lean beef mince" is CoFID's extra lean, as UK
+        // shops' 5% fat mince), so when lean foods fit, the others leave the list and the AI cannot pick them.
+        if query.terms.contains(where: { $0.word == "lean" }),
+           hits.contains(where: { nameWords[$0.position].contains("lean") }) {
+            hits.removeAll { !nameWords[$0.position].contains("lean") }
+        }
         hits.sort { first, second in
             if first.plain != second.plain { return first.plain > second.plain }
             if first.score != second.score { return first.score > second.score }

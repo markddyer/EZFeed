@@ -151,8 +151,15 @@ differently from run 3 on vague lines:
   15.6 mg, which counts 10 g); "50ml brandy" now counts as spirits (698 kcal against the page's 572; without it,
   642; the method flames it "if you like").
 
+After run 4, the owner chose (9 Dec 2026, all option A):
+- "Lean" means a lean food: when lean foods fit a line that says "lean", only they are listed (`FoodQuery`).
+- Vague amounts of fresh herbs have fixed weights (`Measures.herbAmounts`: handful 10 g, large handful 20 g, small
+  bunch 15 g, bunch 30 g, large bunch 45 g). The hand-worked parsley moved from 10 g to the same 20 g.
+- Optional lines count. Jamie Oliver's orange chicken energy is marked `pageDiffers` (the page leaves out the
+  brandy).
+
 Not checked yet:
-- The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.
+- The accuracy test after these changes (owner's yes given for run 5). No baseline yet in `docs/eval.md`.
 - Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
   owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).

@@ -20,9 +20,20 @@ public enum Measures {
     /// Grams per millilitre for the few liquids measured by volume that are not close to water.
     static let density: [(word: String, gramsPerML: Double)] = [("oil", 0.92), ("honey", 1.4)]
 
+    /// N2 (owner's choice A, 9 Dec 2026): vague amounts of fresh herbs, so the same line always gives the same
+    /// figure. UK herb packs are about 30 g. Longer phrases first.
+    public static let herbAmounts: [(words: [String], grams: Double)] = [
+        (["large", "handful"], 20), (["small", "bunch"], 15), (["large", "bunch"], 45), (["handful"], 10),
+        (["bunch"], 30),
+    ]
+    static let freshHerbs: Set<String> = [
+        "parsley", "coriander", "basil", "mint", "dill", "chives", "rosemary", "thyme", "tarragon", "sage", "oregano",
+        "chervil", "herbs",
+    ]
+
     /// The line's grams from a fixed measure, or nil when only the AI can estimate it ("1 large onion").
     public static func grams(_ line: IngredientLine) -> Double? {
-        guard let unit = line.unit else { return nil }
+        guard let unit = line.unit else { return herbGrams(line) }
         let words = Set(line.foodWords.lowercased().split { !$0.isLetter }.map(String.init))
         switch unit {
         case .g: return line.amount
@@ -44,5 +55,22 @@ public enum Measures {
         case .pinch:
             return words.contains("salt") ? (line.amount ?? 1) * saltPinchGrams : nil
         }
+    }
+
+    /// "large handful chopped parsley": 20 g. Never for dried herbs, and never when the line gives its own weight
+    /// ("½ a bunch of rosemary (10g)": the AI reads the 10 g).
+    static func herbGrams(_ line: IngredientLine) -> Double? {
+        let text = line.text.lowercased()
+        let words = text.split { !$0.isLetter }.map { String($0) }
+        guard words.contains(where: freshHerbs.contains), !words.contains("dried"),
+              text.range(of: #"\d\s*(g|kg|gram|grams)\b"#, options: .regularExpression) == nil
+        else { return nil }
+        // "handfuls" and "bunches" are the same measure.
+        let singular = words.map { $0 == "handfuls" ? "handful" : $0 == "bunches" ? "bunch" : $0 }
+        for amount in herbAmounts {
+            let found = singular.indices.contains { Array(singular[$0...].prefix(amount.words.count)) == amount.words }
+            if found { return (line.amount ?? 1) * amount.grams }
+        }
+        return nil
     }
 }

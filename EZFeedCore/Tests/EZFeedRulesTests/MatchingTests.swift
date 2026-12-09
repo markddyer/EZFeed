@@ -84,6 +84,21 @@ import Testing
         #expect(IngredientLine.parse("a 400g tin chopped tomatoes").amount == 400)
     }
 
+    @Test func n2_vagueAmountsOfFreshHerbsHaveFixedWeights() {
+        // Owner's choice A (9 Dec 2026): the same line always gives the same figure.
+        #expect(Measures.grams(IngredientLine.parse("large handful chopped parsley")) == 20)
+        #expect(Measures.grams(IngredientLine.parse("a handful of basil leaves")) == 10)
+        #expect(Measures.grams(IngredientLine.parse("2 handfuls fresh mint")) == 20)
+        #expect(Measures.grams(IngredientLine.parse("small bunch of dill")) == 15)
+        #expect(Measures.grams(IngredientLine.parse("1 bunch coriander, chopped")) == 30)
+        #expect(Measures.grams(IngredientLine.parse("1 large bunch fresh coriander leaves, roughly chopped")) == 45)
+        // A line with its own weight, dried herbs, a few sprigs or a handful of a vegetable: not this rule.
+        #expect(Measures.grams(IngredientLine.parse("½ a bunch of rosemary (10g)")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("a handful of dried oregano")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("a few sprigs of fresh coriander")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("a handful of spinach")) == nil)
+    }
+
     @Test func n2_aPinchOfSaltNamedOnlyInTheMethodIsAdded() {
         // Owner's choice C (9 Dec 2026): the overnight oats name their salt only in the method.
         let oats = ["The night before serving, stir the cinnamon and 100ml water (or milk) into your oats with a pinch "

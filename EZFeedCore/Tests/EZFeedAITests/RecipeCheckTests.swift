@@ -228,6 +228,12 @@ private let good = [
         #expect(yoghurt.contains { $0.name == "Yogurt, Greek style, plain" })
         let mince = RecipeShortlist.make(for: IngredientLine.parse("500g chicken mince"), own: [], table: table)
         #expect(!mince.contains { $0.name.hasPrefix("Mincemeat") })
+        // Owner's choice A (9 Dec 2026): "lean" lists only lean foods, so plain mince cannot be picked.
+        let lean = RecipeShortlist.make(for: IngredientLine.parse("1kg/2lb 4oz lean beef mince"), own: [], table: table)
+        #expect(lean.first?.name == "Beef, mince, raw, extra lean")
+        #expect(!lean.contains { $0.name == "Beef, mince, raw" })
+        let plain = RecipeShortlist.make(for: IngredientLine.parse("500g beef mince"), own: [], table: table)
+        #expect(plain.first?.name == "Beef, mince, raw")
         let milk = RecipeShortlist.make(for: IngredientLine.parse("125ml milk"), own: [], table: table)
         #expect(!milk.contains { $0.name.contains("human") })
     }

@@ -42,7 +42,10 @@ The runner prints the spend, one line per recipe and `figures: PASS` or `figures
   but it does not fail the run. Every other figure must pass. Today: Jamie Oliver's chickpea curry (energy and
   protein: its own list gives about 90 kcal, not 149), BBC Good Food's overnight oats (energy and protein: the page
   counts milk, not "water (or milk)"), BBC Good Food's chilli (energy: "lean mince"; BBC Food's chilli, also lean
-  mince, matches CoFID's extra lean exactly).
+  mince, matches CoFID's extra lean exactly), and (owner, after run 4) Jamie Oliver's sticky orange chicken (energy:
+  the page leaves out its 50 ml brandy, which the method flames "if you like"; the app counts it).
+- A recipe check that does not finish is tried again, up to 3 tries, as the app does (N12); the result says
+  "copied after N tries".
 
 ## Inputs
 
@@ -64,7 +67,9 @@ Hand-worked dishes: every ingredient has a fixed amount. Each line was matched b
 2021) entry and summed; the choices and reasons are in `Private/eval/hand-worked-inputs.json`, the results in
 `Private/eval/hand-worked.json`. Assumptions: drained can weights (tuna 112 g, sweetcorn 260 g), salted butter,
 semi-skimmed milk, one 10 g stock cube a litre, "a drizzle of honey" as 7 g, almonds for almond butter, mixed
-berries as half raspberries and half blueberries, and the oats' pinch of salt from the method. The pinch is
+berries as half raspberries and half blueberries, a large handful of parsley as 20 g (the app's fixed herb weight,
+owner's choice A after run 4; it was 10 g, so the tuna bake's vitamin C went from 15.63 to 18.79 mg), and the oats'
+pinch of salt from the method. The pinch is
 0.375 g, a sixteenth of a 6 g teaspoon (NHS), the same as the app (owner's choice C, 9 Dec 2026; it was 0.3 g
 before, so the oats' salt went from 0.36 g to 0.43 g and the inputs hash changed).
 
