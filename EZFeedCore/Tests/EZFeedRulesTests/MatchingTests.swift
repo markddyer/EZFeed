@@ -18,7 +18,8 @@ import Testing
         #expect(beans.amount == 800)
         #expect(beans.unit == .g)
         #expect(beans.foodWords == "kidney beans")
-        #expect(beans.state == .drained)
+        // The 800 g are the tins as bought; "drained" says what is used (E55; second accuracy test, 9 Dec 2026).
+        #expect(beans.state == .asBought)
 
         let mince = IngredientLine.parse("250g/9oz lean beef mince")
         #expect(mince.amount == 250)
@@ -55,6 +56,31 @@ import Testing
         #expect(chickpeas.foodWords == "chickpeas")
         #expect(IngredientLine.parse("410g can red kidney beans").state == .asBought)
         #expect(IngredientLine.parse("250g/9oz lean beef mince").state == nil)
+    }
+
+    @Test func e55_aLineThatSaysNoPeelingCountsTheWholeWeight() {
+        // The second accuracy test (9 Dec 2026): 600 g of unpeeled carrots counted as 540 g.
+        let carrots = IngredientLine.parse("600g carrots washed and coarsely grated (no need to peel)")
+        #expect(carrots.state == .ediblePart)
+        #expect(Yields.convert(600, from: .ediblePart, to: .raw, words: carrots.foodWords) == 600)
+        #expect(IngredientLine.parse("500g new potatoes, skin on").state == .ediblePart)
+        #expect(IngredientLine.parse("2 unpeeled carrots").state == .ediblePart)
+        // A peeled weight is not read as unpeeled, and a plain line has no state.
+        #expect(IngredientLine.parse("600g carrots, peeled").state == nil)
+        #expect(Yields.convert(600, from: .asBought, to: .raw, words: "carrots") == 540)
+    }
+
+    @Test func n2_aPintOrFluidOunceAfterAWeightRepeatsIt() {
+        // "600ml/1 pint milk" and "250ml/9fl oz red wine": the second measure is not part of the food's name.
+        let milk = IngredientLine.parse("600ml/1 pint milk")
+        #expect(milk.amount == 600)
+        #expect(milk.unit == .ml)
+        #expect(milk.foodWords == "milk")
+        #expect(IngredientLine.parse("250ml/9fl oz red wine").foodWords == "red wine")
+        let mince = IngredientLine.parse("1kg/2lb 4oz lean beef mince")
+        #expect(mince.amount == 1)
+        #expect(mince.unit == .kg)
+        #expect(mince.foodWords == "lean beef mince")
     }
 
     @Test func n2_aLineIsScoredByItsWordsNotEveryWord() {
@@ -103,6 +129,22 @@ import Testing
         #expect(Yields.state(ofFoodNamed: "Red kidney beans, canned, drained") == .drained)
         #expect(Yields.convert(800, from: .asBought, to: .drained, words: "kidney beans") == 480)
         #expect(Yields.convert(240, from: .drained, to: .drained, words: "kidney beans") == 240)
+    }
+
+    @Test func e55_tunaAndSweetcornDrainToMoreThanBeans() {
+        #expect(abs(Yields.convert(320, from: .asBought, to: .drained, words: "tuna steak in spring water") - 224) < 0.001)
+        #expect(abs(Yields.convert(330, from: .asBought, to: .drained, words: "sweetcorn") - 264) < 0.001)
+        #expect(abs(Yields.convert(400, from: .asBought, to: .drained, words: "chickpeas") - 240) < 0.001)
+    }
+
+    @Test func e55_madeUpStockCountsAsItsCube() {
+        let stock = IngredientLine.parse("1.7 litres/3 pints vegetable stock")
+        #expect(Yields.stockCubeGrams(line: stock, stated: 1_700, foodName: "Stock cubes, vegetable") == 17)
+        // A cube line, or a made-up stock food, is counted as it is.
+        let cube = IngredientLine.parse("1 beef stock cube")
+        #expect(Yields.stockCubeGrams(line: cube, stated: 10, foodName: "Stock cubes, beef") == nil)
+        #expect(Yields.stockCubeGrams(line: stock, stated: 1_700,
+                                      foodName: "Stock cubes, chicken, made up with water") == nil)
     }
 
     @Test func e55_wholeOnionCountsItsEdiblePart() {

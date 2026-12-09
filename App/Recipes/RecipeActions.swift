@@ -359,9 +359,15 @@ extension AppModel {
         line.reason = answer.reason
         line.grams = nil
         guard !answer.negligible, let stated = phoneGrams ?? answer.grams else { return }
+        let parsed = IngredientLine.parse(line.text)
+        // E55: the phone's grams are in the state the line states ("400g tin chickpeas, drained": the tin as
+        // bought); the AI's grams are in the state it names. A line that says "no need to peel" or "skin on" is
+        // eaten whole, whoever gave the grams.
+        if let state = parsed.state, phoneGrams != nil || state == .ediblePart { line.state = state }
         if let id = answer.choiceID, let food = food(choiceID: id), case .cofid = food.id {
-            let converted = Yields.convert(stated, from: answer.state, to: Yields.state(ofFoodNamed: food.name),
-                                           words: IngredientLine.parse(line.text).foodWords)
+            let converted = Yields.stockCubeGrams(line: parsed, stated: stated, foodName: food.name)
+                ?? Yields.convert(stated, from: line.state, to: Yields.state(ofFoodNamed: food.name),
+                                  words: parsed.foodWords)
             line.grams = converted
             if abs(converted - stated) > 1 { line.reason += " · counted as \(Words.grams(converted))" }
         } else {

@@ -159,7 +159,7 @@ private let good = [
     @Test func n2_theMainFoodLeadsTheShortList() throws {
         let table = try CoFIDTable.bundled()
         let expected = [
-            "500g lean minced beef": "Beef, mince, raw",
+            "500g lean minced beef": "Beef, mince, raw, extra lean",
             "500g sweet potatoes": "Sweet potato, raw, flesh only",
             "2 x 150g skinless free-range chicken breasts": "Chicken, light meat, raw",
             "1kg Boneless Skinless Chicken Thigh": "Chicken, dark meat, raw",
@@ -173,6 +173,11 @@ private let good = [
             "1-2 fresh green chillies": "Peppers, capsicum, chilli, green, raw",
             "500ml Passata": "Tomatoes, canned, whole contents",
             "200ml Double Cream": "Cream, fresh, double, including Jersey cream",
+            "330g can sweetcorn drained": "Sweetcorn kernels, canned in water, drained",
+            "½ tbsp nut butter (we used almond)": "Peanut butter, smooth",
+            "125ml milk (to make it dairy-free, see 'try' below)": "Milk, semi-skimmed, pasteurised, average",
+            "600ml/1 pint milk": "Milk, semi-skimmed, pasteurised, average",
+            "200ml whole milk": "Milk, whole, UHT",
         ]
         for (text, name) in expected {
             let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)

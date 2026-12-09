@@ -57,7 +57,7 @@ First accuracy test (owner's yes, cap US$1.00; revision `695107e`): **FAIL**, US
 - One Mob page: the AI named foods not on 9 lines' lists; its answer was not kept, so the cause is unknown.
 - "A pinch of salt" (0.5 g) was under the 1 g minimum, so it waited for the owner.
 
-Fixed (uncommitted after `695107e`; core tests 117 + 38 and the app's recipe, eval and gateway tests pass):
+Fixed in `9977ea8` (core tests 117 + 38 and the app's recipe, eval and gateway tests passed):
 - A recipe line's short list ranks food names by how many of the line's words they hold
   (`EZFeedRules/Matching/FoodQuery.swift`): plurals and "-ed" fit; describing words ("lean", "skinless", "5% fat")
   never name the food; after "in" or "with" a word counts less ("tuna in olive oil"); a name whose first part is
@@ -70,12 +70,43 @@ Fixed (uncommitted after `695107e`; core tests 117 + 38 and the app's recipe, ev
 - A refused answer's `ai:` line says why, for example "2 of 19 lines not answered (17, 18)" (line numbers only).
 - The accuracy test keeps each request's lines, short lists and raw answer in its private result file, and its
   summary no longer stops on a missing value.
+- Owner's choice (9 Dec 2026, option A): a line only for serving ("rice, to serve") is left out of the recipe's
+  figures and shows "To serve"; "plus extra to serve" still counts (N2).
+
+Second accuracy test (owner's yes, cap US$1.00; revision `9977ea8`): **FAIL**, US$0.34 in 13 requests. All 13
+recipes copied and checked; no refused answers; no unclear lines. Calories within 15% of the page: 8 of 11 (the 2
+Mob pages print none). Protein: 6 of 11. Hand-worked dishes: 9 of 18 figures off. Causes:
+- Tins: "330g can sweetcorn drained" found no canned sweetcorn, so it counted nothing; tuna and sweetcorn drain to
+  more than 60% of the tin.
+- Made-up stock ("1l hot vegetable stock") had no food, so the soup's salt was missing.
+- "Lean" only broke ties, so "1kg/2lb 4oz lean beef mince" counted as plain mince: that chilli was 38% over the
+  page. The line reader also kept "oz" as a food word.
+- "Nut butter" found no food (CoFID has peanut butter and almonds only).
+- The phone's grams took the AI's state, not the line's ("400g tin": the tin as bought).
+- "600g carrots (no need to peel)" counted as 540 g; plain "milk" was whole UHT milk; "600ml/1 pint milk" read
+  "pint" as part of the food.
+
+Fixed after `9977ea8` (core tests 122 + 38 and the app's recipe, eval and gateway tests pass):
+- A weight then a tin is the tin as bought, and fits a "canned, drained" food first. Tuna drains to 70%, sweetcorn
+  to 80%, other tins 60% (`Yields.drainedShares`).
+- Made-up stock counts as its cube, 10 g a litre (`Yields.stockCubeGrams`); the AI is told to pick the cube when
+  no made-up stock is listed (one sentence in both recipe prompts).
+- Describing words ("lean", "skinless") count 1 point, so "lean" puts "extra lean" first; plain foods come before
+  dishes; "nut" also finds peanut butter and almonds.
+- The phone's grams keep the line's own state; "no need to peel", "unpeeled" and "skin on" count all of the weight.
+- Plain "milk" lists semi-skimmed first (the UK default). A pint or "fl oz" after "/", and "2lb 4oz", repeat the
+  first measure.
+
+Misses that look like the page's or the test's, not the app's (for the owner to rule on):
+- Jamie Oliver's chickpea curry: every line matches the page, and the lines add up to about 90 kcal a serving (8
+  servings). The page prints 149 kcal. Its own ingredient list cannot give that figure.
+- Overnight oats, hand-worked: the salt is a pinch named only in the method (0.3 g); the app reads the ingredient
+  list only. Vitamin C: the hand-worked dish counts "mixed berries" as half raspberries; the app picks one berry.
 
 Not checked yet:
 - The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.
-- Share from Safari on the Duo: the phone build fails until the owner makes the App ID
-  `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand, as for the first App IDs.
-  The automatic way failed twice (a time-out, then "Authentication failed").
+- Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
+  owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).
 
 Left:

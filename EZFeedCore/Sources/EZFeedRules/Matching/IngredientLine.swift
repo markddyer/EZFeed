@@ -51,18 +51,25 @@ public struct IngredientLine: Sendable, Equatable {
             if found == .pinch, amount == nil { amount = 1 }
             // "250g/9oz" and "250 g / 9 oz": the second measure repeats the first. A tin after a weight is the
             // container, not a measure ("400g tin chickpeas": the tin's state is read below).
+            // "600ml/1 pint" and "250ml/9fl oz": a pint or "fl" after "/" is part of the repeat too; so is a number
+            // before another measure ("1kg/2lb 4oz").
             while index < words.count, words[index].hasPrefix("/")
                     || Self.unit(words[index]).map({ $0 != .tin && $0 != .pinch }) == true
-                    || (number(words[index]) != nil && index > 0 && words[index - 1].hasPrefix("/")) {
+                    || (index > 0 && words[index - 1].hasPrefix("/")
+                        && (number(words[index]) != nil || ["pint", "pints", "fl"].contains(words[index])))
+                    || (number(words[index]) != nil && index + 1 < words.count
+                        && Self.unit(words[index + 1]).map({ $0 != .tin && $0 != .pinch }) == true) {
                 index += 1
             }
         }
-        // "400g tin of chopped tomatoes": a weight then a container: the weight counts and the state is as bought.
+        // "400g tin of chopped tomatoes": a weight then a container: the weight is the tin's, as bought, even when the
+        // line says "drained" ("400g tin chickpeas, drained": about 240 g of drained chickpeas, E55).
         var state = stateWord(in: words + note.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
-        if index < words.count, ["tin", "tins", "can", "cans"].contains(words[index]), unit != nil, state == nil {
+        if state == nil, saysUnpeeled(clean) { state = .ediblePart }
+        if index < words.count, ["tin", "tins", "can", "cans"].contains(words[index]), unit != nil {
             state = .asBought
         }
-        if unit == .tin, state == nil { state = .asBought }
+        if unit == .tin { state = .asBought }
         let food = words[min(index, words.count)...].filter { !fillerWords.contains($0) }
         return IngredientLine(text: text, amount: amount, unit: unit, foodWords: food.joined(separator: " "),
                               state: state)
@@ -158,6 +165,17 @@ public struct IngredientLine: Sendable, Equatable {
             return .dry
         }
         return nil
+    }
+
+    /// E55 (second accuracy test, 9 Dec 2026): "no need to peel", "unpeeled", "skin on", in brackets too: nothing
+    /// is peeled away, so all of the weight is eaten.
+    static func saysUnpeeled(_ text: String) -> Bool {
+        let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+        let phrases = [["unpeeled"], ["no", "need", "to", "peel"], ["don", "t", "peel"], ["do", "not", "peel"],
+                       ["not", "peeled"], ["skin", "on"], ["skins", "on"]]
+        return phrases.contains { phrase in
+            words.indices.contains { Array(words[$0...].prefix(phrase.count)) == phrase }
+        }
     }
 
     /// Sizes, preparation and containers: not part of the food's name.

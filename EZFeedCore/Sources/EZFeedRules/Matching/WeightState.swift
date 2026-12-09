@@ -10,7 +10,7 @@ public enum WeightState: String, Sendable, Codable, CaseIterable {
     case dry
     case cooked
     case drained
-    /// Peeled or trimmed.
+    /// Peeled or trimmed, or eaten with its skin ("no need to peel"): all of the weight is eaten.
     case ediblePart
 }
 
@@ -26,6 +26,21 @@ public enum Yields {
 
     /// E55: a tin's drained weight, as a share of the tin (beans, pulses and vegetables in water).
     public static let drainedShare = 0.6
+    /// Tins that drain to more than beans do (second accuracy test, 9 Dec 2026: a 160 g tin of tuna gives about
+    /// 112 g; a 330 g tin of sweetcorn about 260 g).
+    public static let drainedShares: [String: Double] = ["tuna": 0.7, "sweetcorn": 0.8]
+    /// E55, build step 4: made-up stock counts as its cube or powder, 10 g a litre (the water adds nothing).
+    public static let stockCubePerLitre = 10.0
+
+    /// A liquid amount of stock ("1 l vegetable stock") matched to a dry stock cube food: the cube's grams.
+    public static func stockCubeGrams(line: IngredientLine, stated: Double, foodName: String) -> Double? {
+        let food = CoFIDTable.fold(foodName)
+        guard food.hasPrefix("stock cubes"), !food.contains("made up"), line.unit == .ml || line.unit == .l,
+              !CoFIDTable.words(CoFIDTable.fold(line.foodWords)).contains(where: { $0.hasPrefix("cube") })
+        else { return nil }
+        return stated / 1000 * stockCubePerLitre
+    }
+
     /// Foods usually bought in tins of water, so "as bought" means a tin with its liquid.
     static let tinnedGoods = ["beans", "chickpeas", "lentils", "sweetcorn", "peas"]
 
@@ -58,6 +73,7 @@ public enum Yields {
         let yield = dryGoods.first { names.contains($0.key) }?.value
         let edible = edibleShare.first { names.contains($0.key) }?.value ?? 1
         let tinned = tinnedGoods.contains(where: names.contains)
+        let drained = drainedShares.first { names.contains($0.key) }?.value ?? drainedShare
         // For dried goods CoFID's "raw" is the dry food, and rice or pasta "as bought" is dry.
         var from = line
         if yield != nil, line == .raw || (line == .asBought && !tinned) { from = .dry }
@@ -67,9 +83,9 @@ public enum Yields {
         case (.dry, .cooked): return grams * (yield ?? 1)
         case (.cooked, .dry): return grams / (yield ?? 1)
         // A tin's drained contents are cooked already.
-        case (.asBought, .drained), (.asBought, .cooked): return grams * drainedShare
+        case (.asBought, .drained), (.asBought, .cooked): return grams * drained
         case (.drained, .cooked), (.cooked, .drained): return grams
-        case (.drained, .asBought): return grams / drainedShare
+        case (.drained, .asBought): return grams / drained
         case (.asBought, .raw), (.asBought, .ediblePart): return grams * edible
         case (.raw, .asBought), (.ediblePart, .asBought): return grams / edible
         default: return grams

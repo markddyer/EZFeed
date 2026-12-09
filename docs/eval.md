@@ -76,3 +76,4 @@ Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 Decem
 | Date | Revision | Inputs | Spent | Figures | Main cause |
 |------|----------|--------|-------|---------|------------|
 | 9 Dec 2026 | `695107e` | `3eccafa7b2ce63cd` | US$0.33 | FAIL | short lists missed the main foods |
+| 9 Dec 2026 | `9977ea8` | `3eccafa7b2ce63cd` | US$0.34 | FAIL | tins, made-up stock, lean mince, nut butter |
