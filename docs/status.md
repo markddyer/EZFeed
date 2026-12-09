@@ -110,8 +110,25 @@ first.
   servings). The page prints 149 kcal. Its own ingredient list cannot give that figure. Not changed: still a fail
   against the page.
 
+Third accuracy test (owner's yes, cap US$1.00; revision `7d4ee43`, new inputs `a1f063b37e08e1ac` after the pinch
+change): **FAIL**, US$0.34 in 13 requests. All 13 copied and checked. Hand-worked dishes: 17 of 18 figures within
+the bar (was 9 of 18). Calories within 15% of the page: 8 of 11; protein 9 of 11. The misses:
+- Overnight oats, fibre unknown: the AI picked low-fat yogurt, whose fibre CoFID never measured; one such line over
+  5% of the weight makes the dish's fibre unknown (never a low guess). Fixed: plain or natural yogurt lists whole
+  milk yogurt first (the UK default; "low fat" still finds low fat), and "natural" finds CoFID's "plain".
+- "Large handful chopped parsley" (15 g): the AI called it negligible; the answer check made the line wait for the
+  owner, as it should. Both recipe prompts now say a handful or bunch of fresh herbs is more than 5 g.
+- Brandy, oyster sauce and fish sauce: CoFID has none, so the lines show as missing (correct).
+- Three page figures that look like the page's own choice, not the app's:
+  - Jamie Oliver's chickpea curry: page 149 kcal, its own list about 90 (app 91).
+  - BBC Good Food overnight oats: page 348 kcal and 13 g protein; app 291 and 8.8; hand-worked 295 and 9.3. The
+    page's figure fits milk in place of "100ml water (or milk)" (about 337 and 12.3).
+  - BBC Good Food chilli: page 380 kcal, app 308. The app reads "lean minced beef" as CoFID's extra lean (4% fat);
+    BBC Food's chilli, also "lean beef mince", matches extra lean exactly (420 against 420). CoFID has only plain
+    (16% fat) and extra lean mince, so one of the two pages misses with either.
+
 Not checked yet:
-- The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.
+- The accuracy test after the yogurt and herb fixes (a new yes). No baseline yet in `docs/eval.md`.
 - Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
   owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).

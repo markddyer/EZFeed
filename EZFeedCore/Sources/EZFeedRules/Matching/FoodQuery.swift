@@ -84,7 +84,7 @@ public struct FoodQuery: Sendable, Equatable {
     static let describing: Set<String> = [
         "lean", "fat", "reduced", "free", "range", "skinless", "boneless", "slower", "reared", "outdoor", "organic",
         "british", "hot", "cold", "ripe", "mature", "strong", "mild", "mixed", "quality", "best", "thin", "fine",
-        "coarse", "ready",
+        "coarse", "ready", "natural",
     ]
 
     /// Build step 4's word swaps: the food table's own words for common recipe words. CoFID has no raw "chicken
@@ -101,6 +101,8 @@ public struct FoodQuery: Sendable, Equatable {
             // CoFID has peanut butter and almonds, but no "nut butter" or almond butter.
             "nut": [["peanut"], ["almonds"]],
             "berry": [["blueberries"], ["raspberries"], ["strawberries"], ["blackberries"]],
+            // UK labels say "natural yogurt"; CoFID says "plain".
+            "natural": [["plain"]],
         ]
         for shape in ["rigatoni", "penne", "fusilli", "farfalle", "conchiglie", "orzo", "linguine", "tagliatelle",
                       "pappardelle", "fettuccine", "macaroni", "spaghetti"] {
@@ -152,17 +154,22 @@ public extension CoFIDTable {
                 < (first.state, first.starts, second.extra, second.length, second.position)
         }
         var list = hits.prefix(limit).map { foods[$0.position] }
-        // A bare word with a UK default ("125ml milk") puts the default first.
-        if query.terms.count == 1, let name = Self.ukDefaults[query.terms[0].word],
-           let food = foods.first(where: { $0.name == name }) {
+        // Plain words with a UK default ("125ml milk", "2 tbsp natural yoghurt") put the default first.
+        let key = query.terms.map { $0.word == "yoghurt" ? "yogurt" : $0.word }.joined(separator: " ")
+        if let name = Self.ukDefaults[key], let food = foods.first(where: { $0.name == name }) {
             list.removeAll { $0.name == name }
             list = Array(([food] + list).prefix(limit))
         }
         return list
     }
 
-    /// N2, second accuracy test (9 Dec 2026): plain milk in a UK recipe is semi-skimmed, the milk most bought.
-    static let ukDefaults = ["milk": "Milk, semi-skimmed, pasteurised, average"]
+    /// N2, accuracy tests 2 and 3 (9 Dec 2026): plain milk in a UK recipe is semi-skimmed, the milk most bought;
+    /// natural or plain yogurt is whole milk yogurt (the low-fat kind says so).
+    static let ukDefaults = [
+        "milk": "Milk, semi-skimmed, pasteurised, average",
+        "yogurt": "Yogurt, whole milk, plain", "natural yogurt": "Yogurt, whole milk, plain",
+        "plain yogurt": "Yogurt, whole milk, plain",
+    ]
 
     /// E55: 2 when the food's figures are in the line's state (a tin as bought fits a canned food, drained or
     /// not), 1 when the yield table can convert them, 0 otherwise. Fresh pasta is not dry pasta.
