@@ -158,8 +158,14 @@ After run 4, the owner chose (9 Dec 2026, all option A):
 - Optional lines count. Jamie Oliver's orange chicken energy is marked `pageDiffers` (the page leaves out the
   brandy).
 
+Fifth accuracy test (owner's yes, cap US$1.00; revision `3e3b30d`): **PASS**, US$0.36 in 15 requests. The first
+baseline in `docs/eval.md`. Hand-worked dishes 18 of 18; every page line and step copied; 2 checks needed a second
+try. Five paid runs today: about US$1.69 in all.
+
+Left for later (`TODOS.md`): figure "fixes" that change nothing; an added line that repeats a serving line; answers
+that skip every line (3 of 26 checks in runs 4 and 5; the retry covers them).
+
 Not checked yet:
-- The accuracy test after these changes (owner's yes given for run 5). No baseline yet in `docs/eval.md`.
 - Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
   owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).

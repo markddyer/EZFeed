@@ -7,7 +7,8 @@ a working engineer: ask him questions in plain words (global rules).
 
 **Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
-2026; the paid accuracy test and the phone checks are left. History and progress: `docs/status.md`.
+2026; the paid accuracy test passed (baseline `3e3b30d`, `docs/eval.md`); the phone checks are left. History and
+progress: `docs/status.md`.
 
 ## Read first
 

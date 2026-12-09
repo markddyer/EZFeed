@@ -99,4 +99,29 @@ owner's ruling D16). Until then, build task DX-T6 checks each step by hand with
 **Priority:** P3
 **Depends on:** Build step 5 (enough rules in code to make the check worth it).
 
+## Recipe copy
+
+### Small faults seen in the accuracy tests
+
+**What:** Three faults that change no figure, seen in runs 4 and 5 (9 Dec 2026, `docs/status.md`):
+1. A page-figure "fix" that changes nothing ("salt 1.0 g → 1.0 g: page prints salt, not sodium") is kept and shown as
+   a fix. Drop a figure fix whose value equals the printed one (`RecipeActions.applyCheck`).
+2. The AI can add a line that repeats part of a serving line ("naan bread, to serve" next to "plain yogurt and naan
+   bread, to serve"). It never counts, but the recipe shows naan twice. Drop an added line that is only for serving.
+3. Sonnet sometimes answers a recipe check with no line answers at all (3 of 26 checks). The check refuses it and
+   the app's retry (N12) fixes it on the next try, at the cost of one more request. Find why: the answer shape, the
+   prompt, or the request size.
+
+**Why:** 1 and 2 make the screen say "1 fix" or show a line twice for nothing. 3 costs money and delays a recipe.
+
+**Pros:** Small, phone-side changes for 1 and 2.
+
+**Cons:** Each change to these paths needs a paid accuracy test (about US$0.35, owner's yes first; DX13, DX14).
+
+**Context:** First baseline `3e3b30d` (`docs/eval.md`). Do 1 and 2 together, so one paid run covers both.
+
+**Effort:** S (human team) / S (Claude Code with gstack)
+**Priority:** P2
+**Depends on:** Nothing.
+
 ## Completed

@@ -78,11 +78,14 @@ then rebuild `list.json` with the same file names. A page that has changed since
 
 ## Baselines
 
-Last baseline: none yet. When a run passes, put its revision here in backticks.
+Last baseline: `3e3b30d`. When a run passes, put its revision here in backticks.
 
 | Date | Revision | Inputs | Spent | Figures | By eye |
 |------|----------|--------|-------|---------|--------|
-| (none yet) | | | | | |
+| 9 Dec 2026 | `3e3b30d` | `f887019c2f80d2d0` | US$0.36 (15 requests) | PASS | lines and steps match all 13 pages; no wrong fix; 6 "no change" salt notes; 1 extra "naan bread, to serve" line (not counted) |
+
+Run 5 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 7 of 7 compared
+(4 marked `pageDiffers`, 2 Mob pages print none); 2 checks took a second try (the answer skipped every line).
 
 Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 December 2026):
 
