@@ -27,7 +27,7 @@ struct SampleLaunchTests {
 
     @Test func dx5_badValueGivesOneFixLine() {
         let result = SampleLaunch.parse(["EZFeedDev", "-sampleData", "month"])
-        #expect(result == .failure(.init(line: "SAMPLE_FLAG_BAD: -sampleData month. fix: use day, week, empty")))
+        #expect(result == .failure(.init(line: "SAMPLE_FLAG_BAD: -sampleData month. fix: use day, week, empty, kitchen")))
     }
 
     @Test func dx5_missingValueGivesOneFixLine() {

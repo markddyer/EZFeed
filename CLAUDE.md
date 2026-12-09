@@ -5,8 +5,8 @@ targets and limits, plans the day and week, answers "What do I eat now?", copies
 check, and runs a weekly AI recipe hunt. SwiftUI, Swift 6, iOS 27.1, SwiftData with iCloud sync. The owner is not
 a working engineer: ask him questions in plain words (global rules).
 
-**Current step:** build step 1 (set-up) done on 8 Dec 2026 except the owner's Apple and Anthropic set-up. Step 2
-(core with no AI) started on 8 Dec 2026; the food diary was dropped (D94). History and progress: `docs/status.md`.
+**Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
+Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -64,8 +64,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - App tests: `xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`
   runs the app tests and the UI tests (one suite: add `-only-testing:EZFeedAppTests/SampleLaunchTests`; UI tests
   only: `-only-testing:EZFeedUITests`).
-- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles> [flags]`. Flags:
-  `-sampleData day|week|empty`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
+- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse> [flags]`. Flags:
+  `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
   default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
   pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`).
@@ -98,9 +98,23 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   `CLAUDE_DEV_API_KEY` from `Config/Local.xcconfig`. Sample mode never calls AI.
 - The accuracy test (ENG-T20, DX-T7; from step 4) costs money: run it only after the owner's yes, under its dollar
   cap, and again after any prompt, model or package change (DX13, DX14).
-- Error codes for the AI job log (DX11, from step 3): `AI_NO_SIGNAL`, `AI_TIMEOUT`, `AI_ATTEST`, `AI_BUDGET`,
-  `AI_BUSY`, `AI_BAD_ANSWER`, `AI_CHECK_FAILED`, `AI_NO_DEV_KEY`. The package reports 429 and 529 alike and keeps the
-  request ID only in its error text.
+- Error codes for the AI job log (DX11, DX-T4; `EZFeedCore/Sources/EZFeedAI/AIErrorCode.swift`). The package reports
+  429 and 529 alike ("status not given") and keeps the request ID only in its error text. Each try writes one
+  `ai:` line: Console (subsystem `EZFeed`, category `ai`), EZFeedDev's log file, and the job log
+  (`Application Support/AI/ai-job-log.jsonl`, 400 days; Me > AI use sums it).
+
+  | Code | When | What happens / fix |
+  |------|------|--------------------|
+  | `AI_NO_SIGNAL` | no network, or an error with no status | tried again when signal returns |
+  | `AI_TIMEOUT` | the package timed out | the job's N12 row |
+  | `AI_ATTEST` | App Attest failed, or 401/403 | check `CLAUDE_CLIENT_ID` and the integration's bundle IDs |
+  | `AI_BUDGET` | spend limit or credit balance words | AI paused until the date given (else the 1st) |
+  | `AI_BUSY` | 429/529, or 500 | waits 30 s, 2 min, 10 min, then the N12 row |
+  | `AI_BAD_ANSWER` | refused, cut off, unreadable, or 400/404/413 | nothing saved; look at the prompt if it repeats |
+  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved |
+  | `AI_NO_DEV_KEY` | simulator with no `CLAUDE_DEV_API_KEY` | add it to `Config/Local.xcconfig` |
+- `-aiRecorded` (EZFeedDev only): recorded answers instead of Claude, no cost (`App/Dev/RecordedAI.swift`). With
+  `-sampleData kitchen` it runs the first-day kitchen list (Design T7; `UITests/KitchenUITests`).
 - Store and dev log (from step 2): `STORE_OPEN_FAILED`; EZFeedDev's 7-day log file (DX12).
 
 ## Toolchain

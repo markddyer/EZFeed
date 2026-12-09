@@ -6,6 +6,7 @@ import SwiftUI
 struct FoodView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false
+    @State private var scanning = false
     @State private var text = ""
     @FocusState private var searching: Bool
 
@@ -17,8 +18,10 @@ struct FoodView: View {
                         .textRole(.greeting)
                         .foregroundStyle(Palette.ink)
                     HStack(spacing: 8) {
-                        Button {
-                            adding = true
+                        // DR-4: Add offers scan or type (paste a link comes with recipes, step 4).
+                        Menu {
+                            Button("Scan", systemImage: "barcode.viewfinder") { scanning = true }
+                            Button("Type it", systemImage: "keyboard") { adding = true }
                         } label: {
                             Label("Add", systemImage: "plus")
                         }
@@ -56,6 +59,7 @@ struct FoodView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $adding) { TypeItView(purpose: .add) }
+        .sheet(isPresented: $scanning) { ScanView() }
     }
 
     /// Liked first, then by name (DR-4).
@@ -101,6 +105,7 @@ struct FoodView: View {
 
     /// "Usual 150 g · liked".
     static func usual(_ record: FoodRecord) -> String {
+        if record.readingLater { return Words.source(record) }
         var parts = [record.portionGrams > 0 ? "Usual \(Words.grams(record.portionGrams))" : "No usual amount"]
         if record.liked { parts.append("liked") }
         return parts.joined(separator: " · ")
@@ -143,7 +148,7 @@ struct FoodDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(food.name).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                    Text(record != nil ? "My foods" : Words.source(food.id))
+                    Text(record.map { $0.refKind == "packet" ? Words.source($0) : "My foods" } ?? Words.source(food.id))
                         .textRole(.detail).foregroundStyle(Palette.secondary)
                 }
                 if let record { saved(record) }

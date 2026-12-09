@@ -7,9 +7,11 @@ struct MeView: View {
     @Environment(AppModel.self) private var model
     @State private var weightSheet = false
     @State private var openSource: String?
+    @State private var path = NavigationPath()
+    @State private var opened = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     top
@@ -24,7 +26,15 @@ struct MeView: View {
             }
             .background(Palette.background)
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { _ in NeverListView() }
+            .navigationDestination(for: String.self) { value in
+                if value == "aiUse" { AIUseView() } else { NeverListView() }
+            }
+        }
+        .onAppear {
+            // EZFeedDev: `-openScreen aiUse` opens straight on AI use.
+            guard !opened else { return }
+            opened = true
+            if model.launch.screen == .aiUse { path.append("aiUse") }
         }
         .sheet(isPresented: $weightSheet) { WeightSheet() }
     }
@@ -223,6 +233,18 @@ struct MeView: View {
                         Text("Never list").foregroundStyle(Palette.ink)
                         Spacer()
                         Text("\(model.neverList.words.count)").foregroundStyle(Palette.secondary)
+                        Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                    }
+                    .frame(minHeight: 50)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                Divider()
+                // DR-28: AI cost lives here, not on the Me page itself.
+                NavigationLink(value: "aiUse") {
+                    HStack {
+                        Text(ScreenLines.aiUse).foregroundStyle(Palette.ink)
+                        Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
                     }
                     .frame(minHeight: 50)

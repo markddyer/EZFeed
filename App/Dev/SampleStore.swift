@@ -1,3 +1,4 @@
+import EZFeedAI
 import EZFeedRules
 import Foundation
 import SwiftData
@@ -26,8 +27,9 @@ enum SampleStore {
         profile.typedWeightKg = 80
         profile.typedWeightAt = now
         profile.startedOn = today.adding(days: sample == .week ? -10 : 0, calendar: calendar).description
+        profile.kitchenStepDone = sample != .kitchen
         context.insert(profile)
-        guard sample != .empty else { return }
+        guard sample != .empty, sample != .kitchen else { return }
 
         var library: [Food] = []
         for item in foods {
@@ -61,6 +63,29 @@ enum SampleStore {
             }
         }
         try? context.save()
+    }
+
+    /// Design T15's check (`-openScreen aiUse`): a made-up month of AI use, ending with a budget error, so the page
+    /// shows the paused line at the top. Token counts are typical sizes from N11, not real use.
+    @MainActor
+    static func aiLog(now: Date, calendar: Calendar) -> [AIJobLogEntry] {
+        let month = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        func day(_ number: Int, _ hour: Int) -> Date {
+            calendar.date(byAdding: DateComponents(day: number - 1, hour: hour), to: month) ?? now
+        }
+        var log: [AIJobLogEntry] = []
+        for number in 1...5 {
+            log.append(AIJobLogEntry(job: .labelPhoto, model: AIModels.model(for: .careful).id, tokensIn: 2_400,
+                                     tokensOut: 300, at: day(number, 9)))
+            log.append(AIJobLogEntry(job: .packetMatch, model: AIModels.model(for: .quick).id, tokensIn: 800,
+                                     tokensOut: 100, at: day(number, 9)))
+            log.append(AIJobLogEntry(job: .typedMeal, model: AIModels.model(for: .quick).id, tokensIn: 1_500,
+                                     tokensOut: 400, at: day(number, 13)))
+        }
+        let next = calendar.date(byAdding: .month, value: 1, to: month) ?? now
+        log.append(AIJobLogEntry(job: .typedMeal, model: AIModels.model(for: .quick).id,
+                                 failure: AIFailure(code: .budget, status: 400, pausedUntil: next), at: day(6, 13)))
+        return log
     }
 }
 #endif

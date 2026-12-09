@@ -10,6 +10,7 @@ struct TodayView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var typeIt = false
+    @State private var scan = false
     @State private var sheet: CheckItem?
     @State private var weightSheet = false
 
@@ -37,6 +38,7 @@ struct TodayView: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $typeIt) { TypeItView() }
+        .sheet(isPresented: $scan) { ScanView() }
         .sheet(item: $sheet) { CheckAndLogSheet(item: $0) }
         .sheet(isPresented: $weightSheet) { WeightSheet() }
         .sensoryFeedback(.success, trigger: model.banner?.text) { _, new in new?.hasPrefix("Logged") == true }
@@ -216,7 +218,7 @@ struct TodayView: View {
         }
     }
 
-    /// The Logged bar above the add button (DR-7), then "Type it" (DR-6).
+    /// The Logged bar above the add buttons (DR-7), then "Type it" and "Scan" (DR-6).
     private var bottom: some View {
         VStack(spacing: 10) {
             if let banner = model.banner {
@@ -230,12 +232,20 @@ struct TodayView: View {
                 })
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
-            Button {
-                typeIt = true
-            } label: {
-                Label("Type it", systemImage: "keyboard")
+            HStack(spacing: 10) {
+                Button {
+                    typeIt = true
+                } label: {
+                    Label("Type it", systemImage: "keyboard")
+                }
+                .buttonStyle(FilledButtonStyle())
+                Button {
+                    scan = true
+                } label: {
+                    Label("Scan", systemImage: "barcode.viewfinder")
+                }
+                .buttonStyle(FilledButtonStyle())
             }
-            .buttonStyle(FilledButtonStyle())
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)

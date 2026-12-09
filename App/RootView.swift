@@ -10,7 +10,12 @@ struct RootView: View {
 
     init(launch: AppLaunch) {
         self.launch = launch
-        _tab = State(initialValue: launch.screen == .styles ? .today : launch.screen)
+        let first: AppScreen = switch launch.screen {
+        case .styles: .today
+        case .aiUse: .me
+        default: launch.screen
+        }
+        _tab = State(initialValue: first)
     }
 
     var body: some View {
@@ -28,6 +33,7 @@ struct RootView: View {
         .task {
             model.activeSince = Date()
             await model.start()
+            await model.catchUpAI()
             #if EZFEED_DEV
             // tools/show-screen.sh waits for this line before it takes the screenshot.
             guard launch.isSample else { return }
@@ -39,7 +45,10 @@ struct RootView: View {
             guard phase == .active, model.storeState == .open else { return }
             model.activeSince = Date()
             model.reload()
-            Task { await model.readHealthIfReady() }
+            Task {
+                await model.readHealthIfReady()
+                await model.catchUpAI()
+            }
         }
     }
 
@@ -52,6 +61,8 @@ struct RootView: View {
         case .open:
             if model.needsProfile {
                 ProfileSetupView()
+            } else if model.needsKitchenStep {
+                KitchenListView()
             } else {
                 tabs
             }

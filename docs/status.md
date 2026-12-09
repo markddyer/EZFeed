@@ -2,6 +2,57 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 9 December 2026: build step 3 (barcode and label photo), Claude's part built
+
+Built:
+- AI gateway (ENG-T10): `App/AI/AIGateway.swift` is the only caller of Anthropic's package. Busy waits 30 s, 2 min,
+  10 min (E12). Fixed codes and one `ai:` line per try (DX11, DX-T4; table in `CLAUDE.md`). Job log file
+  `Application Support/AI/ai-job-log.jsonl`, 400 days. Simulator: the dev key; phone: App Attest.
+- Answer checks (CEO T4, CEO-8): `EZFeedAI/AnswerChecks.swift`. Requests hold one item only (N10).
+- Barcode (Part 5): VisionKit scanner (EAN-13, EAN-8, UPC-E). Open Food Facts v2, cached in My foods. Missing label
+  values come from the linked CoFID food, marked "estimated"; Haiku picks the link from 5 CoFID foods; the owner can
+  change it on the Check and log sheet ("Vitamins from: ...", N9, E3).
+- Label photo (E32; ENG-T16's label part): nutrition table photo, then an optional ingredients photo; Sonnet reads
+  them. No signal: "Reading later", tried again when signal returns (N12).
+- Pack size asked once, from common sizes (N8).
+- First-day kitchen list (Design T7, DR-11): type, "14 foods found", Add, the scan loop, "Open Today". Skip at
+  every step.
+- AI use page (Design T15, DR-28, DR-29): the month's cost by type; the paused line at the top only.
+- Camera (ENG-T22): asked at the first Scan; "Camera off." [Open Settings]. Camera text in `project.yml`. The privacy
+  manifest lists photos and typed words sent to the AI.
+- Today and the Food tab's Add both offer Scan. New stored fields are add-only (E26; `Schema/ezfeed-schema.json`).
+
+Choices made while building (the owner can change any of them):
+- Sensible ranges: per 100 g, 0-100 g of a nutrient and 0-900 kcal; a portion 1-3,000 g; a pack 1-10,000 g. Outside
+  a range the value is "unclear" and not counted.
+- API errors outside the 8 codes: 500 waits like busy; 401 and 403 are `AI_ATTEST`; 400, 404 and 413 are
+  `AI_BAD_ANSWER`; no status is `AI_NO_SIGNAL`. A budget error is found by its words; AI pauses until the date the
+  API gives, else the 1st of next month.
+- The kitchen list waits on screen only: Skip drops the typed words.
+- A scanned packet is saved in My foods at once, so a second scan works with no signal.
+- Label photos are deleted after a good read. Automatic label retries stop after 3 tries; the photo stays.
+- Pack sizes offered: 25, 30, 40, 50, 100, 150, 200, 250, 330, 400, 500 and 1,000 g.
+- Sample mode never calls Open Food Facts or the AI.
+- EZFeedDev flags: `-sampleData kitchen`, `-aiRecorded` (recorded answers, no cost), `-openScreen aiUse`.
+- iOS 27 replaced an Apple error type (`GenerationError` by `GeneratedContent.ParsingError`); the gateway uses the
+  new one.
+
+Checked on this Mac (simulator):
+- Full set: core tests 84 + 23 pass; app tests 52 pass; tap-through tests 8 pass (kitchen list, Skip, camera off,
+  logging).
+- Screens: the kitchen list; AI use with a pause (`tools/show-screen.sh aiUse`).
+- Secret scan: only the ignored `Private/` pages are flagged.
+
+Not checked yet (needs the phone):
+- A real barcode scan and Open Food Facts lookup.
+- A real label photo read (a few cents a photo).
+- The Check and log sheet for a packet on screen (pack size, "Vitamins from").
+
+Left:
+- E4 "two paused reads give one entry": typed meals, step 6.
+- The made-up sample library asks the food table for "hummus"; the table spells it "houmous", so that food is
+  missing from the samples.
+
 ## 9 December 2026: the owner's Apple and Anthropic set-up, first phone install
 
 - Apple: App IDs `com.tracker.ezfeed` and `com.tracker.ezfeed.dev` (App Attest, App Groups, HealthKit, iCloud,
@@ -17,6 +68,10 @@ Checked on the owner's Duo (EZFeed Dev, Debug build):
 - Built, installed and opened. App Attest passed 2.3 s after launch (`ai: attest ok`) with the development App
   Attest setting, so Anthropic accepts development attestations. iCloud sync started.
 - The phone app's `ClaudeDevAPIKey` is empty, its `ClaudeClientID` is set, and it carries the five capabilities.
+- Spike 0c (OQ2), the gate for step 3: PASS. `-aiSpike photo` (`App/Dev/PhotoSpike.swift`, EZFeedDev only) draws a
+  made-up packet label with a per 100 g and a per-bar column and sends it as one photo through App Attest to
+  `AIModels.careful`, asking for a typed answer. "spike-0c: PASS in 2.7 s: name and 8 of 8 numbers right". So photos
+  and typed answers both work through the package with App Attest. Fridge photos use the same path; not run.
 
 Not checked yet (now possible on the phone): Health, reminders, the open screen and poses (Design T4), the glow
 (Design T14), Design T16, the CoFID load time.

@@ -10,6 +10,10 @@ struct EZFeedApp: App {
         // E53: prove the app is genuine in the background at first launch, so the first AI job
         // does not wait for it. Never in sample mode or the simulator.
         AttestAtLaunch.startIfNeeded(launch: AppLaunch.current)
+        #if EZFEED_DEV
+        // Spike 0c: only with the launch flag `-aiSpike photo`.
+        PhotoSpike.runIfAsked()
+        #endif
     }
 
     var body: some Scene {

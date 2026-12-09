@@ -27,6 +27,15 @@ enum DevLog {
         #endif
     }
 
+    /// DX12: an "ai:" line from the AI job log (`AIJobLogEntry.line`): job, model, token counts, code, status,
+    /// request ID and try times only. That type has no field for words, photos or profile details.
+    static func ai(_ line: String) {
+        #if EZFEED_DEV
+        guard line.hasPrefix("ai: ") else { return }
+        writeLine("EZFEEDDEV \(Date().formatted(.iso8601)) \(line)", now: Date(), folder: folder)
+        #endif
+    }
+
     #if EZFEED_DEV
     static let folder = URL.applicationSupportDirectory.appending(path: "DevLog")
     static let keepDays = 7
@@ -39,13 +48,17 @@ enum DevLog {
     }
 
     static func write(_ code: Code, _ numbers: KeyValuePairs<Key, Int>, now: Date, folder: URL) {
+        writeLine(line(code, numbers, now: now), now: now, folder: folder)
+    }
+
+    static func writeLine(_ text: String, now: Date, folder: URL) {
         lock.lock()
         defer { lock.unlock() }
         let manager = FileManager.default
         try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let day = now.formatted(.iso8601.year().month().day())
         let file = folder.appending(path: "ezfeed-dev-\(day).log")
-        let data = Data((line(code, numbers, now: now) + "\n").utf8)
+        let data = Data((text + "\n").utf8)
         if let handle = try? FileHandle(forWritingTo: file) {
             handle.seekToEndOfFile()
             handle.write(data)

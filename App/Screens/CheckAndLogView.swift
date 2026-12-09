@@ -51,10 +51,15 @@ struct CheckAndLogView: View {
         }
     }
 
+    /// The food as saved now: a packet's link or pack size can change while the sheet is open (N8, N9).
+    private func current(_ food: Food) -> Food {
+        packet?.food ?? food
+    }
+
     private var preview: LogEntry {
         switch item {
         case .new(let food):
-            return LogWriter.entry(for: food, grams: grams, eatenAt: time, calendar: model.calendar)
+            return LogWriter.entry(for: current(food), grams: grams, eatenAt: time, calendar: model.calendar)
         case .edit(let entry):
             var changed = LogWriter.changingGrams(of: entry, to: grams)
             changed.eatenAt = time
@@ -63,20 +68,32 @@ struct CheckAndLogView: View {
         }
     }
 
+    /// The saved packet behind this item, if it is one (Part 2, N8, N9).
+    private var packet: FoodRecord? {
+        guard let saved = model.savedFood(for: ref), saved.refKind == "packet" else { return nil }
+        return saved
+    }
+
+    private var sourceLine: String {
+        if let packet { return Words.source(packet) }
+        return model.savedFood(for: ref) != nil ? "My foods" : Words.source(ref)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                    Text(model.savedFood(for: ref) != nil ? "My foods" : Words.source(ref))
-                        .textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(sourceLine).textRole(.detail).foregroundStyle(Palette.secondary)
                 }
+                if case .new = item, let packet, packet.portionGrams <= 0 { packSize(packet) }
                 amount
                 Text(Words.adds(preview.nutrients))
                     .textRole(.body)
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
                     .smoothChange(grams)
+                if let packet { packetLines(packet) }
                 ForEach(lines, id: \.self) { WarningLine(text: $0) }
                 DatePicker("Time", selection: $time, in: ...model.now.addingTimeInterval(3600),
                            displayedComponents: [.date, .hourAndMinute])
@@ -118,6 +135,48 @@ struct CheckAndLogView: View {
         }
     }
 
+    /// N8: a packet with no stated portion and no pack size asks once; the answer is saved against the barcode.
+    private func packSize(_ packet: FoodRecord) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(ScreenLines.packSize).textRole(.headline).foregroundStyle(Palette.ink)
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Words.packSizes, id: \.self) { size in
+                        Button(Words.grams(size)) {
+                            typing = false
+                            model.setPackSize(packet, grams: size)
+                            grams = size
+                        }
+                        .buttonStyle(ChipButtonStyle(selected: false))
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    /// N9: estimated and unclear values, and where the vitamins come from (the owner can change the link).
+    @ViewBuilder private func packetLines(_ packet: FoodRecord) -> some View {
+        let estimated = packet.estimatedNutrients.compactMap(Nutrient.init(rawValue:))
+        let unclear = packet.unclearNutrients.compactMap(Nutrient.init(rawValue:))
+        if !estimated.isEmpty {
+            Text(Words.estimated(estimated)).textRole(.detail).foregroundStyle(Palette.secondary)
+        }
+        if !unclear.isEmpty { WarningLine(text: Words.unclear(unclear)) }
+        if !packet.vitaminsFrom.isEmpty {
+            Menu {
+                ForEach(model.linkChoices(for: packet), id: \.id) { food in
+                    Button(food.name) { model.relink(packet, to: food) }
+                }
+                Button("None") { model.relink(packet, to: nil) }
+            } label: {
+                Text(Words.vitaminsFrom(model.linkedName(packet) ?? "none"))
+                    .textRole(.detail)
+                    .foregroundStyle(Palette.action)
+            }
+        }
+    }
+
     /// N8: "¼", "½", "1", "1½", "2".
     static func shareLabel(_ share: Double) -> String {
         switch share {
@@ -153,7 +212,7 @@ struct CheckAndLogView: View {
         case .new(let food):
             Button("Log it") {
                 let seconds = startedAt.map { Date().timeIntervalSince($0) }
-                model.log(food, grams: grams, at: abs(time.timeIntervalSince(model.now)) < 60 ? nil : time,
+                model.log(current(food), grams: grams, at: abs(time.timeIntervalSince(model.now)) < 60 ? nil : time,
                           via: "check", seconds: seconds)
                 done()
             }

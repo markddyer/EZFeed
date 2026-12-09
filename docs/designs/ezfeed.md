@@ -820,7 +820,9 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
    no place in N13 and was removed, R3-19.) Spike 0a answers this; the full order of fallbacks is rule
    N13. The owner chose the scheduled service (D8c), so a change goes back to the owner.
 2. **Does `ClaudeForFoundationModels` 0.2.x accept images** (label and fridge photos, spike 0c) and server tools such
-   as web search (spike 0b)? Check at the source before planning those parts.
+   as web search (spike 0b)? Check at the source before planning those parts. **Images: yes (spike 0c, 9 Dec
+   2026).** A made-up label photo went from the owner's Duo through App Attest as a Foundation Models `Attachment`
+   and came back as a typed answer, name and 8 of 8 numbers right, in 2.7 s. Web search (0b) is still to check.
 3. **Repository visibility. Decided (CEO-9, D10): public, like Little Log.** Because anything committed is public at
    once, the rules "never commit personal data", the gitignored `Config/Local.xcconfig` and R3-34 (downloaded pages
    and photos never committed) matter more.

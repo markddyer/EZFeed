@@ -36,6 +36,8 @@ import SwiftData
     var bmiNoteShown: Bool = false
     /// The first food day of use, for "Logged days: 9 of 10" (CEO-11).
     var startedOn: String = ""
+    /// DR-11: the first run's kitchen list and scan steps are done or skipped (build step 3).
+    var kitchenStepDone: Bool = false
 
     init() {}
 }
@@ -58,6 +60,30 @@ import SwiftData
     var liked: Bool = false
     var handsOnMinutes: Double = 0
     var washingUpItems: Int = 0
+
+    // Build step 3: packets and label photos (Part 5, N8, N9, N12). Added fields only (E26).
+    /// Part 2: where the food came from: "" (CoFID or own), "barcode", "labelPhoto", "kitchenList".
+    var source: String = ""
+    /// N9: the pack's own label values per 100 g, as JSON. `per100gJSON` holds them merged with the CoFID link.
+    var labelJSON: Data = Data()
+    /// N9: the linked CoFID food's ID; "" not matched yet; "none" when no CoFID food is close.
+    var vitaminsFrom: String = ""
+    /// N9: label values filled from the CoFID link ("estimated").
+    var estimatedNutrients: [String] = []
+    /// CEO-8 (3): label values read but out of range, for the owner to fix; never counted.
+    var unclearNutrients: [String] = []
+    /// N9: the food type for the CoFID short list ("oat bars").
+    var foodType: String = ""
+    var isDrink: Bool = false
+    /// N8: the pack size in grams; 0 when unknown.
+    var packGrams: Double = 0
+    /// N12: label photos saved and waiting to be read ("Reading later").
+    var readingLater: Bool = false
+    /// N12: label reads tried; automatic tries stop after 3.
+    var labelTries: Int = 0
+    /// N12: the nutrition table photo, kept until it is read (resized, N11).
+    @Attribute(.externalStorage) var labelPhoto: Data?
+    @Attribute(.externalStorage) var ingredientsPhoto: Data?
 
     init() {}
 }

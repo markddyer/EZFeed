@@ -1,8 +1,8 @@
 {
   "note": "E26: the iCloud store only grows. Add a field here when you add it to App/Store/Records.swift; never rename or remove one. AppTests/StoreRoundTripTests checks this list against the app.",
   "entities": {
-    "FoodRecord": ["createdAt", "group", "handsOnMinutes", "id", "ingredientsKnown", "ingredientsText", "kindRaw", "liked", "name", "per100gJSON", "portionGrams", "refKind", "refValue", "washingUpItems"],
+    "FoodRecord": ["createdAt", "estimatedNutrients", "foodType", "group", "handsOnMinutes", "id", "ingredientsKnown", "ingredientsPhoto", "ingredientsText", "isDrink", "kindRaw", "labelJSON", "labelPhoto", "labelTries", "liked", "name", "packGrams", "per100gJSON", "portionGrams", "readingLater", "refKind", "refValue", "source", "unclearNutrients", "vitaminsFrom", "washingUpItems"],
     "LogRecord": ["eatenAt", "foodDay", "grams", "group", "id", "ingredientsKnown", "kindRaw", "logSeconds", "loggedAt", "name", "nutrientsJSON", "refKind", "refValue", "via"],
-    "ProfileRecord": ["activity", "birthMonth", "birthYear", "bmiNoteShown", "breakfastEnds", "breastfeeding", "createdAt", "eveningMealEnds", "firstMealMinute", "goal", "lastMealMinute", "lunchEnds", "mealReminders", "neverWords", "pregnant", "sex", "startedOn", "typedHeightCm", "typedWeightAt", "typedWeightKg"]
+    "ProfileRecord": ["activity", "birthMonth", "birthYear", "bmiNoteShown", "breakfastEnds", "breastfeeding", "createdAt", "eveningMealEnds", "firstMealMinute", "goal", "kitchenStepDone", "lastMealMinute", "lunchEnds", "mealReminders", "neverWords", "pregnant", "sex", "startedOn", "typedHeightCm", "typedWeightAt", "typedWeightKg"]
   }
 }

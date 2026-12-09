@@ -1,3 +1,4 @@
+import EZFeedAI
 import EZFeedRules
 import Foundation
 
@@ -133,6 +134,73 @@ enum Words {
         return number(value, digits: digits) + (unit == "kcal" ? " kcal" : " \(unit)")
     }
 
+    /// The name a label photo has until it is read (N12).
+    static let labelWaiting = "Label photo"
+
+    /// Part 2: where a saved food came from.
+    static func source(_ record: FoodRecord) -> String {
+        if record.readingLater { return "Reading later" }
+        switch record.source {
+        case "barcode": return "Open Food Facts"
+        case "labelPhoto": return "Label photo"
+        default: return source(FoodRef(kind: record.refKind, value: record.refValue))
+        }
+    }
+
+    /// DR-11: "14 foods found".
+    static func foodsFound(_ count: Int) -> String {
+        count == 1 ? "1 food found" : "\(count) foods found"
+    }
+
+    /// DR-11: the scan loop's running count.
+    static func scanned(_ count: Int) -> String {
+        "\(count) scanned"
+    }
+
+    /// DR-11, step 3: "20 foods. Ideas ready." (fewer than 10: the card asks for more).
+    static func libraryReady(_ count: Int) -> String {
+        count >= 10 ? "\(count) foods. Ideas ready." : "\(count) foods. Add \(10 - count) more."
+    }
+
+    /// N9: "Vitamins from: Cereal bars".
+    static func vitaminsFrom(_ name: String) -> String {
+        "Vitamins from: \(name)"
+    }
+
+    /// N9: values taken from the linked food, not the pack.
+    static func estimated(_ nutrients: [Nutrient]) -> String {
+        "Estimated: " + nutrients.map { name($0).lowercased() }.joined(separator: ", ")
+    }
+
+    /// N12: label values the AI could not read clearly.
+    static func unclear(_ nutrients: [Nutrient]) -> String {
+        "Unclear: " + nutrients.map { name($0).lowercased() }.joined(separator: ", ")
+    }
+
+    /// N8: the common pack sizes offered once when a packet gives none.
+    static let packSizes: [Double] = [25, 30, 40, 50, 100, 150, 200, 250, 330, 400, 500, 1000]
+
+    /// DR-28: "AI this month: about US$1.84 of US$10".
+    static func aiThisMonth(_ dollars: Double) -> String {
+        "AI this month: about US$\(number(dollars, digits: 2)) of US$10"
+    }
+
+    /// N12, DR-29: "AI paused until 1 January: budget used."
+    static func aiPaused(until date: Date) -> String {
+        let day = date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "en_GB")))
+        return "AI paused until \(day): budget used."
+    }
+
+    static func aiGroup(_ group: AIUseGroup) -> String {
+        switch group {
+        case .recipeChecks: "Recipe checks"
+        case .typedMeals: "Typed meals"
+        case .photos: "Photos"
+        case .packetMatches: "Packet matches"
+        case .hunt: "Weekly hunt"
+        }
+    }
+
     static func source(_ ref: FoodRef) -> String {
         switch ref {
         case .cofid: "UK food table"
@@ -243,7 +311,21 @@ enum ScreenLines {
     static let bmiHealthy = "BMI already healthy."
     static let weightNeeded = "Weight needed."
     static let noResults = "No foods found."
+    // Build step 3: scanning, label photos, the kitchen list and AI use (DR-10, DR-11, DR-28, N12).
+    static let notFound = "Not found."
+    static let photographLabel = "Photograph the label"
+    static let readingLater = "Reading later."
+    static let cameraOff = "Camera off."
+    static let packSize = "Pack size?"
+    static let nutritionTable = "Nutrition table"
+    static let ingredients = "Ingredients"
+    static let kitchen = "What's in your kitchen?"
+    static let scanPackets = "Scan packets"
+    static let waits = "Waits"
+    static let aiUse = "AI use"
+    static let reading = "Reading..."
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
-                      vitaminD, bmiHealthy, weightNeeded, noResults]
+                      vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
+                      packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading]
 }

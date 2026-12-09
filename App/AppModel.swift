@@ -48,14 +48,30 @@ final class AppModel {
 
     /// Kept for the app's life: a context does not keep its container, and a dropped container crashes the next read.
     @ObservationIgnored private var container: ModelContainer?
-    @ObservationIgnored private var context: ModelContext?
+    @ObservationIgnored private(set) var context: ModelContext?
     @ObservationIgnored private var bannerTask: Task<Void, Never>?
     @ObservationIgnored private var startTask: Task<Void, Never>?
     @ObservationIgnored private let healthReader = HealthReader()
+    /// ENG-T10: the only way to Claude. Sample mode has none, so it never calls AI.
+    @ObservationIgnored let gateway: AIGateway
+    /// Packets being read or matched now, so a second tap waits for the first (E4).
+    @ObservationIgnored var busyBarcodes: Set<String> = []
+    /// N12: waiting AI jobs try again when signal returns.
+    @ObservationIgnored private let signal = SignalWatch()
 
-    init(launch: AppLaunch, calendar: Calendar = .current) {
+    init(launch: AppLaunch, calendar: Calendar = .current, transport: (any AITransport)? = nil) {
         self.launch = launch
         self.calendar = calendar
+        gateway = AIGateway(transport: transport ?? Self.transport(for: launch),
+                            log: AIJobLog(file: launch.isSample ? nil : AIJobLog.standard), calendar: calendar)
+    }
+
+    /// Sample mode never calls AI; EZFeedDev's `-aiRecorded` mode answers from recorded answers instead.
+    static func transport(for launch: AppLaunch) -> (any AITransport)? {
+        #if EZFEED_DEV
+        if RecordedAI.isOn { return RecordedTransport() }
+        #endif
+        return launch.isSample ? nil : ClaudeTransport.current()
     }
 
     /// Sample mode runs at the `-clock` time; the real app at the real time.
@@ -89,6 +105,9 @@ final class AppModel {
             #if EZFEED_DEV
             if let sample = launch.sample, let table = loaded {
                 SampleStore.fill(container.mainContext, with: sample, table: table, now: now, calendar: calendar)
+                if launch.screen == .aiUse {
+                    for entry in SampleStore.aiLog(now: now, calendar: calendar) { gateway.log.append(entry) }
+                }
             }
             #endif
         } else {
@@ -103,6 +122,9 @@ final class AppModel {
             }
         }
         storeState = .open
+        if !launch.isSample {
+            signal.start { [weak self] in Task { await self?.catchUpAI() } }
+        }
         backupOff = Self.backupOff(isSample: launch.isSample,
                                    hasICloudAccount: FileManager.default.ubiquityIdentityToken != nil)
         reload()

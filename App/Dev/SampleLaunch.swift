@@ -3,8 +3,9 @@ import Foundation
 
 /// EZFeedDev's launch flags (DX5), for screenshots and tests with made-up data only:
 ///
-///     -sampleData day|week|empty   made-up data in a store kept in memory, with iCloud and AI off
-///     -openScreen today|week|food|me|styles
+///     -sampleData day|week|empty|kitchen   made-up data in memory, with iCloud and AI off (kitchen: first run)
+///     -aiRecorded                  recorded AI answers instead of Claude (tests; no cost)
+///     -openScreen today|week|food|me|styles|aiUse
 ///     -clock 2026-12-08T08:30      a fixed local time
 ///
 /// Any one flag turns sample mode on; `-sampleData day` is the default. In zsh pass the flags as

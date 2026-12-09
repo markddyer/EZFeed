@@ -3,6 +3,8 @@ import Foundation
 /// The screens a launch can open on. `styles` is EZFeedDev's design-check page (Design T2).
 enum AppScreen: String, CaseIterable, Sendable {
     case today, week, food, me, styles
+    /// EZFeedDev only: Me > AI use with made-up AI use and a budget pause (Design T15's check).
+    case aiUse
 }
 
 /// What this launch asks for. EZFeed always opens the real app on Today. Only EZFeedDev reads
@@ -38,5 +40,6 @@ struct AppLaunch: Sendable, Equatable {
 
 /// The made-up data sets (DX5). Filled with foods and meals from build step 2.
 enum SampleData: String, CaseIterable, Sendable {
-    case day, week, empty
+    /// `kitchen`: a made-up profile with no foods, on the first run's kitchen step (DR-11).
+    case day, week, empty, kitchen
 }

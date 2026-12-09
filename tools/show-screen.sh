@@ -12,7 +12,7 @@ set -u
 
 SCREEN=${1:-}
 if [[ -z $SCREEN ]]; then
-  echo "SHOW_SCREEN_USAGE: no screen given. fix: tools/show-screen.sh today (or week, food, me, styles)"
+  echo "SHOW_SCREEN_USAGE: no screen given. fix: tools/show-screen.sh today (or week, food, me, styles, aiUse)"
   exit 1
 fi
 shift
