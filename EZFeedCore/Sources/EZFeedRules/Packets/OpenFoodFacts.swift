@@ -64,6 +64,8 @@ public enum OpenFoodFacts {
             (.energyKcal, "energy-kcal_100g"), (.fatG, "fat_100g"), (.saturatesG, "saturated-fat_100g"),
             (.carbohydrateG, "carbohydrates_100g"), (.sugarsG, "sugars_100g"), (.fibreG, "fiber_100g"),
             (.proteinG, "proteins_100g"), (.saltG, "salt_100g"),
+            // N16: some packs give omega-3; it then wins over the CoFID link's figure.
+            (.omega3G, "omega-3-fat_100g"),
         ]
         var values = Nutrients()
         for (nutrient, key) in keys {

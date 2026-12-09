@@ -59,7 +59,10 @@ struct RootView: View {
         case .failed:
             StoreFailedView()
         case .open:
-            if model.needsProfile {
+            if !model.healthChecked {
+                // A moment while Health is read, so the first-run screen never flashes (owner, 9 Dec 2026).
+                Palette.background.ignoresSafeArea()
+            } else if model.needsProfile {
                 ProfileSetupView()
             } else if model.needsKitchenStep {
                 KitchenListView()

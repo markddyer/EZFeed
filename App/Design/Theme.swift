@@ -37,8 +37,8 @@ enum Palette {
 /// The text styles (DESIGN.md, "Type"; fonts DR-16). Sizes are at the default text size; every
 /// style scales with Dynamic Type through its text style. Every number uses fixed-width digits.
 enum TextRole: String, CaseIterable, Sendable {
-    /// Greeting line: Bricolage Grotesque 15 pt semibold, upper case, +0.04 em.
-    case greeting
+    /// Page title ("Today", "Week", "Food", "Me"): Bricolage Grotesque 32 pt bold (owner, 9 Dec 2026, option A).
+    case pageTitle
     /// Section title ("Today's plan", "Recent"): Bricolage Grotesque 20 pt bold.
     case sectionTitle
     /// Answer line on the "What do I eat now?" card: Bricolage Grotesque 22 pt bold.
@@ -68,10 +68,8 @@ private struct TextRoleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         switch role {
-        case .greeting:
-            let font = Brand.font(size: 15, weight: 600, style: .subheadline, dynamicTypeSize)
-            content.font(Font(font)).monospacedDigit()
-                .textCase(.uppercase).tracking(font.pointSize * 0.04)
+        case .pageTitle:
+            content.font(Font(Brand.font(size: 32, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()
         case .sectionTitle:
             content.font(Font(Brand.font(size: 20, weight: 700, style: .title3, dynamicTypeSize))).monospacedDigit()
         case .answer:

@@ -12,7 +12,7 @@ light mode, #1C1A17 in dark mode: "white text" and "dark text"). Code: `App/Desi
 - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
   with white text. The top of Today is a soft glow whose colours follow the time of day: apricot in the morning
   (#FFC48A), sky blue at midday (#BFDDFB), indigo in the evening. Fonts (DR-16): **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a
-  font file), bold, only for the greeting line, section titles and the answer line on the "What do I eat now?" card;
+  font file), bold, only for page titles, section titles and the answer line on the "What do I eat now?" card;
   Apple's **SF Pro** for everything else, with fixed-width digits (`.monospacedDigit()`) for every number. Every size
   scales with Dynamic Type (`relativeTo:` a text style), as in Little Log. Inspired by Tide Guide (Apple
   Design Award 2026, Visuals and Graphics), where colour carries meaning.
@@ -70,7 +70,8 @@ text style. Items marked "pending" wait for a later design decision in this revi
 
 | Use | Font | Size and weight | Text style |
 |---|---|---|---|
-| Greeting line (upper case, +0.04 em) | Bricolage Grotesque | 15 pt semibold | `.subheadline` |
+| Page title ("Today", "Week", "Food", "Me"; owner, 9 Dec 2026, replaces the upper-case greeting line) | Bricolage Grotesque | 32 pt bold | `.largeTitle` |
+| Page line under the title (greeting and date, "No plan yet.", "11 foods", "Logged days: 6 of 10") | SF Pro | 15 pt regular, `secondary` | `.subheadline` |
 | Section title ("Today's plan", "Recent") | Bricolage Grotesque | 20 pt bold | `.title3` |
 | Answer line on the "What do I eat now?" card | Bricolage Grotesque | 22 pt bold | `.title2` |
 | Slim numbers line; row titles; buttons | SF Pro | 17 pt semibold | `.headline` |
@@ -81,7 +82,9 @@ text style. Items marked "pending" wait for a later design decision in this revi
 
 Every number uses fixed-width digits. Leading alignment everywhere; only labels inside buttons are centred.
 
-**Spacing:** 16 pt side margins inside the content area (382 pt closed); 12 pt between groups; 8 pt inside a group;
+**Spacing:** each tab starts 32 pt below the top (the closed Duo has no top safe area: the clock is in the side
+column; owner, 9 Dec 2026); 16 pt side margins inside the content area (382 pt closed); 12 pt between groups; 8 pt
+inside a group;
 list rows at least 56 pt tall.
 
 **Corners:** boxes and list surfaces 22 pt; buttons 14 pt; chips and the Logged bar fully round; thumbnails 10 pt;

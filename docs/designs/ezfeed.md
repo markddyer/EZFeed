@@ -541,6 +541,21 @@ spices) can be marked "staple" once and are then hidden.
 - **Honest blame (E58):** the "not enough foods" line shows only when a quick check proves no plan fits; otherwise
   "Best plan so far · Try again".
 
+**N16. Omega-3 and the oily fish aim** (added 9 December 2026 by the owner, option A, after a scanned tin of mackerel
+showed no omega-3):
+- **Omega-3 is shown, never chased.** The UK sets no daily omega-3 amount, so there is no target and it never counts
+  in N7's gap or N15. Each food's "Per 100 g" list shows "Omega-3" after the 8 label values; unknown stays "unknown",
+  never zero.
+- **Figure used:** CoFID's total n-3 polyunsaturated fat per 100 g of food (sheet "1.3 Proximates", code
+  `TOTn3PFOD`; 635 of 2,887 foods have it, mostly fish, nuts, seeds and oils). A packet uses the pack's own omega-3
+  when Open Food Facts gives it (`omega-3-fat_100g`), otherwise the figure of its "Vitamins from" link (not marked
+  "estimated"). A label photo read does not ask for omega-3 (no prompt change; DX13).
+- **Packets saved before N16** gain omega-3 from their link at the next app open; only the worked-out figures change,
+  never the pack's own values or the link. Log entries keep the figures they had when logged (E2).
+- **Oily fish aim:** NHS advice is at least 2 portions of fish a week, 1 of them oily. The Week tab shows "Oily fish:
+  0 · aim 1–4" for today and the 6 food days before (E38's window); over N3's limit the line is a warning, under the
+  aim it is only shown. Me > Your daily targets shows "Oily fish: 1 to 4 a week". The Planner does not chase the aim.
+
 ### Screens (rough sketch agreed, D9)
 
 Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png` (HTML beside it). The current look
@@ -556,8 +571,10 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   foods, the "What do I eat now?" card says "Add foods you have." with [Type it] and [Scan] instead of an idea. The
   owner types what is in the kitchen in step 1 (no diary was kept, D94).
 - **Today, phone closed (outer screen, 466 x 678 pt; content 382 pt wide). Order decided in the design review
-  (DR-1):** top to bottom: (1) the greeting line ("GOOD MORNING · TUESDAY 8 DECEMBER"), with no large "Today" title,
-  because the tab already names the screen; (2) one slim line of numbers, each with its target (DR-27: "1,140 / 2,500 kcal ·
+  (DR-1):** top to bottom: (1) the page title "Today" with two plain lines under it, "Good morning · Tuesday 8
+  December" and "1 of 3 eating times" (the owner, 9 December 2026, option A, replacing DR-1's upper-case greeting line
+  with no "Today" title: the headings were not clear enough and the top felt cramped; every tab now has a big title
+  and 32 pt of space above it); (2) one slim line of numbers, each with its target (DR-27: "1,140 / 2,500 kcal ·
   48 / 50 g protein · 14 / 30 g fibre"), and "Low today"; (3) the "What do I eat now?" card: the answer, always showing, with "Ate it" and "Something else" (DR-2); (4) the "Recent" row,
   which scrolls sideways, with "Same as yesterday's [meal]" as its first button (CEO-4); (5) "Today's plan", with
   "Ate it" and "Swap" on each row still to eat and eaten rows folded into one "2 eaten" line; (6) two large add buttons
@@ -620,7 +637,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   "Recipes" (photo, hands-on minutes, lazy score). Recipes copied from Safari's Share button land here too.
 - **Me tab (DR-5):** top: "Logged days: 9 of 10" (CEO-11) and the goal with its aim and range (for example "Aim
   1,550 kcal · range 1,400 to 1,550"), and the need it comes from ("Need 2,150 kcal: watch, 14-day average",
-  CEO-13). Then "Your targets": each daily target with its reason in a few words ("UK advice"; a tap shows the source, such as the UK
+  CEO-13). Then "Your daily targets" (heading renamed 9 December 2026, owner option A; the weekly rows say "a
+  week"): each daily target with its reason in a few words ("UK advice"; a tap shows the source, such as the UK
   reference value). Then "You": weight and height marked "from Apple Health" when they come from Health (CEO-6), age,
   sex, activity. Then the eating window (default 07:00 to 21:00, rule N7), then settings. Example figures here are
   made up; the plan never holds the owner's real data.
@@ -632,8 +650,10 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Logging on screen (DR-7):** foods the app already knows log with one tap and no sheet: "Ate it" on a plan row
   or on the "What do I eat now?" card, a Recent button and "Same as yesterday". A bar then shows "Logged: Greek
   yoghurt 150 g · Undo · Change amount" for 5 seconds above the bottom buttons. New foods open one shared
-  half-height "Check and log" sheet: Scan (after the barcode is found), Type it (after the AI reads the words; one
-  row per item) and a label photo (after it is read). The sheet shows the food's name and where it came from, the
+  half-height "Check and log" sheet: Type it (after the AI reads the words; one row per item), and Scan or a label
+  photo only after "Log it" (the owner, 9 December 2026: scanning went straight to the sheet and every scanned food
+  was logged by mistake. A scan or a read label now stops at "Saved to My foods." or "Already in My foods." with the
+  food's name, "Done" (filled), then "Scan another" and "Log it" (outlined); nothing is logged until "Log it"). The sheet shows the food's name and where it came from, the
   amount with the N8 quick buttons, what it adds (kcal, protein, fibre), the time (now; a tap changes it), and one
   full-width "Log it" button at the bottom, in thumb reach. Type it with several items has "Log all".
 - **A copied recipe:** photo, source link, servings, lazy score, an "AI check" line saying what was compared and what
@@ -671,7 +691,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
   with white text. The top of Today is a soft glow whose colours follow the time of day: apricot in the morning
   (#FFC48A), sky blue at midday (#BFDDFB), indigo in the evening. Fonts (DR-16): **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a
-  font file), bold, only for the greeting line, section titles and the answer line on the "What do I eat now?" card;
+  font file), bold, only for page titles, section titles and the answer line on the "What do I eat now?" card;
   Apple's **SF Pro** for everything else, with fixed-width digits (`.monospacedDigit()`) for every number. Every size
   scales with Dynamic Type (`relativeTo:` a text style), as in Little Log. Inspired by Tide Guide (Apple
   Design Award 2026, Visuals and Graphics), where colour carries meaning.
@@ -729,7 +749,8 @@ text style. Items marked "pending" wait for a later design decision in this revi
 
 | Use | Font | Size and weight | Text style |
 |---|---|---|---|
-| Greeting line (upper case, +0.04 em) | Bricolage Grotesque | 15 pt semibold | `.subheadline` |
+| Page title ("Today", "Week", "Food", "Me"; owner, 9 Dec 2026, replaces the upper-case greeting line) | Bricolage Grotesque | 32 pt bold | `.largeTitle` |
+| Page line under the title (greeting and date, "No plan yet.", "11 foods", "Logged days: 6 of 10") | SF Pro | 15 pt regular, `secondary` | `.subheadline` |
 | Section title ("Today's plan", "Recent") | Bricolage Grotesque | 20 pt bold | `.title3` |
 | Answer line on the "What do I eat now?" card | Bricolage Grotesque | 22 pt bold | `.title2` |
 | Slim numbers line; row titles; buttons | SF Pro | 17 pt semibold | `.headline` |
@@ -740,7 +761,9 @@ text style. Items marked "pending" wait for a later design decision in this revi
 
 Every number uses fixed-width digits. Leading alignment everywhere; only labels inside buttons are centred.
 
-**Spacing:** 16 pt side margins inside the content area (382 pt closed); 12 pt between groups; 8 pt inside a group;
+**Spacing:** each tab starts 32 pt below the top (the closed Duo has no top safe area: the clock is in the side
+column; owner, 9 Dec 2026); 16 pt side margins inside the content area (382 pt closed); 12 pt between groups; 8 pt
+inside a group;
 list rows at least 56 pt tall.
 
 **Corners:** boxes and list surfaces 22 pt; buttons 14 pt; chips and the Logged bar fully round; thumbnails 10 pt;
@@ -1887,7 +1910,7 @@ Screen map (records DR-1 to DR-8; no new choice):
   Check and log sheet (new foods)   Known foods: one tap -> "Logged · Undo · Change amount" (5 s)
  WEEK: summary line + [Shopping list (n)] -> days Mon..Sun (meals, % bar, Swap) -> day detail
  FOOD: [+ Add] search -> New this week [Copy] -> My foods -> Recipes -> a copied recipe
- ME:   Logged days + goal -> Your targets -> You (Health marks) -> eating window -> settings (AI use, DR-28)
+ ME:   Logged days + goal -> Your daily targets -> You (Health marks) -> eating window -> settings (AI use, DR-28)
 ```
 
 8/10 after DR-1 to DR-8. Re-rated 9/10 after Pass 7 and the mockups: the approved mockup fixes the copied recipe's

@@ -32,6 +32,8 @@ final class AppModel {
     private(set) var table: CoFIDTable?
     private(set) var standIns: StandIns?
     private(set) var health = HealthSnapshot.none
+    /// Set when this open's first Health read has finished, was not needed, or took over 3 s.
+    private(set) var healthChecked = false
     private(set) var profile: ProfileRecord?
     /// The last 21 food days of entries: enough for the 7-day limits window and Recent.
     private(set) var entries: [LogEntry] = []
@@ -128,6 +130,12 @@ final class AppModel {
         backupOff = Self.backupOff(isSample: launch.isSample,
                                    hasICloudAccount: FileManager.default.ubiquityIdentityToken != nil)
         reload()
+        refreshPacketFigures()
+        // CEO-6: never a blank screen if Health is slow: after 3 s the app goes on without it.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            self?.healthChecked = true
+        }
         await readHealthIfReady()
     }
 
@@ -144,10 +152,21 @@ final class AppModel {
         await start()
     }
 
-    /// CEO-6: Health is read each time the app opens, once the profile exists (the first-run screen asks for it).
+    /// CEO-6: Health is read each time the app opens, once the first run's own answers are saved (the first-run
+    /// screen asks for Health itself). Owner, 9 Dec 2026: the details were asked again after every fresh start,
+    /// because height and weight from Health are held in memory only (N10) and the old check ("profile complete?")
+    /// ran before Health was read, so Health was never read.
     func readHealthIfReady() async {
-        guard !launch.isSample, !needsProfile else { return }
+        defer { healthChecked = true }
+        guard Self.readsHealthAtOpen(isSample: launch.isSample, birthYear: profile?.birthYear ?? 0,
+                                     sex: profile?.sex ?? "") else { return }
         await readHealth()
+    }
+
+    /// True once the first run's own answers (birth date and sex) are saved; height and weight may come only from
+    /// Health, so they cannot decide this.
+    nonisolated static func readsHealthAtOpen(isSample: Bool, birthYear: Int, sex: String) -> Bool {
+        !isSample && birthYear > 0 && !sex.isEmpty
     }
 
     func readHealth() async {
@@ -215,7 +234,9 @@ final class AppModel {
                        breastfeeding: sex == .female && profile.breastfeeding)
     }
 
-    var needsProfile: Bool { storeState == .open && ruleProfile == nil }
+    /// The first-run screen shows only after this open's Health read (or 3 s), so a profile whose height and weight
+    /// come from Health is never asked for again.
+    var needsProfile: Bool { storeState == .open && healthChecked && ruleProfile == nil }
 
     var need: EnergyNeed? {
         ruleProfile.map { EnergyNeedCalculator.need($0, healthDays: health.days, now: now, calendar: calendar) }
@@ -281,6 +302,14 @@ final class AppModel {
 
     func entries(on day: FoodDay) -> [LogEntry] {
         entries.filter { $0.foodDay == day }.sorted { $0.eatenAt < $1.eatenAt }
+    }
+
+    /// N16: the Week line's oily fish portions (today and the 6 food days before), aim and limit; nil when the
+    /// targets are off (CEO-3).
+    var oilyFishWeek: (portions: Int, aim: Int, limit: Int)? {
+        guard let targets else { return nil }
+        let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries, calendar: calendar)
+        return (check.oilyFishPortions, targets.limits.oilyFishAimPerWeek, targets.limits.oilyFishPerWeek)
     }
 
     /// The Week tab's days (DR-13: past days open their own list): today and the 6 before it, newest first.

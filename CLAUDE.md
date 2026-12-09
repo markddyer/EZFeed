@@ -12,7 +12,7 @@ Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left.
 
 - The plan: `docs/designs/ezfeed.md` (about 440 KB; read it in parts with offset and limit). Map:
   `grep -n "^## \|^### " docs/designs/ezfeed.md`. The current rules are in "Recommended Approach": "Parts" (1-9),
-  "Nutrition, safety and data rules" (N1-N15), "Screens", "Look and colour", "Design rules". The review sections
+  "Nutrition, safety and data rules" (N1-N16), "Screens", "Look and colour", "Design rules". The review sections
   after it explain why. Find any ID with `grep -n "E38" docs/designs/ezfeed.md`.
 - What to build next: "Build order with task IDs" in the plan maps every task (CEO T1-T7, design T1-T17, ENG-T1 to
   ENG-T22, DX-T1 to DX-T10) to build steps 0-7. Each task has Files and a Verify line.

@@ -66,6 +66,23 @@ private let found = """
         #expect(merged.estimated.isEmpty)
     }
 
+    @Test func n16_packOmega3WinsOverTheLinkAndTheLinkFillsItOtherwise() throws {
+        let mackerel = try #require(try CoFIDTable.bundled().food(id: "16-393"))  // 4.05 g omega-3
+        let tin = Data(#"{"status":1,"product":{"product_name":"Made-up Mackerel in Water","nutriments":{"energy-kcal_100g":200,"omega-3-fat_100g":2.25}}}"#.utf8)
+        let packet = try OpenFoodFacts.parse(tin, barcode: "5000000000048").get()
+        #expect(packet.per100g[.omega3G] == 2.25)
+        let fromPack = PacketNutrients.merge(name: packet.name, label: packet.per100g, isDrink: false, linked: mackerel)
+        #expect(fromPack.per100g[.omega3G] == 2.25)
+        #expect(fromPack.kind.contains(.oilyFish))
+        let fromLink = PacketNutrients.merge(name: packet.name, label: Nutrients([.energyKcal: 200]), isDrink: false,
+                                             linked: mackerel)
+        #expect(fromLink.per100g[.omega3G] == 4.05)
+        #expect(!fromLink.estimated.contains(.omega3G))
+        let noLink = PacketNutrients.merge(name: packet.name, label: Nutrients([.energyKcal: 200]), isDrink: false,
+                                           linked: nil)
+        #expect(noLink.per100g[.omega3G] == nil)
+    }
+
     @Test func n3_unlinkedLiverPatePacketStillCountsAsLiver() {
         let merged = PacketNutrients.merge(name: "Brussels Pâté", label: Nutrients([.energyKcal: 300]), isDrink: false,
                                            linked: nil)

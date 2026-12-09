@@ -210,6 +210,42 @@ struct LoggedBar: View {
     }
 }
 
+/// The top of each tab (owner, 9 Dec 2026, option A): a big title and one small plain line under it. On the closed
+/// Duo the top safe area is 0 (the clock is in the side column), so the page starts `topSpace` down, not at the edge.
+struct PageTitle: View {
+    static let topSpace: CGFloat = 32
+    let title: String
+    /// Each line is one plain line under the title (Today has two: the greeting, then the eating times).
+    var lines: [String] = []
+
+    init(title: String, line: String? = nil) {
+        self.title = title
+        lines = line.map { [$0] } ?? []
+    }
+
+    init(title: String, lines: [String]) {
+        self.title = title
+        self.lines = lines
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .textRole(.pageTitle)
+                .foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(lines, id: \.self) { line in
+                Text(line)
+                    .textRole(.detail)
+                    .foregroundStyle(Palette.secondary)
+            }
+            .contentTransition(.numericText())
+            .animation(.smooth, value: lines)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// A screen's one-line state (DR-9, DR-10), with its one button when it has one.
 struct StateLine: View {
     let text: String

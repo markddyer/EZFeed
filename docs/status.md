@@ -2,6 +2,64 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 9 December 2026: details asked again after every fresh start (fixed)
+
+The owner: after each reinstall the app asked for his details again. Cause: his height and weight come from Apple
+Health, which the app holds in memory only (N10). At a fresh start the app checked "profile complete?" before reading
+Health, found no height or weight, so it skipped Health and showed the first-run screen. Any fresh start did this,
+not only a reinstall.
+
+Fixed: Health is read at every open once birth date and sex are saved (`AppModel.readsHealthAtOpen`); the first-run
+screen waits for that read (at most 3 s, then the app goes on without Health). Tests: `AppTests/ProfileOpenTests`.
+
+## 9 December 2026: a scan saves, never logs
+
+The owner scanned kitchen foods and found every one logged as eaten today: after a scan the app went straight to
+Check and log, and its big "Log it" read as "save". Owner: "make it clearer".
+
+Built: a scan (or a read label photo) now stops at "Saved to My foods." / "Already in My foods." with the food's
+name and source, "Unclear: ..." if any, then "Done" (filled) and "Scan another" / "Log it" (outlined). "Log it"
+opens Check and log as before. `ScanView.step(after:)` maps a lookup to the next step.
+
+Checks: app test `part5_aScanSavesTheFoodButNeverLogsIt` (nothing in the log after a found or known scan). The
+camera cannot run in the simulator, so the screen itself is checked on the phone.
+
+Left: the owner deletes the foods logged by mistake (tap each on Today's list, then Delete); the app never deletes
+log entries by itself (DX15).
+
+## 9 December 2026: page titles and top space
+
+The owner, trying the app on the Duo: the headings at the top of each page were not clear enough, and everything was
+cramped towards the top. Cause: a small upper-case line as the page heading (smaller than the section titles), none on
+Me, and 8 pt of top space where the closed Duo gives no top safe area. Owner chose option A.
+
+Built: `PageTitle` (`App/Design/Parts.swift`): a 32 pt bold title (Today, Week, Food, Me) with plain lines under it,
+and 32 pt of top space on every tab. Today's lines: greeting and date, then the eating times. Week: "No plan yet.".
+Food: "11 foods" (the count beside "My foods" is gone: DR-30, never twice). Me: "Logged days: 6 of 10". The text
+style `.greeting` became `.pageTitle`. DESIGN.md and the plan (DR-1) updated.
+
+Checks: screenshots of the 4 tabs closed, morning and midday. Left: the open and laptop poses on the phone (the
+simulator cannot unfold); the secondary-colour lines on the morning glow (DR-19, judged on the phone).
+
+## 9 December 2026: omega-3 and the oily fish aim (N16)
+
+The owner scanned kitchen foods on the Duo: scans worked. A tin of mackerel showed no omega-3, because the plan never
+counted it. Owner chose option A: show omega-3 on each food and add an oily fish aim.
+
+Built:
+- `Nutrient.omega3G` (stored name "omega3G"; older builds skip it, DX-T10). Food table rebuilt with
+  `tools/make-cofid.swift` from the same CoFID file (SHA-256 unchanged): CoFID's total n-3 fat, 635 of 2,887 foods.
+- Open Food Facts `omega-3-fat_100g` is read; the pack's figure wins over the link's.
+- Packets saved before this build gain omega-3 from their link at app open (`refreshPacketFigures`).
+- Food page: "Omega-3" after the 8 label values. Week: "Oily fish: 0 · aim 1–4" (warning when over the limit).
+  Me: the heading is now "Your daily targets" (owner, option A: most targets are daily; the weekly rows say
+  "a week"), and its oily fish row reads "1 to 4 a week".
+
+Checks: full set passes: core 87 + 23 (3 new N16 tests), app 53 (new: `n16_anOlderPacketGainsOmega3FromItsLink`),
+tap-through 8. Week and Me screenshots checked.
+
+Left: a label photo read does not ask for omega-3 (that is a prompt change: DX13, accuracy test first).
+
 ## 9 December 2026: build step 3 (barcode and label photo), Claude's part built
 
 Built:

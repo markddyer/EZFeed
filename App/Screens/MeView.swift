@@ -2,7 +2,7 @@ import EZFeedRules
 import SwiftUI
 
 /// The Me tab (DR-5): logged days and the use check, the goal with its aim and range and the need it comes from,
-/// "Your targets", "You", the eating window and meal times, then settings. AI use (DR-28) comes with step 3.
+/// "Your daily targets", "You", the eating window and meal times, then settings. AI use (DR-28) comes with step 3.
 struct MeView: View {
     @Environment(AppModel.self) private var model
     @State private var weightSheet = false
@@ -21,7 +21,7 @@ struct MeView: View {
                     settings
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, PageTitle.topSpace)
                 .padding(.bottom, 24)
             }
             .background(Palette.background)
@@ -42,13 +42,11 @@ struct MeView: View {
     // MARK: Top
 
     @ViewBuilder private var top: some View {
+        let days = model.loggedDays
+        PageTitle(title: "Me", line: days.of > 0 ? "Logged days: \(days.count) of \(days.of)" : nil)
         if model.backupOff { WarningLine(text: ScreenLines.backupOff) }
         if let line = model.expiryLine { WarningLine(text: line) }
         VStack(alignment: .leading, spacing: 6) {
-            let days = model.loggedDays
-            if days.of > 0 {
-                Text("Logged days: \(days.count) of \(days.of)").textRole(.headline).foregroundStyle(Palette.ink)
-            }
             if let line = UseCheck.line(model.medianLogSeconds) {
                 Text(line).textRole(.detail).foregroundStyle(Palette.secondary)
             }
@@ -85,7 +83,7 @@ struct MeView: View {
         }
     }
 
-    // MARK: Your targets
+    // MARK: Your daily targets
 
     private func yourTargets(_ targets: DayTargets) -> some View {
         var rows: [(name: String, value: String, source: String)] = [
@@ -107,10 +105,12 @@ struct MeView: View {
             ("Vitamin A", "under 1.5 mg a day", "NHS: average over the week."),
             ("Iodine", "under \(Words.amount(limits.iodineUg, .iodineUg))", "SACN 2014 safe upper level."),
             ("Liver", "once a week", "NHS: high in vitamin A."),
-            ("Oily fish", "\(limits.oilyFishPerWeek) a week at most", "NHS advice."),
+            // N16: the aim (at least 1) and N3's limit.
+            ("Oily fish", "\(limits.oilyFishAimPerWeek) to \(limits.oilyFishPerWeek) a week", "NHS advice."),
         ]
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Your targets").textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            // Owner, 9 Dec 2026 (A): "daily" answers "a day or a week?"; weekly rows say "a week".
+            Text("Your daily targets").textRole(.sectionTitle).foregroundStyle(Palette.ink)
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     Button {

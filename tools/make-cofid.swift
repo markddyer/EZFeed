@@ -52,6 +52,8 @@ let columns: [Column] = [
     .init(key: "vitaminB12Ug", sheet: "1.5 Vitamins", code: "VITB12"),
     .init(key: "folateUg", sheet: "1.5 Vitamins", code: "FOLT"),
     .init(key: "vitaminCMg", sheet: "1.5 Vitamins", code: "VITC"),
+    // N16: total n-3 polyunsaturated fat per 100 g of food.
+    .init(key: "omega3G", sheet: "1.3 Proximates", code: "TOTn3PFOD"),
 ]
 
 func fail(_ message: String) -> Never {

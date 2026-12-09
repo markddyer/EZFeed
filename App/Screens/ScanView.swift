@@ -1,9 +1,11 @@
 import EZFeedRules
 import SwiftUI
 
-/// Scan (Part 5, DR-6, DR-7): the camera reads a barcode; a known packet or one Open Food Facts has opens Check and
-/// log. An unknown barcode offers "Photograph the label"; "Label photo" also starts one with no barcode. A label is
-/// read by Claude (E32); with no signal it is saved as "Reading later" (N12).
+/// Scan (Part 5, DR-6, DR-7): the camera reads a barcode; a known packet or one Open Food Facts has is saved in My
+/// foods and the screen says so, with "Done", "Scan another" and "Log it" (owner, 9 Dec 2026: scanning had logged
+/// every scanned food; logging is now its own tap). An unknown barcode offers "Photograph the label"; "Label photo"
+/// also starts one with no barcode. A label is read by Claude (E32); with no signal it is saved as "Reading later"
+/// (N12).
 struct ScanView: View {
     enum Step: Equatable {
         case scanning
@@ -14,7 +16,18 @@ struct ScanView: View {
         case ingredientsPhoto(barcode: String?, nutrition: Data)
         case reading
         case later
+        /// Saved in My foods; nothing logged. `already`: it was in My foods before this scan.
+        case saved(Food, already: Bool)
         case check(Food)
+    }
+
+    /// Where a barcode lookup goes next. A found packet is saved (D94) but never logged here.
+    static func step(after find: PacketFind, barcode: String, model: AppModel) -> Step {
+        switch find {
+        case .known(let record): .saved(record.food, already: true)
+        case .found(let info): .saved(model.addPacket(info).food, already: false)
+        case .notFound, .noSignal: .notFound(barcode: barcode)
+        }
     }
 
     @Environment(AppModel.self) private var model
@@ -87,6 +100,8 @@ struct ScanView: View {
                     Button("Done") { dismiss() }
                         .buttonStyle(FilledButtonStyle())
                 }
+            case .saved(let food, let already):
+                saved(food, already: already)
             case .check(let food):
                 CheckAndLogView(item: .new(food), startedAt: opened) { dismiss() }
             }
@@ -117,17 +132,44 @@ struct ScanView: View {
         .padding(16)
     }
 
+    /// "Saved to My foods." with the food, then Done; "Log it" is a separate, second choice.
+    private func saved(_ food: Food, already: Bool) -> some View {
+        let record = model.savedFood(for: food.id)
+        let unclear = (record?.unclearNutrients ?? []).compactMap(Nutrient.init(rawValue:))
+        return VStack(alignment: .leading, spacing: 12) {
+            Label {
+                Text(already ? ScreenLines.alreadySaved : ScreenLines.saved).foregroundStyle(Palette.ink)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
+            }
+            .textRole(.headline)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(food.name).textRole(.answer).foregroundStyle(Palette.ink)
+                if let record {
+                    Text(Words.source(record)).textRole(.detail).foregroundStyle(Palette.secondary)
+                }
+            }
+            if !unclear.isEmpty { WarningLine(text: Words.unclear(unclear)) }
+            Button("Done") { dismiss() }
+                .buttonStyle(FilledButtonStyle())
+            AdaptiveStack {
+                Button("Scan another") {
+                    opened = Date()
+                    step = .scanning
+                }
+                .buttonStyle(OutlinedButtonStyle())
+                Button("Log it") { step = .check(food) }
+                    .buttonStyle(OutlinedButtonStyle())
+            }
+            Spacer()
+        }
+        .padding(16)
+    }
+
     private func look(up code: String) {
         step = .looking
         Task {
-            switch await model.findPacket(barcode: code) {
-            case .known(let record):
-                step = .check(record.food)
-            case .found(let info):
-                step = .check(model.addPacket(info).food)
-            case .notFound, .noSignal:
-                step = .notFound(barcode: code)
-            }
+            step = Self.step(after: await model.findPacket(barcode: code), barcode: code, model: model)
         }
     }
 
@@ -135,7 +177,7 @@ struct ScanView: View {
         step = .reading
         Task {
             switch await model.readLabel(barcode: barcode, photo: nutrition, ingredients: ingredients) {
-            case .read(let record): step = .check(record.food)
+            case .read(let record): step = .saved(record.food, already: false)
             case .later: step = .later
             }
         }

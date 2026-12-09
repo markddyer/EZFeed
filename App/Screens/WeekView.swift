@@ -1,8 +1,9 @@
 import EZFeedRules
 import SwiftUI
 
-/// The Week tab before the Planner (step 5): "No plan yet." (DR-10), then the last 7 food days. A day with fewer
-/// than 3 eating times reads "Not logged" (DR-9, CEO-11); a tap opens its list to change it (DR-13).
+/// The Week tab before the Planner (step 5): "No plan yet." (DR-10), then the oily fish line (N16) and the last 7
+/// food days. A day with fewer than 3 eating times reads "Not logged" (DR-9, CEO-11); a tap opens its list to change
+/// it (DR-13).
 struct WeekView: View {
     @Environment(AppModel.self) private var model
 
@@ -10,15 +11,23 @@ struct WeekView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Week").textRole(.greeting).foregroundStyle(Palette.ink)
-                    StateLine(text: ScreenLines.noPlan)
+                    PageTitle(title: "Week", line: ScreenLines.noPlan)
                     Text("Last 7 days").textRole(.sectionTitle).foregroundStyle(Palette.ink)
+                    if let fish = model.oilyFishWeek {
+                        let line = Words.oilyFishWeek(fish.portions, aim: fish.aim, limit: fish.limit)
+                        // N16 and N3: over the limit warns; under the aim is only shown, never nagged.
+                        if fish.portions > fish.limit {
+                            WarningLine(text: line)
+                        } else {
+                            StateLine(text: line, symbol: "fish")
+                        }
+                    }
                     RowList(items: model.lastSevenDays) { day in
                         NavigationLink(value: day) { DayRow(day: day) }
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, PageTitle.topSpace)
                 .padding(.bottom, 24)
             }
             .background(Palette.background)

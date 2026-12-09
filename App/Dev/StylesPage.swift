@@ -37,7 +37,7 @@ struct StylesPage: View {
 
     private func sample(_ role: TextRole) -> String {
         switch role {
-        case .greeting: "Good morning · Tuesday 8 December"
+        case .pageTitle: "Today"
         case .sectionTitle: "Today's plan"
         case .answer: "Greek yoghurt and berries"
         case .headline: "1,140 / 2,500 kcal · 48 / 50 g protein"

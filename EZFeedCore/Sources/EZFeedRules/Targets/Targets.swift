@@ -33,6 +33,8 @@ public struct Limits: Sendable, Equatable {
     /// NHS: up to 4 portions of oily fish a week; 2 for women who may have a child one day. The app cannot know
     /// that, so every female profile gets 2.
     public let oilyFishPerWeek: Int
+    /// N16: NHS: at least 2 portions of fish a week, 1 of them oily. Shown on Week; not chased by the Planner.
+    public let oilyFishAimPerWeek: Int = 1
 
     init(energyTargetKcal: Double, sex: Sex) {
         saturatesG = energyTargetKcal * 0.10 / 9

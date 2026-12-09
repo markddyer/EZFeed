@@ -86,7 +86,7 @@ struct TodayView: View {
                 }
                 .frame(height: max(0, fold.minY))
                 Color.clear.frame(height: fold.height).allowsHitTesting(false)
-                column {
+                column(top: 8) {
                     notes
                     NowCardView(part: .buttons)
                     recent
@@ -97,11 +97,13 @@ struct TodayView: View {
         }
     }
 
-    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    /// `top`: the page's top space; the half below the fold (laptop pose) starts close under the fold.
+    private func column<Content: View>(top: CGFloat = PageTitle.topSpace,
+                                       @ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16, content: content)
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, top)
                 .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
@@ -109,14 +111,12 @@ struct TodayView: View {
 
     // MARK: Parts
 
-    /// "GOOD AFTERNOON · TUESDAY 8 DECEMBER · 2 OF 3 EATING TIMES" (DR-1, DR-12).
+    /// "Today", then "Good afternoon · Tuesday 8 December" and "2 of 3 eating times" (DR-1, DR-12; big title: owner,
+    /// 9 Dec 2026, option A).
     private var greeting: some View {
         let times = model.todayTotals.eatingTimes
-        return Text(Words.greeting(at: model.now, calendar: model.calendar) + " · " + Words.eatingTimes(times))
-            .textRole(.greeting)
-            .foregroundStyle(Palette.ink)
-            .contentTransition(.numericText())
-            .smoothChange(times)
+        return PageTitle(title: "Today",
+                         lines: [Words.greeting(at: model.now, calendar: model.calendar), Words.eatingTimes(times)])
     }
 
     /// Targets off (DR-26), a needed weight (CEO-6), backup off (DR-10) and the expiry line (E27).

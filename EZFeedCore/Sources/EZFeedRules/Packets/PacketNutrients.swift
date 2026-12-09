@@ -2,7 +2,8 @@ import Foundation
 
 /// N9: a packet's figures. The label values come from the pack (Open Food Facts or a label photo). A label value the
 /// pack does not give is taken from the linked CoFID food and marked "estimated"; with no link it stays unknown, never
-/// zero. Vitamins and minerals come only from the linked CoFID food ("Vitamins from: [food]").
+/// zero. Vitamins and minerals come only from the linked CoFID food ("Vitamins from: [food]"). N16: omega-3 comes
+/// from the pack when the pack gives it, otherwise from the linked CoFID food (not marked "estimated").
 public enum PacketNutrients {
     public struct Merged: Sendable, Equatable {
         public var per100g: Nutrients

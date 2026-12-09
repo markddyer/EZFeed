@@ -58,6 +58,11 @@ public struct LimitCheck: Sendable {
         return broken
     }
 
+    /// N16: oily fish portions logged today and in the 6 food days before (E38's window), for the Week line.
+    public var oilyFishPortions: Int {
+        (previousSixDays + today).filter { $0.kind.contains(.oilyFish) }.count
+    }
+
     /// The limits today has already reached or passed (for the limit bars and N7's "Salt limit reached.").
     public func reached() -> [LimitKind] {
         let day = DayTotals(day: todayDay, entries: today, standIns: standIns)

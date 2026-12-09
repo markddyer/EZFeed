@@ -90,4 +90,54 @@ struct PacketFlowTests {
         #expect(await transport.calls == calls)
         #expect(record.vitaminsFrom == "none")
     }
+
+    /// Owner, 9 Dec 2026: every scanned food had been logged. A scan now saves the packet in My foods and stops;
+    /// nothing is logged until "Log it".
+    @Test func part5_aScanSavesTheFoodButNeverLogsIt() async throws {
+        let model = await model(.empty, transport: ScriptedTransport([]))
+        let info = PacketInfo(barcode: "5000000000062", name: "Made-up Oat Bar", per100g: Nutrients([.energyKcal: 441]),
+                              portionGrams: 40, packGrams: nil, ingredients: "Oats", foodType: "cereal bars",
+                              isDrink: false)
+        let first = ScanView.step(after: .found(info), barcode: info.barcode, model: model)
+        guard case .saved(let food, let already) = first else {
+            Issue.record("expected Saved to My foods")
+            return
+        }
+        #expect(!already)
+        #expect(food.name == "Made-up Oat Bar")
+        let record = try #require(model.savedFood(for: .packet(barcode: info.barcode)))
+        #expect(model.entries.isEmpty)
+
+        #expect(ScanView.step(after: .known(record), barcode: info.barcode, model: model)
+            == .saved(record.food, already: true))
+        #expect(ScanView.step(after: .notFound, barcode: "5000000000079", model: model)
+            == .notFound(barcode: "5000000000079"))
+        #expect(model.entries.isEmpty)
+    }
+
+    /// N16: a packet saved before omega-3 existed gains it from its link at app open; the pack's own values and the
+    /// link stay as they were, and nothing is asked of the AI.
+    @Test func n16_anOlderPacketGainsOmega3FromItsLink() async {
+        let transport = ScriptedTransport([])
+        let model = await model(.empty, transport: transport)
+        let info = PacketInfo(barcode: "5000000000055", name: "Made-up Mackerel in Water",
+                              per100g: Nutrients([.energyKcal: 200]), portionGrams: 125, packGrams: 125,
+                              ingredients: "Mackerel, water, salt", foodType: "canned mackerel", isDrink: false)
+        let record = model.addPacket(info)
+        model.relink(record, to: model.table?.food(id: "16-393")?.asFood)
+        // As an older build saved it: the merged figures without omega-3.
+        var old = NutrientsCoding.decode(record.per100gJSON)
+        old[.omega3G] = nil
+        record.per100gJSON = NutrientsCoding.encode(old)
+        let label = record.labelJSON
+        let calls = await transport.calls
+        #expect(model.savedFood(for: .packet(barcode: "5000000000055"))?.food.per100g[.omega3G] == nil)
+
+        model.refreshPacketFigures()
+        #expect(record.food.per100g[.omega3G] == 4.05)
+        #expect(record.food.kind.contains(.oilyFish))
+        #expect(record.labelJSON == label)
+        #expect(record.vitaminsFrom == "cofid:16-393")
+        #expect(await transport.calls == calls)
+    }
 }

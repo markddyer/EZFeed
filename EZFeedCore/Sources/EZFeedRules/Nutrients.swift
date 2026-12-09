@@ -7,6 +7,8 @@ public enum Nutrient: String, CaseIterable, Sendable, Codable, CodingKeyRepresen
     case potassiumMg, calciumMg, magnesiumMg, phosphorusMg, ironMg, copperMg, zincMg, seleniumUg, iodineUg
     case retinolUg, vitaminAUg, vitaminDUg, vitaminEMg, thiaminMg, riboflavinMg, niacinMg, vitaminB6Mg
     case vitaminB12Ug, folateUg, vitaminCMg
+    /// N16: total omega-3 fats (CoFID's total n-3 polyunsaturated fat; "omega-3" on a pack). Shown, never chased.
+    case omega3G
 
     /// The 8 values on a UK nutrition label (N9).
     public static let label: [Nutrient] = [

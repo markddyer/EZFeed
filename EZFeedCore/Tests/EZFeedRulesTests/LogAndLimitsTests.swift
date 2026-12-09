@@ -214,6 +214,21 @@ func log(_ food: Food, _ grams: Double = 100, _ time: String) -> LogEntry {
         #expect(check(week).breaches(adding: [log(mackerel, 100, "2026-12-08T18:00")]).contains(.oilyFish))
     }
 
+    @Test func n16_oilyFishPortionsCountTodayAndTheSixFoodDaysBefore() {
+        let mackerel = Self.table.foods.first { $0.group == "JC" }!.asFood
+        let bread = Self.table.search("bread wholemeal").first!.asFood
+        let entries = [
+            log(mackerel, 100, "2026-12-01T18:00"),  // 7 food days before: outside the window
+            log(mackerel, 100, "2026-12-02T18:00"),
+            log(bread, 50, "2026-12-05T08:00"),
+            log(mackerel, 80, "2026-12-08T12:00"),
+        ]
+        #expect(check(entries).oilyFishPortions == 2)
+        #expect(check([]).oilyFishPortions == 0)
+        #expect(targets.limits.oilyFishAimPerWeek == 1)
+        #expect(targets.limits.oilyFishPerWeek == 4)
+    }
+
     @Test func r3_14_drinkIsHighInSugarsAbove1125Per100ml() {
         let cola = Self.table.search("cola").first { $0.name == "Cola" }!.asFood
         #expect(cola.kind.contains(.drink))

@@ -27,6 +27,14 @@ import Testing
         #expect(ackee.per100g[.fibreG] == nil)  // no fibre figure of either kind
     }
 
+    @Test func n16_omega3IsCoFIDsTotalN3AndUnknownWhenNotMeasured() throws {
+        let mackerel = try #require(Self.table.food(id: "16-393"))
+        #expect(mackerel.name == "Mackerel, flesh only, raw")
+        #expect(mackerel.per100g[.omega3G] == 4.05)
+        #expect(try #require(Self.table.food(id: "11-1144")).per100g[.omega3G] == nil)
+        #expect(Self.table.foods.filter { $0.per100g[.omega3G] != nil }.count == 635)
+    }
+
     @Test func n3_saltIsSodiumTimesTwoAndAHalf() throws {
         let ackee = try #require(Self.table.food(id: "13-145"))  // sodium 240 mg
         #expect(abs(try #require(ackee.per100g[.saltG]) - 0.6) < 0.000_001)

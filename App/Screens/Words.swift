@@ -116,13 +116,14 @@ enum Words {
         case .vitaminB12Ug: "Vitamin B12"
         case .folateUg: "Folate"
         case .vitaminCMg: "Vitamin C"
+        case .omega3G: "Omega-3"
         }
     }
 
     static func unit(_ nutrient: Nutrient) -> String {
         switch nutrient {
         case .energyKcal: "kcal"
-        case .proteinG, .fatG, .saturatesG, .carbohydrateG, .sugarsG, .fibreG, .saltG: "g"
+        case .proteinG, .fatG, .saturatesG, .carbohydrateG, .sugarsG, .fibreG, .saltG, .omega3G: "g"
         case .seleniumUg, .iodineUg, .retinolUg, .vitaminAUg, .vitaminDUg, .vitaminB12Ug, .folateUg: "µg"
         default: "mg"
         }
@@ -217,6 +218,11 @@ enum Words {
         return "\(part) · \(day)"
     }
 
+    /// The Food page line: "1 food", "11 foods".
+    static func foodCount(_ count: Int) -> String {
+        count == 1 ? "1 food" : "\(count) foods"
+    }
+
     /// DR-12, CEO-11: "2 of 3 eating times". A fourth snack still reads "3 of 3", never "4 of 3".
     static func eatingTimes(_ count: Int) -> String {
         "\(min(count, 3)) of 3 eating times"
@@ -230,6 +236,11 @@ enum Words {
         case .dailyLimit(_, let nutrient, let value): "\(name(nutrient)) \(amount(value, nutrient)): over limit."
         case .weeklyLimit(let kind): weekly(kind)
         }
+    }
+
+    /// N16: the Week line, "Oily fish: 0 · aim 1–4" (the last 7 food days).
+    static func oilyFishWeek(_ portions: Int, aim: Int, limit: Int) -> String {
+        "Oily fish: \(portions) · aim \(aim)–\(limit)"
     }
 
     static func weekly(_ kind: LimitKind) -> String {
@@ -324,8 +335,12 @@ enum ScreenLines {
     static let waits = "Waits"
     static let aiUse = "AI use"
     static let reading = "Reading..."
+    // Owner, 9 Dec 2026: a scan saves and stops; logging is its own tap.
+    static let saved = "Saved to My foods."
+    static let alreadySaved = "Already in My foods."
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
-                      packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading]
+                      packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
+                      alreadySaved]
 }

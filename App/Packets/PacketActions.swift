@@ -99,6 +99,21 @@ extension AppModel {
         record.group = merged.group
     }
 
+    /// N16 at app open: a packet saved by an older build is merged again with its link, so a nutrient the food table
+    /// gained (omega-3) reaches it. Only the worked-out figures change; the pack's own values and the link stay.
+    func refreshPacketFigures() {
+        var changed = false
+        for record in myFoods where record.refKind == "packet" && !record.readingLater {
+            let before = (record.per100gJSON, record.estimatedNutrients, record.kindRaw, record.group)
+            applyLink(record)
+            if (record.per100gJSON, record.estimatedNutrients, record.kindRaw, record.group) != before { changed = true }
+        }
+        if changed {
+            persist()
+            reload()
+        }
+    }
+
     /// N9: Claude Haiku picks the closest of 5 CoFID foods, or none. A failure leaves vitamins unknown until the next
     /// app open (N12).
     func matchPacket(_ record: FoodRecord) async {

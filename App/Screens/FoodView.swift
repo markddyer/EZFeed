@@ -14,9 +14,7 @@ struct FoodView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Food · \(model.myFoods.count) foods")
-                        .textRole(.greeting)
-                        .foregroundStyle(Palette.ink)
+                    PageTitle(title: "Food", line: Words.foodCount(model.myFoods.count))
                     HStack(spacing: 8) {
                         // DR-4: Add offers scan or type (paste a link comes with recipes, step 4).
                         Menu {
@@ -50,7 +48,7 @@ struct FoodView: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, PageTitle.topSpace)
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
@@ -68,11 +66,8 @@ struct FoodView: View {
     }
 
     @ViewBuilder private var myFoods: some View {
-        HStack {
-            Text("My foods").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-            Spacer()
-            Text("\(model.myFoods.count)").textRole(.detail).foregroundStyle(Palette.secondary)
-        }
+        // DR-30: the count is in the page line ("11 foods"), so it is not repeated here.
+        Text("My foods").textRole(.sectionTitle).foregroundStyle(Palette.ink)
         if model.myFoods.isEmpty {
             StateLine(text: ScreenLines.noFoods)
             Button {
@@ -208,12 +203,14 @@ struct FoodDetailView: View {
         model.setPortion(record, grams: portion)
     }
 
-    /// N9: the 8 values on a UK label, per 100 g. Unknown stays "unknown", never zero.
+    /// N9: the 8 values on a UK label, then omega-3 (N16), per 100 g. Unknown stays "unknown", never zero.
+    static let shown: [Nutrient] = Nutrient.label + [.omega3G]
+
     private var label: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Per 100 g").textRole(.headline).foregroundStyle(Palette.ink)
             VStack(spacing: 0) {
-                ForEach(Array(Nutrient.label.enumerated()), id: \.offset) { index, nutrient in
+                ForEach(Array(Self.shown.enumerated()), id: \.offset) { index, nutrient in
                     HStack {
                         Text(Words.name(nutrient)).textRole(.body).foregroundStyle(Palette.ink)
                         Spacer()
@@ -222,7 +219,7 @@ struct FoodDetailView: View {
                             .foregroundStyle(food.per100g[nutrient] == nil ? Palette.secondary : Palette.ink)
                     }
                     .frame(minHeight: 40)
-                    if index < Nutrient.label.count - 1 { Divider() }
+                    if index < Self.shown.count - 1 { Divider() }
                 }
             }
             .surface(padding: 14)
