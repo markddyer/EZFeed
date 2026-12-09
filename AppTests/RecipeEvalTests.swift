@@ -267,7 +267,10 @@ struct RecipeEvalTests {
                 result.outcome = "same link twice in the list"
                 pass = false
             case .copied(let record):
-                result.outcome = "copied"
+                // N12: the app tries a check that did not finish again by itself, up to 3 times (fourth accuracy
+                // test: one answer skipped every line). The test does the same and says how many tries it took.
+                for _ in 0..<2 where record.state != .checked { await model.retryWaitingRecipes() }
+                result.outcome = record.checkTries > 1 ? "copied after \(record.checkTries) tries" : "copied"
                 Self.describe(record, model: model, into: &result)
                 let worked = model.totals(record).perServing(max(record.servings, 1))
                 let page = record.correctedPageFigures.perServing

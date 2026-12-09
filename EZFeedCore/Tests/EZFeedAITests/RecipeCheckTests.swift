@@ -55,6 +55,36 @@ private let good = [
         #expect(!checked.lines[0].unclear)
     }
 
+    @Test func n2_phoneGramsUnderTenGramsAreSentWithADecimalAndStand() throws {
+        // Fourth accuracy test (9 Dec 2026): a 0.375 g pinch of salt was sent as "0"; the AI gave 0 and it waited.
+        #expect(RecipeCheckRequest.shown(0.375) == "0.4")
+        #expect(RecipeCheckRequest.shown(2.5) == "2.5")
+        #expect(RecipeCheckRequest.shown(6) == "6")
+        #expect(RecipeCheckRequest.shown(27.6) == "28")
+        let salt = AIChoice(id: "cofid:17-1", name: "Salt")
+        let pinch = RecipeCheckRequest(recipeData: "Name: Made-up oats", pageText: "", cutShort: false, lines: [
+            .init(text: "Pinch of salt (in the method)", choices: [salt], phoneGrams: 0.375),
+        ])
+        #expect(pinch.prompt.contains("phone grams: 0.4"))
+        // An AI amount out of range does not make a line wait when the phone gave its grams.
+        let zero = LineAnswer(line: 0, choiceID: "cofid:17-1", grams: 0, reason: "a pinch", state: "raw")
+        let checked = try RecipeCheck.check(answer(lines: [zero]), request: pinch, end: .complete).get()
+        #expect(checked.lines[0].grams == 0.375)
+        #expect(!checked.lines[0].unclear)
+    }
+
+    @Test func n2_aLineOnlyForServingKeepsItsWords() throws {
+        // Fourth accuracy test (9 Dec 2026): the AI turned a serving line into "plain yogurt", which then counted.
+        let serve = RecipeCheckRequest(recipeData: "Name: Made-up soup", pageText: "", cutShort: false, lines: [
+            .init(text: "plain yogurt and naan bread, to serve", choices: [], phoneGrams: nil),
+        ])
+        let fix = RecipeCheckAnswer.Fix(kind: "line", line: 0, before: "plain yogurt and naan bread, to serve",
+                                        after: "plain yogurt", reason: "two foods in one line")
+        let line = LineAnswer(line: 0, choiceID: "none", grams: 60, reason: "to serve", state: "raw")
+        let checked = try RecipeCheck.check(answer(lines: [line], fixes: [fix]), request: serve, end: .complete).get()
+        #expect(checked.fixes.isEmpty)
+    }
+
     @Test func ceo8_cutOffAndRefusedAnswersFail() {
         #expect(RecipeCheck.check(answer(lines: good), request: request, end: .cutOff)
             == .failure(AICheckFailure(.badAnswer, "cut off")))

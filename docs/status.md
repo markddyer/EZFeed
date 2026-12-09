@@ -134,9 +134,25 @@ After run 3, the owner chose (9 Dec 2026):
 - B: the three page figures above are marked `pageDiffers` in `Private/eval/list.json`: each run still shows them,
   with the reason, but they do not fail the run (`docs/eval.md`, Pass bar).
 
+Fourth accuracy test (owner's yes, cap US$1.00; revision `bfc5ed1`): **FAIL**, US$0.32 in 13 requests. Hand-worked
+dishes: 15 of 18 figures within the bar. Two faults were mine, from run 3's changes; the rest is the AI choosing
+differently from run 3 on vague lines:
+- Fault: the phone sent its 0.375 g pinch of salt as "phone grams: 0" (whole grams only); the AI gave 0 and the line
+  waited. Fixed: phone grams under 10 g go with one decimal, and when the phone gave a line's grams, an AI amount
+  out of range no longer makes the line wait.
+- Fault: the AI split "plain yogurt and naan bread, to serve" into "plain yogurt" (now counted: low-fat yogurt,
+  fibre unknown) and an added naan line. Fixed: the answer check never changes the words of a line only for
+  serving.
+- BBC Good Food chilli: the answer skipped all 16 lines; the check refused it, and the recipe stayed "not checked".
+  The app itself tries again later (N12, up to 3 tries in 24 hours); the test now does the same and says how many
+  tries it took.
+- AI choices that changed since run 3: "1kg lean beef mince" became plain mince (579 kcal against the page's 420;
+  run 3: extra lean, 420); "large handful chopped parsley" became 30 g (vitamin C 22 mg against the hand-worked
+  15.6 mg, which counts 10 g); "50ml brandy" now counts as spirits (698 kcal against the page's 572; without it,
+  642; the method flames it "if you like").
+
 Not checked yet:
-- The accuracy test after the yogurt, herb, sauce and spirit changes (owner's yes given for run 4). No baseline yet
-  in `docs/eval.md`.
+- The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.
 - Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
   owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).
