@@ -75,14 +75,13 @@ struct ScanView: View {
                         .buttonStyle(OutlinedButtonStyle())
                 }
             case .nutritionPhoto(let barcode):
-                PhotoTaker { image in
+                labelPhoto(back: "Back") { image in
                     guard let image, let data = PhotoResize.jpeg(image) else {
                         step = .scanning
                         return
                     }
                     step = .askIngredients(barcode: barcode, nutrition: data)
                 }
-                .ignoresSafeArea()
             case .askIngredients(let barcode, let nutrition):
                 choices(ScreenLines.ingredients) {
                     Button("Photograph") { step = .ingredientsPhoto(barcode: barcode, nutrition: nutrition) }
@@ -91,10 +90,9 @@ struct ScanView: View {
                         .buttonStyle(OutlinedButtonStyle())
                 }
             case .ingredientsPhoto(let barcode, let nutrition):
-                PhotoTaker { image in
+                labelPhoto(back: "Skip") { image in
                     read(barcode: barcode, nutrition: nutrition, ingredients: image.flatMap { PhotoResize.jpeg($0) })
                 }
-                .ignoresSafeArea()
             case .later:
                 choices(ScreenLines.readingLater) {
                     Button("Done") { dismiss() }
@@ -119,7 +117,17 @@ struct ScanView: View {
             }
             Button(Words.labelWaiting, systemImage: "camera") { step = .nutritionPhoto(barcode: nil) }
                 .buttonStyle(OutlinedButtonStyle())
+                .background(Palette.background, in: .rect(cornerRadius: 14))
                 .padding(16)
+        }
+    }
+
+    /// Our own camera screen on a phone; the photo library where there is no camera (the simulator).
+    @ViewBuilder private func labelPhoto(back: String, taken: @escaping (UIImage?) -> Void) -> some View {
+        if BarcodeScanner.canScan {
+            LabelCamera(back: back, taken: taken)
+        } else {
+            PhotoTaker(taken: taken).ignoresSafeArea()
         }
     }
 

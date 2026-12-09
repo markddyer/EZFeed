@@ -45,7 +45,7 @@ public struct IngredientLine: Sendable, Equatable {
                 index += 2
             }
         }
-        while index < words.count, ["heaped", "level", "rounded", "generous", "good"].contains(words[index]) {
+        while index < words.count, sizeWords.contains(words[index]) {
             index += 1
         }
         if index < words.count, let found = Self.unit(words[index]) {
@@ -64,6 +64,12 @@ public struct IngredientLine: Sendable, Equatable {
                         && Self.unit(words[index + 1]).map({ $0 != .tin && $0 != .pinch }) == true) {
                 index += 1
             }
+            // "1 rounded tbsp or 4 tsp Thai green curry paste": the same amount measured another way.
+            if index + 2 < words.count, words[index] == "or", number(words[index + 1]) != nil {
+                var next = index + 2
+                while next < words.count, sizeWords.contains(words[next]) { next += 1 }
+                if next < words.count, Self.unit(words[next]).map({ $0 != .tin }) == true { index = next + 1 }
+            }
         }
         // "400g tin of chopped tomatoes": a weight then a container: the weight is the tin's, as bought, even when the
         // line says "drained" ("400g tin chickpeas, drained": about 240 g of drained chickpeas, E55).
@@ -77,6 +83,9 @@ public struct IngredientLine: Sendable, Equatable {
         return IngredientLine(text: text, amount: amount, unit: unit, foodWords: food.joined(separator: " "),
                               state: state)
     }
+
+    /// Words for the size of a spoon or pinch, before its unit ("1 heaped tsp").
+    static let sizeWords: Set<String> = ["heaped", "level", "rounded", "generous", "good"]
 
     /// Unicode fractions and dashes, "400g" split into "400 g", "2x400g" into "2 x 400 g".
     static func normalise(_ text: String) -> String {

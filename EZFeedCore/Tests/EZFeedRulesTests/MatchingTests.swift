@@ -131,6 +131,18 @@ import Testing
         #expect(mince.foodWords == "lean beef mince")
     }
 
+    @Test func n2_aSecondMeasureAfterOrIsNotPartOfTheFood() {
+        // BBC Good Food's Thai green chicken curry: "or 4 tsp" had been searched as part of the food's name.
+        let paste = IngredientLine.parse(
+            "1 rounded tbsp or 4 tsp Thai green curry paste (you can't fit the tablespoon into some of the jars)")
+        #expect(paste.amount == 1)
+        #expect(paste.unit == .tbsp)
+        #expect(paste.foodWords == "thai green curry paste")
+        #expect(IngredientLine.parse("2 tbsp or 1 heaped tsp sugar").foodWords == "sugar")
+        // "or" before a food, not a measure, stays: the line names two foods.
+        #expect(IngredientLine.parse("1 tbsp vegetable or sunflower oil").foodWords == "vegetable or sunflower oil")
+    }
+
     @Test func n2_aLineIsScoredByItsWordsNotEveryWord() {
         // Plurals and "-ed" fit; a longer word does not ("mince" is not "mincemeat").
         let mince = FoodQuery("lean minced beef")

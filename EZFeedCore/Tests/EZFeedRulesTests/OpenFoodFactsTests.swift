@@ -97,3 +97,40 @@ private let found = """
         #expect(OpenFoodFacts.url(barcode: "1234") == nil)
     }
 }
+
+// Made-up answer in the shape of search.openfoodfacts.org (no real product).
+private let searchAnswer = """
+{"count":4,"page":1,"hits":[
+ {"code":"5000000000024","product_name":"Made-up Green Curry Paste","brands":["xx:Nobody Foods"],
+  "nutriments":{"energy-kcal_100g":110,"salt_100g":4.5}},
+ {"code":"5000000000024","product_name":"Made-up Green Curry Paste","brands":["xx:Nobody Foods"],
+  "nutriments":{"energy-kcal_100g":110}},
+ {"code":"5000000000031","product_name":"","product_name_en":"Made-up Paste, kJ only","brands":"Somebody",
+  "nutriments":{"energy-kj_100g":418.4}},
+ {"code":"5000000000048","product_name":"No figures","nutriments":{}},
+ {"code":"not-a-barcode","product_name":"Bad code","nutriments":{"energy-kcal_100g":90}}
+]}
+"""
+
+struct OpenFoodFactsSearchTests {
+    @Test func n2_aNameSearchAsksForUKPacketsWithPlainWordsOnly() throws {
+        // Owner's choice C (9 Dec 2026): only the food's words leave the phone (N10), as plain words.
+        let url = try #require(OpenFoodFacts.searchURL(words: "Thai green curry paste: \"red\" (AND) OR"))
+        let parts = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        #expect(parts.host == "search.openfoodfacts.org")
+        let query = parts.queryItems?.first { $0.name == "q" }?.value
+        #expect(query == "thai green curry paste red and or countries:\"en:united-kingdom\"")
+        #expect(OpenFoodFacts.searchURL(words: " ,; ") == nil)
+    }
+
+    @Test func n2_aNameSearchListsPacketsWithABarcodeANameAndEnergy() throws {
+        let hits = try #require(OpenFoodFacts.parseSearch(Data(searchAnswer.utf8)))
+        #expect(hits.map(\.barcode) == ["5000000000024", "5000000000031"])
+        #expect(hits[0] == PacketHit(barcode: "5000000000024", name: "Made-up Green Curry Paste",
+                                     brand: "Nobody Foods", energyKcal: 110))
+        // Energy in kJ only: worked out in kcal. A brand given as text is kept.
+        #expect(hits[1].energyKcal == 100)
+        #expect(hits[1].brand == "Somebody")
+        #expect(OpenFoodFacts.parseSearch(Data("not json".utf8)) == nil)
+    }
+}

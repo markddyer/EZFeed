@@ -30,6 +30,24 @@ public struct PacketInfo: Sendable, Equatable {
     public var missingLabelValues: [Nutrient] { Nutrient.label.filter { per100g[$0] == nil } }
 }
 
+/// N2 (owner's choice C, 9 Dec 2026): one UK packet from a name search, enough to list it. Picking it reads the whole
+/// product by its barcode (`OpenFoodFacts.url(barcode:)`), as a scan does.
+public struct PacketHit: Sendable, Equatable, Identifiable {
+    public var barcode: String
+    public var name: String
+    public var brand: String
+    public var energyKcal: Double
+
+    public var id: String { barcode }
+
+    public init(barcode: String, name: String, brand: String, energyKcal: Double) {
+        self.barcode = barcode
+        self.name = name
+        self.brand = brand
+        self.energyKcal = energyKcal
+    }
+}
+
 public enum OpenFoodFacts {
     public enum Failure: Error, Equatable {
         /// Not in Open Food Facts: the app offers a label photo.
@@ -90,6 +108,48 @@ public enum OpenFoodFacts {
             packGrams: grams(product["product_quantity"]).flatMap { (1...10_000).contains($0) ? $0 : nil },
             ingredients: ingredients, foodType: english.last ?? "", isDrink: isDrink
         ))
+    }
+
+    /// N2 (owner's choice C, 9 Dec 2026): a name search for a food no table has, UK packets only. Only the food's
+    /// words are sent (N10), as plain lower-case words, so they cannot change the search's own rules.
+    public static func searchURL(words: String) -> URL? {
+        let plain = String(words.lowercased().map { $0.isLetter || $0.isNumber ? $0 : " " })
+        let query = plain.split(separator: " ").prefix(8).joined(separator: " ")
+        guard !query.isEmpty, var parts = URLComponents(string: "https://search.openfoodfacts.org/search") else {
+            return nil
+        }
+        parts.queryItems = [
+            URLQueryItem(name: "q", value: query + " countries:\"en:united-kingdom\""),
+            URLQueryItem(name: "page_size", value: "20"),
+            URLQueryItem(name: "langs", value: "en"),
+            URLQueryItem(name: "fields", value: "code,product_name,product_name_en,brands,nutriments"),
+        ]
+        return parts.url
+    }
+
+    /// The search's packets with a barcode, a name and an energy figure, in its order; nil when unreadable.
+    public static func parseSearch(_ data: Data) -> [PacketHit]? {
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let hits = root["hits"] as? [[String: Any]] else { return nil }
+        var found: [PacketHit] = []
+        for hit in hits {
+            guard let code = hit["code"] as? String, isBarcode(code), !found.contains(where: { $0.barcode == code }) else {
+                continue
+            }
+            let name = [hit["product_name_en"], hit["product_name"]]
+                .compactMap { ($0 as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { !$0.isEmpty } ?? ""
+            let nutriments = hit["nutriments"] as? [String: Any] ?? [:]
+            let kcal = number(nutriments["energy-kcal_100g"])
+                ?? number(nutriments["energy-kj_100g"]).map { ($0 / 4.184).rounded() }
+            guard !name.isEmpty, let kcal, kcal.isFinite, (0...900).contains(kcal) else { continue }
+            // Brands come as a list or as text; tags look like "xx:mae-ploy".
+            let brands = (hit["brands"] as? [String]) ?? ((hit["brands"] as? String).map { [$0] } ?? [])
+            let brand = brands.first.map { $0.replacingOccurrences(of: "^[a-z]{2}:", with: "", options: .regularExpression) }
+            found.append(PacketHit(barcode: code, name: String(name.prefix(60)), brand: String((brand ?? "").prefix(30)),
+                                   energyKcal: kcal))
+        }
+        return found
     }
 
     /// Open Food Facts gives numbers as numbers or as text, depending on the product.

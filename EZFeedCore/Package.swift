@@ -19,8 +19,11 @@ let package = Package(
     ],
     targets: [
         // The UK food table (E46), made by tools/make-cofid.swift. Open Government Licence v3.0. Foods it lacks
-        // come from USDA FoodData Central (public domain), made by tools/make-extra-foods.py.
-        .target(name: "EZFeedRules", resources: [.copy("CoFID/cofid-2021.json"), .copy("CoFID/extra-foods.json")]),
+        // come from USDA FoodData Central (public domain), made by tools/make-extra-foods.py, and from the
+        // Australian Food Composition Database (FSANZ licence, based on CC BY-SA 3.0 AU; its terms are in the
+        // file), made by tools/make-afcd-foods.py.
+        .target(name: "EZFeedRules", resources: [.copy("CoFID/cofid-2021.json"), .copy("CoFID/extra-foods.json"),
+                                                 .copy("CoFID/afcd-foods.json")]),
         .target(name: "EZFeedAI", dependencies: ["EZFeedRules"]),
         .testTarget(name: "EZFeedRulesTests", dependencies: ["EZFeedRules"]),
         .testTarget(name: "EZFeedAITests", dependencies: ["EZFeedAI", "EZFeedRules"]),

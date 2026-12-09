@@ -215,6 +215,19 @@ private let good = [
             "50ml brandy": "Spirits, 40% volume",
             "1 tbsp nam pla fish sauce": "Sauce, fish, ready-to-serve (USDA)",
             "1½ tbsp oyster sauce": "Sauce, oyster, ready-to-serve (USDA)",
+            // Owner's choice C (9 Dec 2026): BBC Good Food's Thai green curries, with Australian and US foods and the
+            // nearest UK food.
+            "1 rounded tbsp or 4 tsp Thai green curry paste (you can't fit the tablespoon into some of the jars)":
+                "Paste, green curry, commercial (Australia)",
+            "½ tsp  shrimp paste": "Paste, shrimp (Australia)",
+            "142ml pot soured cream": "Cream, soured, about 18% fat (Australia)",
+            "1 lemongrass stalk bruised and finely chopped": "Lemon grass (citronella), raw (USDA)",
+            "25g  galangal finely chopped": "Ginger, fresh",
+            "2 tbsp palm sugar": "Sugar, brown",
+            "2 baby corn sliced at an angle": "Sweetcorn, baby, boiled in unsalted water",
+            "1 tbsp corn oil": "Oil, corn",
+            "2 Thai aubergines": "Aubergine, raw",
+            "4 Thai shallots peeled and thinly sliced": "Shallots, raw",
         ]
         for (text, name) in expected {
             let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)

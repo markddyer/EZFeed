@@ -74,7 +74,8 @@ public final class CoFIDTable: Sendable {
     }
 
     /// The table bundled with the app: CoFID, then the few foods it lacks from USDA FoodData Central (IDs start
-    /// "usda-", names end "(USDA)"; owner's choice A, 9 Dec 2026), then the mixes made from them.
+    /// "usda-", names end "(USDA)"; owner's choice A, 9 Dec 2026) and from the Australian Food Composition Database
+    /// (IDs start "afcd-", names end "(Australia)"; owner's choice C), then the mixes made from them.
     public static func bundled() throws -> CoFIDTable {
         func data(_ name: String) throws -> Data {
             guard let url = Bundle.module.url(forResource: name, withExtension: "json"),
@@ -84,7 +85,7 @@ public final class CoFIDTable: Sendable {
         }
         let main = try load(from: data("cofid-2021"))
         // The UK table never fails because of the few extra foods; a core test checks they load.
-        let extra = (try? load(from: data("extra-foods")))?.foods ?? []
+        let extra = ["extra-foods", "afcd-foods"].flatMap { (try? load(from: data($0)))?.foods ?? [] }
         let foods = main.foods + extra
         return CoFIDTable(edition: main.edition, licence: main.licence,
                           foods: foods + mixes.compactMap { $0.food(from: foods) })

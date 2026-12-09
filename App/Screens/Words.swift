@@ -142,7 +142,7 @@ enum Words {
     static func source(_ record: FoodRecord) -> String {
         if record.readingLater { return "Reading later" }
         switch record.source {
-        case "barcode": return "Open Food Facts"
+        case "barcode", "search": return "Open Food Facts"
         case "labelPhoto": return "Label photo"
         default: return source(FoodRef(kind: record.refKind, value: record.refValue))
         }
@@ -335,6 +335,12 @@ enum Words {
     /// E15: "This page has 3 recipes".
     static func pageRecipes(_ count: Int) -> String { "This page has \(count) recipes" }
 
+    /// Owner's choice C (9 Dec 2026): "Nobody Foods · 110 kcal per 100 g".
+    static func packetHit(_ hit: PacketHit) -> String {
+        let energy = "\(number(hit.energyKcal)) kcal per 100 g"
+        return hit.brand.isEmpty ? energy : hit.brand + " · " + energy
+    }
+
     /// N2: "Missing: 1 ingredient (sumac)"; with more than one, the count only (DR-30).
     static func missing(_ words: [String]) -> String? {
         guard let first = words.first else { return nil }
@@ -430,6 +436,10 @@ enum ScreenLines {
     static let corrected = "corrected"
     static let freezesWell = "Freezes well"
     static let openPage = "Open page"
+    // Owner's choice C (9 Dec 2026): UK packets by name, for a food no table has.
+    static let searchPackets = "Search UK packets"
+    static let noPackets = "No packets found."
+    static let searchFailed = "Search failed. Try again."
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
@@ -437,5 +447,5 @@ enum ScreenLines {
                       alreadySaved, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
                       checkFailed, fromPage, perServing, workedOut, pageSays, figuresDisagree, usePageFigures,
                       useWorkedOut, method, fixes, negligible, toServe, noMatch, unclear, corrected, freezesWell,
-                      openPage]
+                      openPage, searchPackets, noPackets, searchFailed]
 }

@@ -140,4 +140,22 @@ struct PacketFlowTests {
         #expect(record.vitaminsFrom == "cofid:16-393")
         #expect(await transport.calls == calls)
     }
+
+    /// Owner's choice C (9 Dec 2026): a packet picked from the UK packet search is read by its barcode, as a scan;
+    /// one already in My foods is reused, never saved twice. Sample mode never calls Open Food Facts.
+    @Test func n2_aSearchedPacketAlreadySavedIsReused() async {
+        let model = await model(.empty, transport: ScriptedTransport([]))
+        #expect(await model.searchPackets("green curry paste") == .found([]))
+        let info = PacketInfo(barcode: "5000000000079", name: "Made-up Green Curry Paste",
+                              per100g: Nutrients([.energyKcal: 110, .saltG: 4.5]), portionGrams: nil, packGrams: 195,
+                              ingredients: "Green chilli, lemongrass, salt", foodType: "curry pastes", isDrink: false)
+        let saved = model.addPacket(info)
+        let hit = PacketHit(barcode: "5000000000079", name: "Made-up Green Curry Paste", brand: "Nobody Foods",
+                            energyKcal: 110)
+        let picked = await model.addSearchedPacket(hit)
+        #expect(picked === saved)
+        #expect(model.ownFoods.filter { $0.food.name == "Made-up Green Curry Paste" }.count == 1)
+        let unknown = PacketHit(barcode: "5000000000086", name: "Made-up Paste", brand: "", energyKcal: 90)
+        #expect(await model.addSearchedPacket(unknown) == nil)
+    }
 }

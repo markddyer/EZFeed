@@ -15,6 +15,14 @@ enum PacketFind {
     case noSignal
 }
 
+/// What a name search for UK packets found (N2, owner's choice C, 9 Dec 2026).
+enum PacketSearch: Equatable {
+    case found([PacketHit])
+    case noSignal
+    /// Open Food Facts answered with an error (busy, or its limit of 10 searches a minute).
+    case failed
+}
+
 /// What a label photo became (N12).
 enum LabelRead {
     case read(FoodRecord)
@@ -51,6 +59,36 @@ extension AppModel {
         } catch {
             Self.log.error("packet: lookup failed: no signal")
             return .noSignal
+        }
+    }
+
+    /// N2 (owner's choice C, 9 Dec 2026): UK packets by name, for a food no table has. Only the food's words are
+    /// sent (N10); sample mode never calls out.
+    func searchPackets(_ words: String) async -> PacketSearch {
+        guard !launch.isSample, let url = OpenFoodFacts.searchURL(words: words) else { return .found([]) }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        // Open Food Facts asks every app to name itself; no personal detail (global rules).
+        request.setValue("EZFeed/1.0 (iOS; personal app)", forHTTPHeaderField: "User-Agent")
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            guard status == 200, let hits = OpenFoodFacts.parseSearch(data) else {
+                Self.log.error("packet: search failed: status \(status)")
+                return .failed
+            }
+            return .found(hits)
+        } catch {
+            Self.log.error("packet: search failed: no signal")
+            return .noSignal
+        }
+    }
+
+    /// The picked packet, read in full by its barcode and saved in My foods, as a scan does; nil when it cannot be.
+    func addSearchedPacket(_ hit: PacketHit) async -> FoodRecord? {
+        switch await findPacket(barcode: hit.barcode) {
+        case .known(let record): record
+        case .found(let info): addPacket(info, source: "search")
+        case .notFound, .noSignal: nil
         }
     }
 

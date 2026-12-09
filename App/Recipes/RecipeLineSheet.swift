@@ -4,6 +4,8 @@ import SwiftUI
 
 /// N2: one ingredient line. The owner picks its food from the shortlist or by search ("cour" for courgette), changes
 /// the grams with minus and plus, or marks it negligible. A line the owner set is never changed by AI again (E3).
+/// Owner's choice C (9 Dec 2026): when no food fits, "Search UK packets" lists Open Food Facts' UK packets by name;
+/// a picked packet is saved in My foods (so later recipes find it first) and chosen for the line.
 struct RecipeLineSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -14,6 +16,9 @@ struct RecipeLineSheet: View {
     @State private var grams: Double = 0
     @State private var negligible = false
     @State private var search = ""
+    @State private var packets: PacketSearch?
+    @State private var searching = false
+    @State private var adding: String?
 
     var body: some View {
         NavigationStack {
@@ -31,6 +36,7 @@ struct RecipeLineSheet: View {
                     if !negligible {
                         amount
                         foods
+                        packetSearch
                     }
                 }
                 .padding(16)
@@ -119,6 +125,69 @@ struct RecipeLineSheet: View {
                     .accessibilityAddTraits(food.id.choiceID == foodID ? .isSelected : [])
                 }
             }
+        }
+    }
+
+    /// Owner's choice C (9 Dec 2026): the typed words, else the line's food words.
+    @ViewBuilder private var packetSearch: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(ScreenLines.searchPackets, systemImage: "magnifyingglass", action: searchPackets)
+                .buttonStyle(OutlinedButtonStyle())
+                .disabled(searching || adding != nil)
+            if searching {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                switch packets {
+                case nil:
+                    EmptyView()
+                case .noSignal:
+                    StateLine(text: Words.copyProblem(.noSignal))
+                case .failed:
+                    StateLine(text: ScreenLines.searchFailed)
+                case .found(let hits) where hits.isEmpty:
+                    StateLine(text: ScreenLines.noPackets)
+                case .found(let hits):
+                    RowList(items: hits) { hit in
+                        Button { pick(hit) } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(hit.name).textRole(.body).foregroundStyle(Palette.ink)
+                                    Text(Words.packetHit(hit)).textRole(.detail).foregroundStyle(Palette.secondary)
+                                }
+                                Spacer(minLength: 8)
+                                if adding == hit.barcode { ProgressView() }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .disabled(adding != nil)
+                    }
+                }
+            }
+        }
+    }
+
+    private func searchPackets() {
+        let typed = search.trimmingCharacters(in: .whitespaces)
+        let words = typed.isEmpty ? IngredientLine.parse(line.text).foodWords : typed
+        searching = true
+        Task {
+            packets = await model.searchPackets(words)
+            searching = false
+        }
+    }
+
+    private func pick(_ hit: PacketHit) {
+        adding = hit.barcode
+        Task {
+            if let record = await model.addSearchedPacket(hit) {
+                foodID = record.food.id.choiceID
+                search = ""
+                packets = nil
+            } else {
+                packets = .failed
+            }
+            adding = nil
         }
     }
 

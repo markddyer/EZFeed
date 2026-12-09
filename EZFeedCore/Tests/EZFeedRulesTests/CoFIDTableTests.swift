@@ -6,8 +6,9 @@ import Testing
     static let table: CoFIDTable = try! CoFIDTable.bundled()
 
     @Test func e46_bundledTableHoldsEveryCoFIDFood() {
-        #expect(Self.table.foods.filter { !$0.id.hasPrefix("mix-") && !$0.id.hasPrefix("usda-") }.count == 2887)
-        #expect(Self.table.foods.count == 2887 + 2 + CoFIDTable.mixes.count)
+        let extra = ["mix-", "usda-", "afcd-"]
+        #expect(Self.table.foods.filter { food in !extra.contains(where: food.id.hasPrefix) }.count == 2887)
+        #expect(Self.table.foods.count == 2887 + 3 + 3 + CoFIDTable.mixes.count)
         #expect(Self.table.edition == "CoFID 2021")
         #expect(Self.table.licence.contains("Open Government Licence v3.0"))
     }
@@ -25,6 +26,25 @@ import Testing
         #expect(oyster.name == "Sauce, oyster, ready-to-serve (USDA)")
         // Carbohydrate as CoFID counts it: USDA's "by difference" less fibre.
         #expect(abs((oyster.per100g[.carbohydrateG] ?? 0) - 10.62) < 0.001)
+    }
+
+    @Test func n2_thaiFoodsComeFromTheAustralianAndUSTables() throws {
+        // Owner's choice C (9 Dec 2026): FSANZ's lab figures for foods CoFID lacks, named "(Australia)".
+        let paste = try #require(Self.table.food(id: "afcd-F006469"))
+        #expect(paste.name == "Paste, green curry, commercial (Australia)")
+        #expect(abs((paste.per100g[.energyKcal] ?? 0) - 110.2) < 0.001)
+        // N3: salt = sodium x 2.5.
+        #expect(abs((paste.per100g[.saltG] ?? 0) - 1_807 * 2.5 / 1_000) < 0.001)
+        let shrimp = try #require(Self.table.food(id: "afcd-F006476"))
+        #expect(abs((shrimp.per100g[.saltG] ?? 0) - 15) < 0.001)
+        // UK soured cream is about 18% fat, FSANZ's light sour cream; its omega-3 is not given: unknown.
+        let cream = try #require(Self.table.food(id: "afcd-F003267"))
+        #expect(cream.name == "Cream, soured, about 18% fat (Australia)")
+        #expect(abs((cream.per100g[.fatG] ?? 0) - 19.7) < 0.001)
+        #expect(cream.per100g[.omega3G] == nil)
+        let lemongrass = try #require(Self.table.food(id: "usda-168573"))
+        #expect(lemongrass.name == "Lemon grass (citronella), raw (USDA)")
+        #expect(lemongrass.per100g[.energyKcal] == 99)
     }
 
     @Test func n2_mixedBerriesAreHalfRaspberriesAndHalfBlueberries() throws {

@@ -85,6 +85,8 @@ public struct FoodQuery: Sendable, Equatable {
         "lean", "fat", "reduced", "free", "range", "skinless", "boneless", "slower", "reared", "outdoor", "organic",
         "british", "hot", "cold", "ripe", "mature", "strong", "mild", "mixed", "quality", "best", "thin", "fine",
         "coarse", "ready", "natural",
+        // "Thai green curry paste" is a curry paste, not Thai rice (owner's choice C, 9 Dec 2026).
+        "thai",
     ]
 
     /// Build step 4's word swaps: the food table's own words for common recipe words. CoFID has no raw "chicken
@@ -103,6 +105,12 @@ public struct FoodQuery: Sendable, Equatable {
             "berry": [["blueberries"], ["raspberries"], ["strawberries"], ["blackberries"]],
             // UK labels say "natural yogurt"; CoFID says "plain".
             "natural": [["plain"]],
+            // Owner's choice C (9 Dec 2026), Thai recipes: the nearest food in the table. USDA writes "lemon grass";
+            // galangal is a ginger; palm sugar is an unrefined brown sugar; baby corn is CoFID's baby sweetcorn.
+            "lemongrass": [["lemon", "grass"]],
+            "galangal": [["ginger"]],
+            "palm": [["brown"]],
+            "corn": [["sweetcorn"]],
         ]
         // Third accuracy test (9 Dec 2026): CoFID's "Spirits, 40% volume" is any 40% spirit.
         for spirit in ["brandy", "cognac", "whisky", "whiskey", "rum", "vodka", "gin"] { swaps[spirit] = [["spirits"]] }

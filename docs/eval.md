@@ -1,11 +1,11 @@
 # Recipe accuracy test (ENG-T20, DX-T7)
 
-The test copies 13 saved recipe pages through the real recipe copy: the page reader, the AI check (Claude Sonnet
+The test copies 14 saved recipe pages through the real recipe copy: the page reader, the AI check (Claude Sonnet
 5.5), the line matching (Claude Haiku 5.5 for text-only pages) and the UK food table. Then it compares the app's
 figures with the pages' own figures and with 3 dishes worked out by hand. It runs in the simulator with the
 development key from `Config/Local.xcconfig`.
 
-**It costs money.** Expected cost: about US$0.60 a run (13 recipe checks). It never runs in a normal test run.
+**It costs money.** Expected cost: about US$0.40 a run (14 recipe checks; runs 2 to 5 cost US$0.32 to US$0.36 for 13). It never runs in a normal test run.
 
 ## The rules (DX13, DX14)
 
@@ -41,8 +41,9 @@ The runner prints the spend, one line per recipe and `figures: PASS` or `figures
   `list.json` as `pageDiffers`, with the reason. Each run still compares and prints it ("out, page differs (...)"),
   but it does not fail the run. Every other figure must pass. Today: Jamie Oliver's chickpea curry (energy and
   protein: its own list gives about 90 kcal, not 149), BBC Good Food's overnight oats (energy and protein: the page
-  counts milk, not "water (or milk)"), BBC Good Food's chilli (energy: "lean mince"; BBC Food's chilli, also lean
-  mince, matches CoFID's extra lean exactly), and (owner, after run 4) Jamie Oliver's sticky orange chicken (energy:
+  counts milk, not "water (or milk)"), BBC Good Food's chilli (energy: its figure fits about 12% fat mince; the app
+  counts "lean mince" as 5% fat, as UK shops sell it and the owner buys it; BBC Food's chilli, also lean mince,
+  matches CoFID's extra lean exactly), and (owner, after run 4) Jamie Oliver's sticky orange chicken (energy:
   the page leaves out its 50 ml brandy, which the method flames "if you like"; the app counts it).
 - A recipe check that does not finish is tried again, up to 3 tries, as the app does (N12); the result says
   "copied after N tries".
@@ -55,7 +56,7 @@ hash of the list and the pages, so each baseline names its exact inputs.
 
 | Site | Recipe |
 |------|--------|
-| BBC Good Food | Chilli con carne (`/recipes/chilli-con-carne-recipe`) |
+| BBC Good Food | Chilli con carne (`/recipes/chilli-con-carne-recipe`), Thai green chicken curry (`/recipes/thai-green-chicken-curry`; added 9 Dec 2026 after the phone test, for the Australian and US foods) |
 | BBC Food | Easy chilli con carne (`chilliconcarne_67875`), Red lentil soup (`redlentilsoup_71472`), Curried red lentil soup (`curried_red_lentil_soup_32770`) |
 | Jamie Oliver | Sticky orange chicken, Chickpea curry |
 | Waitrose | Stir-fried chicken & green beans |

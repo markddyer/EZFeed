@@ -1,7 +1,8 @@
 """Builds EZFeedRules/CoFID/extra-foods.json from USDA FoodData Central records (SR Legacy, public domain).
 
-Foods CoFID lacks (owner's choice A, 9 Dec 2026). Save each record first, then run:
+Foods CoFID lacks (owner's choices A and C, 9 Dec 2026). Save each record first, then run:
   curl -s "https://api.nal.usda.gov/fdc/v1/food/<FDC ID>?api_key=DEMO_KEY" -o <dir>/food-<FDC ID>.json
+(The API's DEMO_KEY allows about 30 calls an hour. The SR Legacy CSV download gives the same figures.)
   python3 tools/make-extra-foods.py <dir> EZFeedCore/Sources/EZFeedRules/CoFID/cofid-2021.json \\
       EZFeedCore/Sources/EZFeedRules/CoFID/extra-foods.json
 """
@@ -12,6 +13,8 @@ fields = json.load(open(cofid))["fields"]
 foods = [
     (174531, "Sauce, fish, ready-to-serve (USDA)", "WCN"),
     (174529, "Sauce, oyster, ready-to-serve (USDA)", "WCN"),
+    # Owner's choice C (9 Dec 2026): Thai recipes; CoFID has no lemongrass.
+    (168573, "Lemon grass (citronella), raw (USDA)", "DG"),
 ]
 # Our field -> USDA nutrient number. Carbohydrate is USDA's "by difference" less fibre, as CoFID counts it.
 by_number = {
@@ -44,7 +47,7 @@ for fdc, name, group in foods:
 json.dump({
     "edition": "USDA FoodData Central, SR Legacy (published 1 April 2019)",
     "licence": "Public domain (CC0 1.0): U.S. Department of Agriculture, Agricultural Research Service",
-    "note": "Foods CoFID lacks (owner's choice A, 9 Dec 2026). FDC IDs in each id. Carbohydrate = USDA by "
+    "note": "Foods CoFID lacks (owner's choices A and C, 9 Dec 2026). FDC IDs in each id. Carbohydrate = USDA by "
             "difference less fibre (as CoFID). Omega-3 = 18:3 + 18:4 + EPA + DPA + DHA. Iodine not measured.",
     "fields": fields,
     "foods": rows,
