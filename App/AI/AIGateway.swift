@@ -11,12 +11,41 @@ enum AISend: Sendable {
     case typedWords(TypedWordsRequest)
     case foodPick(FoodPickRequest)
     case packetMatch(PacketMatchRequest)
+    /// Part 6: the recipe check, with ingredient matching (N2).
+    case recipeCheck(RecipeCheckRequest)
+    /// E10: a page with no `Recipe` data: foods and grams for the copied lines.
+    case linePick(LinePickRequest)
 
     var job: AIJob {
         switch self {
         case .label: .labelPhoto
         case .typedWords, .foodPick: .typedMeal
         case .packetMatch: .packetMatch
+        case .recipeCheck: .recipeCheck
+        case .linePick: .recipeMatch
+        }
+    }
+
+    /// The most tokens an answer may use (CEO-8 (1): a longer answer is cut off and fails, never billed further).
+    var maximumResponseTokens: Int {
+        switch self {
+        case .label: 1_500
+        case .typedWords, .foodPick: 2_000
+        case .packetMatch: 200
+        case .recipeCheck: 5_000
+        case .linePick: 3_000
+        }
+    }
+
+    /// The instructions and prompt sent, for the accuracy test's spending limit (DX14).
+    var text: (instructions: String, prompt: String) {
+        switch self {
+        case .label(let label, _): (LabelPhotoRequest.instructions, label.prompt)
+        case .typedWords(let words): (TypedWordsRequest.instructions, words.prompt)
+        case .foodPick(let pick): (FoodPickRequest.instructions, pick.prompt)
+        case .packetMatch(let match): (PacketMatchRequest.instructions, match.prompt)
+        case .recipeCheck(let check): (RecipeCheckRequest.instructions, check.prompt)
+        case .linePick(let pick): (LinePickRequest.instructions, pick.prompt)
         }
     }
 }
@@ -27,6 +56,8 @@ enum AIReply: Sendable, Equatable {
     case typedItems(TypedItemsAnswer)
     case foodPick(FoodPickAnswer)
     case packetMatch(PacketMatchAnswer)
+    case recipeCheck(RecipeCheckAnswer)
+    case linePick(LinePickAnswer)
 }
 
 struct AIExchange: Sendable {

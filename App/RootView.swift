@@ -13,6 +13,7 @@ struct RootView: View {
         let first: AppScreen = switch launch.screen {
         case .styles: .today
         case .aiUse: .me
+        case .recipe: .food
         default: launch.screen
         }
         _tab = State(initialValue: first)

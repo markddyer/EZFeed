@@ -35,7 +35,8 @@ struct ClaudeTransport: AITransport {
         case .label(let label, let photos):
             let session = LanguageModelSession(model: model, instructions: LabelPhotoRequest.instructions)
             let images = photos.compactMap(Self.cgImage)
-            let response = try await session.respond(generating: LabelShape.self, options: Self.options(1_500)) {
+            let response = try await session.respond(generating: LabelShape.self,
+                                                     options: Self.options(request.maximumResponseTokens)) {
                 label.prompt
                 for image in images { Attachment(image) }
             }
@@ -43,18 +44,28 @@ struct ClaudeTransport: AITransport {
         case .typedWords(let words):
             let session = LanguageModelSession(model: model, instructions: TypedWordsRequest.instructions)
             let response = try await session.respond(to: words.prompt, generating: TypedItemsShape.self,
-                                                     options: Self.options(2_000))
+                                                     options: Self.options(request.maximumResponseTokens))
             return exchange(.typedItems(response.content.raw), session, claude)
         case .foodPick(let pick):
             let session = LanguageModelSession(model: model, instructions: FoodPickRequest.instructions)
             let response = try await session.respond(to: pick.prompt, generating: FoodPickShape.self,
-                                                     options: Self.options(2_000))
+                                                     options: Self.options(request.maximumResponseTokens))
             return exchange(.foodPick(response.content.raw), session, claude)
         case .packetMatch(let match):
             let session = LanguageModelSession(model: model, instructions: PacketMatchRequest.instructions)
             let response = try await session.respond(to: match.prompt, generating: PacketMatchShape.self,
-                                                     options: Self.options(200))
+                                                     options: Self.options(request.maximumResponseTokens))
             return exchange(.packetMatch(PacketMatchAnswer(choiceID: response.content.choiceID)), session, claude)
+        case .recipeCheck(let check):
+            let session = LanguageModelSession(model: model, instructions: RecipeCheckRequest.instructions)
+            let response = try await session.respond(to: check.prompt, generating: RecipeCheckShape.self,
+                                                     options: Self.options(request.maximumResponseTokens))
+            return exchange(.recipeCheck(response.content.raw), session, claude)
+        case .linePick(let pick):
+            let session = LanguageModelSession(model: model, instructions: LinePickRequest.instructions)
+            let response = try await session.respond(to: pick.prompt, generating: LinePickShape.self,
+                                                     options: Self.options(request.maximumResponseTokens))
+            return exchange(.linePick(LinePickAnswer(lines: response.content.lines.map(\.raw))), session, claude)
         }
     }
 
@@ -158,4 +169,80 @@ struct ClaudeTransport: AITransport {
 @Generable struct PacketMatchShape {
     @Guide(description: "A choice ID from the list, or none")
     var choiceID: String
+}
+
+@Generable struct LineAnswerShape {
+    @Guide(description: "The line number")
+    var line: Int
+    @Guide(description: "A choice ID from that line's list, none, or negligible")
+    var choiceID: String
+    @Guide(description: "Grams of the amount in the line")
+    var grams: Double
+    @Guide(description: "A short reason, for example 1 large onion: about 180 g")
+    var reason: String
+    @Guide(description: "asBought, raw, dry, cooked, drained or ediblePart")
+    var state: String
+
+    var raw: LineAnswer { LineAnswer(line: line, choiceID: choiceID, grams: grams, reason: reason, state: state) }
+}
+
+@Generable struct RecipeFixShape {
+    @Guide(description: "servings, line or addLine")
+    var kind: String
+    @Guide(description: "The line number for a line fix; 0 otherwise")
+    var line: Int
+    var before: String
+    var after: String
+    @Guide(description: "The reason in at most 6 words")
+    var reason: String
+
+    var raw: RecipeCheckAnswer.Fix { .init(kind: kind, line: line, before: before, after: after, reason: reason) }
+}
+
+@Generable struct FigureFixShape {
+    @Guide(description: "energyKcal, fatG, saturatesG, carbohydrateG, sugarsG, fibreG, proteinG or saltG")
+    var nutrient: String
+    @Guide(description: "true when the figure cannot be corrected")
+    var unclear: Bool
+    @Guide(description: "The corrected value per serving in kcal or grams; 0 when unclear")
+    var value: Double
+    var reason: String
+
+    var raw: RecipeCheckAnswer.FigureFix { .init(nutrient: nutrient, unclear: unclear, value: value, reason: reason) }
+}
+
+@Generable struct RecipeCheckShape {
+    @Guide(description: "true when the page holds a recipe")
+    var isRecipe: Bool
+    @Guide(description: "true when the copy is complete and makes sense as a recipe")
+    var verdictGood: Bool
+    @Guide(description: "When not good, the reason in at most 6 words; otherwise empty")
+    var verdictReason: String
+    @Guide(description: "The recipe's name")
+    var name: String
+    @Guide(description: "How many servings the recipe makes")
+    var servings: Double
+    @Guide(description: "Minutes of active work, not waiting")
+    var handsOnMinutes: Double
+    @Guide(description: "Pans, bowls, boards and tools to wash up")
+    var washingUpItems: Int
+    var freezesWell: Bool
+    var fixes: [RecipeFixShape]
+    var lines: [LineAnswerShape]
+    var figureFixes: [FigureFixShape]
+    @Guide(description: "Only when there is no recipe data: the ingredient lines copied from the page text")
+    var textLines: [String]
+    @Guide(description: "Only when there is no recipe data: the method steps copied from the page text")
+    var textMethod: [String]
+
+    var raw: RecipeCheckAnswer {
+        RecipeCheckAnswer(isRecipe: isRecipe, verdictGood: verdictGood, verdictReason: verdictReason, name: name,
+                          servings: servings, handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems,
+                          freezesWell: freezesWell, fixes: fixes.map(\.raw), lines: lines.map(\.raw),
+                          figureFixes: figureFixes.map(\.raw), textLines: textLines, textMethod: textMethod)
+    }
+}
+
+@Generable struct LinePickShape {
+    var lines: [LineAnswerShape]
 }

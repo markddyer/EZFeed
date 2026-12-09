@@ -65,6 +65,75 @@ enum SampleStore {
         try? context.save()
     }
 
+    /// Step 4's screens (`-sampleData week`, `-openScreen recipe`): three made-up recipes on example.com: one checked
+    /// with 2 fixes and page figures, one still waiting for its check (E29), and one whose check failed 3 times (N12).
+    @MainActor
+    static func recipes(table: CoFIDTable, now: Date) -> [RecipeRecord] {
+        func line(_ text: String, _ search: String, _ grams: Double, reason: String = "") -> RecipeLine {
+            let food = table.search(search).first?.asFood
+            return RecipeLine(text: text, foodID: food?.id.choiceID, grams: grams, state: .raw,
+                              reason: reason, setBy: .ai)
+        }
+        func page(_ kcal: Double, _ protein: Double, _ fibre: Double, _ salt: Double) -> PageFigures {
+            PageFigures(perServing: Nutrients([.energyKcal: kcal, .proteinG: protein, .fibreG: fibre, .saltG: salt,
+                                               .fatG: 7, .saturatesG: 1, .carbohydrateG: 38, .sugarsG: 8]))
+        }
+
+        let soup = RecipeRecord()
+        soup.createdAt = now
+        soup.link = "https://example.com/recipes/made-up-lentil-soup"
+        soup.name = "Made-up red lentil soup"
+        soup.servings = 4
+        soup.servingsSetBy = LineSetBy.ai.rawValue
+        soup.method = ["Soften the onion in the oil for 5 minutes.", "Add the lentils, tomatoes and stock.",
+                       "Simmer for 20 minutes, then blend."]
+        let onions = line("2 onions", "onions raw", 300, reason: "2 onions: about 150 g each")
+        soup.lines = [
+            line("200g red lentils", "lentils red split dried raw", 200),
+            onions,
+            line("2 tbsp olive oil", "olive oil", 28),
+            line("400g tin chopped tomatoes", "tomatoes canned", 400),
+            RecipeLine(text: "1 tsp ground cumin", negligible: true, reason: "spice under 5 g", setBy: .ai),
+        ]
+        soup.fixes = [
+            RecipeFix(kind: .lineText, lineID: onions.id, before: "1 onion", after: "2 onions",
+                      reason: "the method uses 2", gramsBefore: 150, gramsAfter: 300),
+            RecipeFix(kind: .figure, before: "0.4 g", after: "1.0 g", reason: "page text says Salt 1.0g",
+                      nutrient: .saltG, pageValue: 0.4, correctedValue: 1.0),
+        ]
+        soup.pageFigures = page(260, 14, 7, 0.4)
+        soup.checkState = RecipeState.checked.rawValue
+        soup.checkTries = 1
+        soup.checkedAt = now
+        soup.handsOnMinutes = 10
+        soup.washingUpItems = 2
+        soup.freezesWell = true
+        soup.prepMinutes = 10
+        soup.cookMinutes = 25
+
+        let bake = RecipeRecord()
+        bake.createdAt = now.addingTimeInterval(-1_800)
+        bake.link = "https://example.com/recipes/made-up-tuna-pasta-bake"
+        bake.name = "Made-up tuna pasta bake"
+        bake.servings = 2
+        bake.lines = ["150g pasta", "1 tin tuna in spring water", "100g sweetcorn", "50g cheddar"]
+            .map { RecipeLine(text: $0, setBy: .page) }
+        bake.method = ["Boil the pasta.", "Mix everything and bake for 15 minutes."]
+        bake.pageFigures = page(540, 38, 5, 1.2)
+        bake.checkTries = 1
+        bake.firstTryAt = now
+
+        let salad = RecipeRecord()
+        salad.createdAt = now.addingTimeInterval(-3_600)
+        salad.link = "https://example.com/recipes/made-up-bean-salad"
+        salad.name = "Made-up three bean salad"
+        salad.servings = 2
+        salad.lines = ["400g tin mixed beans", "1 red onion", "1 tbsp olive oil"].map { RecipeLine(text: $0, setBy: .page) }
+        salad.checkTries = 3
+        salad.firstTryAt = now.addingTimeInterval(-7_200)
+        return [soup, bake, salad]
+    }
+
     /// Design T15's check (`-openScreen aiUse`): a made-up month of AI use, ending with a budget error, so the page
     /// shows the paused line at the top. Token counts are typical sizes from N11, not real use.
     @MainActor

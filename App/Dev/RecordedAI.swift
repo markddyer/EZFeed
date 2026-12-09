@@ -50,6 +50,24 @@ enum RecordedAI {
     )
 }
 
+extension RecordedAI {
+    /// A recipe check that finds nothing wrong: the closest choice and the phone's grams (else 100 g) for each line.
+    static func recipeCheck(_ request: RecipeCheckRequest) -> RecipeCheckAnswer {
+        RecipeCheckAnswer(
+            isRecipe: true, verdictGood: true, name: request.hasRecipeData ? "" : "Made-up tomato soup", servings: 4,
+            handsOnMinutes: 10, washingUpItems: 2, freezesWell: true, lines: lines(request.lines),
+            textLines: request.hasRecipeData ? [] : ["1 tin chopped tomatoes", "1 onion", "500ml vegetable stock"],
+            textMethod: request.hasRecipeData ? [] : ["Soften the onion.", "Add the rest and simmer."])
+    }
+
+    static func lines(_ lines: [RecipeCheckRequest.Line]) -> [LineAnswer] {
+        lines.enumerated().map { index, line in
+            LineAnswer(line: index, choiceID: closest(line.text, line.choices)?.id ?? "none",
+                       grams: line.phoneGrams ?? 100, reason: "recorded", state: "raw")
+        }
+    }
+}
+
 /// Answers each request from the recordings above: the first choice for each pick, the oat bar for any label.
 struct RecordedTransport: AITransport {
     func send(_ request: AISend) async throws -> AIExchange {
@@ -61,6 +79,8 @@ struct RecordedTransport: AITransport {
             }))
         case .label: .label(RecordedAI.oatBar)
         case .packetMatch(let match): .packetMatch(PacketMatchAnswer(choiceID: match.choices.first?.id ?? "none"))
+        case .recipeCheck(let check): .recipeCheck(RecordedAI.recipeCheck(check))
+        case .linePick(let pick): .linePick(LinePickAnswer(lines: RecordedAI.lines(pick.lines)))
         }
         return AIExchange(reply: reply, tokensIn: 0, tokensOut: 0, model: "recorded")
     }

@@ -1,0 +1,548 @@
+import EZFeedAI
+import EZFeedRules
+import SwiftUI
+
+/// The Food tab's way to a recipe.
+struct RecipeRoute: Hashable {
+    let id: UUID
+}
+
+/// Opens "Paste a link", empty or with a link to try again.
+struct CopyStart: Identifiable {
+    let id = UUID()
+    let link: String
+}
+
+/// A recipe in the Food tab (DR-4): photo, name, then hands-on minutes and lazy score, or the check's state.
+struct RecipeRow: View {
+    let record: RecipeRecord
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let data = record.photo, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 36, height: 36)
+                    .clipShape(.rect(cornerRadius: 10))
+                    .accessibilityHidden(true)
+            } else {
+                FoodThumb(name: record.name)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.name.isEmpty ? Words.site(record.link) : record.name)
+                    .textRole(.headline)
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(2)
+                Text(detail)
+                    .textRole(.detail)
+                    .foregroundStyle(record.state == .checked ? Palette.secondary : Palette.cautionText)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    private var detail: String {
+        if record.checkFailed { return ScreenLines.checkFailed }
+        switch record.state {
+        case .checked:
+            var parts: [String] = []
+            if record.handsOnMinutes > 0 { parts.append(Words.handsOn(record.handsOnMinutes)) }
+            parts.append(Words.lazyScore(record.lazyScore))
+            return parts.joined(separator: " · ")
+        case .notChecked: return ScreenLines.notChecked
+        case .notRead: return ScreenLines.notRead
+        case .noRecipe: return Words.copyProblem(.noRecipe)
+        }
+    }
+}
+
+/// A copied recipe (Screens, "A copied recipe"; approved mockup panel 5): photo, name and source, chips, the check
+/// line (DR-25), per serving (N1, E29), ingredients with food and grams (N2), method, and "Log it".
+struct RecipeView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let id: UUID
+
+    @State private var showingFixes = false
+    @State private var editing: RecipeLine?
+    @State private var logging = false
+    @State private var confirmDelete = false
+    @State private var retrying = false
+
+    var body: some View {
+        Group {
+            if let record = model.recipe(id) {
+                content(record)
+            } else {
+                Color.clear
+            }
+        }
+        .background(Palette.background)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func content(_ record: RecipeRecord) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let data = record.photo, let image = UIImage(data: data) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220)
+                        .clipShape(.rect(cornerRadius: 22))
+                        .accessibilityHidden(true)
+                }
+                header(record)
+                chips(record)
+                checkLine(record)
+                if record.pickUnsure, record.pageRecipes.count > 1 { pagePick(record) }
+                figures(record)
+                ingredients(record)
+                method(record)
+                if model.savedFood(for: record.ref) != nil {
+                    Button("Log it") { logging = true }
+                        .buttonStyle(FilledButtonStyle())
+                }
+            }
+            .padding(16)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("More", systemImage: "ellipsis") {
+                    if let url = URL(string: record.link) {
+                        Link(destination: url) { Label(ScreenLines.openPage, systemImage: "safari") }
+                    }
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                }
+            }
+        }
+        .confirmationDialog("Delete this recipe?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                dismiss()
+                model.deleteRecipe(record)
+            }
+        }
+        .sheet(isPresented: $showingFixes) { RecipeFixesView(id: record.id) }
+        .sheet(item: $editing) { RecipeLineSheet(recipeID: record.id, line: $0) }
+        .sheet(isPresented: $logging) {
+            if let food = model.savedFood(for: record.ref)?.food { CheckAndLogSheet(item: .new(food)) }
+        }
+    }
+
+    private func header(_ record: RecipeRecord) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(record.name.isEmpty ? Words.site(record.link) : record.name)
+                .textRole(.sectionTitle)
+                .foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            if let url = URL(string: record.link) {
+                Link(destination: url) {
+                    Label(Words.site(record.link), systemImage: "arrow.up.right")
+                        .labelStyle(TrailingIcon())
+                }
+                .textRole(.detail)
+                .foregroundStyle(Palette.action)
+            }
+        }
+    }
+
+    @ViewBuilder private func chips(_ record: RecipeRecord) -> some View {
+        let checked = record.state == .checked
+        FlowChips {
+            if record.servings > 0 || checked {
+                // N2: the serving count changes every figure per serving; the owner's count is never changed by AI (E3).
+                Menu {
+                    ForEach(1...12, id: \.self) { count in
+                        Button("\(count)") { model.setServings(record, Double(count)) }
+                    }
+                } label: {
+                    Chip(text: Words.serves(max(record.servings, 1)), tappable: true)
+                }
+            }
+            if checked, record.handsOnMinutes > 0 { Chip(text: Words.handsOn(record.handsOnMinutes)) }
+            if checked { Chip(text: Words.lazyScore(record.lazyScore)) }
+            if checked, record.freezesWell { Chip(text: ScreenLines.freezesWell) }
+        }
+    }
+
+    /// DR-25, N12, E29: the AI check's line.
+    @ViewBuilder private func checkLine(_ record: RecipeRecord) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            switch record.state {
+            case .checked:
+                Button {
+                    showingFixes = true
+                } label: {
+                    HStack {
+                        Label(Words.checked(fixes: record.appliedFixes.count), systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(Palette.ink)
+                        Spacer()
+                        if !record.fixes.isEmpty {
+                            Text("See fixes").foregroundStyle(Palette.action)
+                            Image(systemName: "chevron.right").foregroundStyle(Palette.action)
+                        }
+                    }
+                    .textRole(.body)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(record.fixes.isEmpty)
+                if !record.verdictGood, !record.verdictReason.isEmpty {
+                    Text(record.verdictReason).textRole(.detail).foregroundStyle(Palette.cautionText)
+                }
+            case .notChecked, .notRead:
+                if record.checkFailed {
+                    Button {
+                        retry(record)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(ScreenLines.checkFailed)
+                            if retrying { ProgressView() }
+                        }
+                    }
+                    .buttonStyle(CautionBadgeStyle())
+                    .disabled(retrying)
+                } else {
+                    CautionBadge(text: record.state == .notRead ? ScreenLines.notRead : ScreenLines.notChecked)
+                }
+            case .noRecipe:
+                CautionBadge(text: Words.copyProblem(.noRecipe))
+            }
+        }
+    }
+
+    /// E15: the pick was unsure; the owner picks the right recipe and it is checked again.
+    private func pagePick(_ record: RecipeRecord) -> some View {
+        Menu {
+            ForEach(Array(record.pageRecipes.enumerated()), id: \.offset) { index, recipe in
+                Button {
+                    Task { await model.switchRecipe(record, to: index) }
+                } label: {
+                    if index == record.chosenIndex {
+                        Label(recipe.name, systemImage: "checkmark")
+                    } else {
+                        Text(recipe.name)
+                    }
+                }
+            }
+        } label: {
+            HStack {
+                Text(Words.pageRecipes(record.pageRecipes.count))
+                Spacer()
+                Image(systemName: "chevron.up.chevron.down")
+            }
+            .textRole(.body)
+            .foregroundStyle(Palette.action)
+            .frame(minHeight: 44)
+        }
+    }
+
+    // MARK: Per serving (N1, E29, E35)
+
+    @ViewBuilder private func figures(_ record: RecipeRecord) -> some View {
+        let checked = record.state == .checked
+        let page = record.correctedPageFigures
+        if checked || !page.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenLines.perServing).textRole(.headline).foregroundStyle(Palette.ink)
+                if checked {
+                    let totals = model.totals(record)
+                    if let line = Words.missing(totals.missing) { CautionBadge(text: line) }
+                    if totals.waiting > 0 { CautionBadge(text: Words.unclearLines(totals.waiting)) }
+                    workedTable(record, page: page)
+                    disagreement(record)
+                } else {
+                    Text(ScreenLines.fromPage).textRole(.detail).foregroundStyle(Palette.secondary)
+                    pageTable(page, fixes: record.appliedFixes)
+                }
+            }
+        }
+    }
+
+    private func workedTable(_ record: RecipeRecord, page: PageFigures) -> some View {
+        let worked = model.totals(record).perServing(max(record.servings, 1))
+        let showPage = !page.isEmpty
+        let pageCounts = record.usePageFigures
+        let corrected = Set(record.appliedFixes.compactMap { $0.kind == .figure ? $0.nutrient : nil })
+        return VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Text(ScreenLines.workedOut).frame(width: 92, alignment: .trailing)
+                if showPage { Text(ScreenLines.pageSays).frame(width: 92, alignment: .trailing) }
+            }
+            .textRole(.small)
+            .foregroundStyle(Palette.secondary)
+            .padding(.bottom, 6)
+            ForEach(Nutrient.label, id: \.self) { nutrient in
+                let pageValue = page.perServing[nutrient]
+                let pageUsed = pageCounts && pageValue != nil
+                HStack {
+                    Text(Words.name(nutrient)).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Text(worked[nutrient].map { Words.amount($0, nutrient) } ?? "unknown")
+                        .fontWeight(pageUsed ? .regular : .semibold)
+                        .foregroundStyle(pageUsed ? Palette.secondary : Self.colour(nutrient))
+                        .frame(width: 92, alignment: .trailing)
+                    if showPage {
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(pageValue.map { Words.amount($0, nutrient) }
+                                 ?? (page.unclear.contains(nutrient) ? ScreenLines.unclear.lowercased() : "–"))
+                                .fontWeight(pageUsed ? .semibold : .regular)
+                                .foregroundStyle(pageUsed ? Self.colour(nutrient) : Palette.secondary)
+                            if corrected.contains(nutrient), pageValue != nil {
+                                Text(ScreenLines.corrected).textRole(.small).foregroundStyle(Palette.cautionText)
+                            }
+                        }
+                        .frame(width: 92, alignment: .trailing)
+                    }
+                }
+                .textRole(.body)
+                .frame(minHeight: 36)
+                if nutrient != Nutrient.label.last { Divider() }
+            }
+        }
+        .surface(padding: 14)
+    }
+
+    private func pageTable(_ page: PageFigures, fixes: [RecipeFix]) -> some View {
+        let corrected = Set(fixes.compactMap { $0.kind == .figure ? $0.nutrient : nil })
+        return VStack(spacing: 0) {
+            ForEach(Nutrient.label, id: \.self) { nutrient in
+                HStack {
+                    Text(Words.name(nutrient)).foregroundStyle(Palette.ink)
+                    Spacer()
+                    Text(page.perServing[nutrient].map { Words.amount($0, nutrient) }
+                         ?? (page.unclear.contains(nutrient) ? ScreenLines.unclear.lowercased() : "unknown"))
+                        .foregroundStyle(page.perServing[nutrient] == nil ? Palette.secondary : Palette.ink)
+                    if corrected.contains(nutrient) {
+                        Text(ScreenLines.corrected).textRole(.small).foregroundStyle(Palette.cautionText)
+                    }
+                }
+                .textRole(.body)
+                .frame(minHeight: 36)
+                if nutrient != Nutrient.label.last { Divider() }
+            }
+        }
+        .surface(padding: 14)
+    }
+
+    /// N1, E35: "Figures disagree" with the likely cause, and "Use page figures" (saved, and undoable).
+    @ViewBuilder private func disagreement(_ record: RecipeRecord) -> some View {
+        let disagreeing = model.disagreeing(record)
+        if !disagreeing.isEmpty || record.usePageFigures {
+            VStack(alignment: .leading, spacing: 8) {
+                if !disagreeing.isEmpty {
+                    let cause = model.likelyCause(record)
+                    CautionBadge(text: ScreenLines.figuresDisagree + (cause.map { " · " + $0 } ?? ""))
+                }
+                Button(record.usePageFigures ? ScreenLines.useWorkedOut : ScreenLines.usePageFigures) {
+                    model.setUsePageFigures(record, !record.usePageFigures)
+                }
+                .buttonStyle(OutlinedButtonStyle())
+            }
+        }
+    }
+
+    /// DR-20's nutrient colours for the numbers that count.
+    static func colour(_ nutrient: Nutrient) -> Color {
+        switch nutrient {
+        case .energyKcal: Palette.calories
+        case .proteinG: Palette.protein
+        case .fibreG: Palette.fibre
+        default: Palette.ink
+        }
+    }
+
+    // MARK: Ingredients and method
+
+    @ViewBuilder private func ingredients(_ record: RecipeRecord) -> some View {
+        let lines = record.lines
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenLines.ingredients).textRole(.headline).foregroundStyle(Palette.ink)
+                RowList(items: lines) { line in
+                    Button {
+                        editing = line
+                    } label: {
+                        IngredientRow(line: line, food: line.foodID.flatMap { model.food(choiceID: $0) },
+                                      checked: record.state == .checked)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func method(_ record: RecipeRecord) -> some View {
+        if !record.method.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(ScreenLines.method).textRole(.headline).foregroundStyle(Palette.ink)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(record.method.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(index + 1)").textRole(.headline).foregroundStyle(Palette.secondary)
+                            Text(step).textRole(.body).foregroundStyle(Palette.ink)
+                        }
+                    }
+                }
+                .surface(padding: 14)
+            }
+        }
+    }
+
+    private func retry(_ record: RecipeRecord) {
+        retrying = true
+        Task {
+            await model.retryCheck(record)
+            retrying = false
+        }
+    }
+}
+
+/// One ingredient line: the page's words, then its food and grams (N2), "Negligible", or what it waits for.
+struct IngredientRow: View {
+    let line: RecipeLine
+    let food: Food?
+    let checked: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.text).textRole(.body).foregroundStyle(Palette.ink)
+                if checked || line.setBy == .owner {
+                    Text(detail)
+                        .textRole(.detail)
+                        .foregroundStyle(line.missing || line.waits ? Palette.cautionText : Palette.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    private var detail: String {
+        if line.negligible { return ScreenLines.negligible }
+        if line.missing { return ScreenLines.noMatch }
+        let name = food.map { Words.short($0.name) } ?? ""
+        guard let grams = line.grams, !line.unclear else {
+            return name.isEmpty ? ScreenLines.unclear : name + " · " + ScreenLines.unclear.lowercased()
+        }
+        return name + " · " + Words.grams(grams)
+    }
+}
+
+/// A fact chip (mockup panel 5): round, on the surface colour.
+struct Chip: View {
+    let text: String
+    var tappable = false
+
+    var body: some View {
+        Text(text)
+            .textRole(.detail)
+            .foregroundStyle(tappable ? Palette.action : Palette.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .background(Palette.surface, in: .capsule)
+            .overlay { Capsule().strokeBorder(Palette.edge, lineWidth: 1) }
+    }
+}
+
+/// DESIGN.md `caution`: "Not checked yet", "unclear": amber words on a pale amber fill, with a symbol.
+struct CautionBadge: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.circle")
+            .textRole(.detail)
+            .fontWeight(.semibold)
+            .foregroundStyle(Palette.cautionText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Palette.cautionFill, in: .capsule)
+    }
+}
+
+/// A caution badge that is also a button ("Check failed · Retry").
+struct CautionBadgeStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .textRole(.detail)
+            .fontWeight(.semibold)
+            .foregroundStyle(Palette.cautionText)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Palette.cautionFill, in: .capsule)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// Chips that wrap onto the next line.
+struct FlowChips<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        FlowLayout(spacing: 8) { content }
+    }
+}
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+        let height = rows.last.map { $0.y + $0.height } ?? 0
+        let width = rows.map(\.width).max() ?? 0
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for row in arrange(width: bounds.width, subviews: subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var y: CGFloat = 0
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            if !rows[rows.count - 1].items.isEmpty, rows[rows.count - 1].width + spacing + size.width > width {
+                let last = rows[rows.count - 1]
+                rows.append(Row(y: last.y + last.height + spacing))
+            }
+            var row = rows[rows.count - 1]
+            row.width += (row.items.isEmpty ? 0 : spacing) + size.width
+            row.height = max(row.height, size.height)
+            row.items.append(index)
+            rows[rows.count - 1] = row
+        }
+        return rows.filter { !$0.items.isEmpty }
+    }
+}
+
+/// A label with its icon after the words ("bbcgoodfood.com ↗").
+struct TrailingIcon: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.title
+            configuration.icon.imageScale(.small)
+        }
+    }
+}

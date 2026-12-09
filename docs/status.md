@@ -2,6 +2,60 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 9 December 2026: build step 4 (recipe copy), Claude's part built
+
+Built:
+- Recipe reader (ENG-T13): `EZFeedRules/RecipePage/` reads a page's recipe (JSON-LD first), its servings, times,
+  photo and the page's own figures. A page with more than one recipe asks which (E15).
+- Matching (ENG-T14): `EZFeedRules/Matching/` turns each line into grams of a food-table food, with yield and edible
+  tables. Sonnet checks the result (`EZFeedAI/RecipeCheck.swift`); its fixes show as "Checked · n fixes" with Undo or
+  Put back on each fix (Design T11, `App/Recipes/RecipeFixesView.swift`). Lines the owner set are never changed (E3).
+- Copy: Food tab > Add > "Paste a link" (`App/Recipes/RecipeCopyView.swift`): 4 ticking steps; plain problems ("Site
+  blocked the copy.", "No recipe on this page.", "No signal."). Safe links only: https, no local address, a page up
+  to 5 MB, 5 redirects at most, each checked (E20).
+- Share from Safari (ENG-T15): `ShareExtension/` saves the page to the App Group folder "Shared pages"
+  (`Shared/SharedPage.swift`); the app copies it at the next open (E14). No signal: the page waits.
+- Recipe page (`App/Recipes/RecipeView.swift`): photo, site link, Serves 1-12, hands-on, lazy score, freezes well,
+  per-serving figures (worked out beside page says), "Figures disagree" with a cause, ingredients (tap a line to fix
+  it), method, "Log it", Delete with a confirm (DX15).
+- Photo size (ENG-T19, E52): the photo's long edge is cut to 1,600 px at most.
+- Accuracy test (ENG-T20, DX-T7): `AppTests/RecipeEvalTests.swift`, `tools/eval/run.sh`, `docs/eval.md`. It stops
+  before any request that could take spend over the owner's cap. Inputs (13 pages from 6 sites, 3 worked by hand)
+  are in `Private/eval/` (not in git).
+- `tools/show-screen.sh recipe` shows a made-up checked recipe; `-sampleData week` holds 3 made-up recipes.
+
+Choices made while building (the owner can change any of them):
+- "Figures disagree" names the likely cause (for example "Tomatoes weight?").
+- An unknown share of up to 5% of a recipe's weight still counts as checked.
+- Before a check, a serving is taken as 300 g.
+- A recipe counts as oily fish when a serving holds 40 g or more of it (liver: any amount).
+- The check may mark water, or herbs and spices under 5 g, as "Negligible" (never salt).
+- Downloads use a Safari user agent (some sites refuse others).
+- A check that fails on the text alone is tried again whole.
+- A shared page that fails shows a note on the Food tab until the app closes.
+- Recipes come after My foods on the Food tab. The lazy score reads "of 10".
+- "Copy again" was dropped (paste the link again instead).
+- Apple marks the share extension's page reader as old in iOS 27, but it is still the only documented way. One
+  warning is kept, with a comment.
+- The accuracy test counts 2 characters a token for its worst case (safe side).
+- Waitrose and Tesco refuse downloads from this Mac, so the test pages come from BBC Good Food, BBC Food, Jamie
+  Oliver, Mob, Olive and one older Waitrose copy.
+
+Checked on this Mac (simulator):
+- Full set: core tests 115 + 34 pass; app tests 80 pass, 1 skipped (the paid accuracy test, on purpose); tap-through
+  tests 8 pass.
+- Screens: the Food tab with recipes, and a checked recipe page (`tools/show-screen.sh recipe`).
+- Second timing (DX-T8), from a fresh copy with no `Config/Local.xcconfig`: doctor 0 s, core tests 8 s, today screen
+  32 s; 40 s in all (aim: under 5 minutes).
+
+Not checked yet:
+- The accuracy test itself (about US$0.60; needs the owner's yes and cap). No baseline yet in `docs/eval.md`.
+- Share from Safari on the Duo. The first phone build registers the new App ID `com.tracker.ezfeed.dev.share`.
+- A real copy on the phone (needs signal and a real site).
+
+Left:
+- The label photo omega-3 prompt (waits for the accuracy test: DX13).
+
 ## 9 December 2026: details asked again after every fresh start (fixed)
 
 The owner: after each reinstall the app asked for his details again. Cause: his height and weight come from Apple

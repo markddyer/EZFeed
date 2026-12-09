@@ -5,6 +5,8 @@ enum AppScreen: String, CaseIterable, Sendable {
     case today, week, food, me, styles
     /// EZFeedDev only: Me > AI use with made-up AI use and a budget pause (Design T15's check).
     case aiUse
+    /// EZFeedDev only: the Food tab's first copied recipe (step 4; made-up recipes are in `-sampleData week`).
+    case recipe
 }
 
 /// What this launch asks for. EZFeed always opens the real app on Today. Only EZFeedDev reads

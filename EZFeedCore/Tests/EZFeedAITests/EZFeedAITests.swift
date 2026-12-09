@@ -122,6 +122,10 @@ private let busyText = "Overloaded (request_id: req_011CVbusy)"
             (FoodPickRequest.Item(name: "a", choices: []), ["name", "choices"]),
             (AIChoice(id: "a", name: "b"), ["id", "name"]),
             (PacketMatchRequest(productName: "Oat bar", foodType: "oat bars", choices: []), ["productName", "foodType", "choices"]),
+            (RecipeCheckRequest(recipeData: "Name: x", pageText: "y", cutShort: false, lines: []),
+             ["recipeData", "pageText", "cutShort", "lines"]),
+            (RecipeCheckRequest.Line(text: "1 onion", choices: [], phoneGrams: nil), ["text", "choices", "phoneGrams"]),
+            (LinePickRequest(lines: []), ["lines"]),
         ]
         for (request, allowed) in requests {
             let mirror = Mirror(reflecting: request)

@@ -38,6 +38,10 @@ final class AppModel {
     /// The last 21 food days of entries: enough for the 7-day limits window and Recent.
     private(set) var entries: [LogEntry] = []
     private(set) var myFoods: [FoodRecord] = []
+    /// Part 6: copied recipes, newest first.
+    private(set) var recipes: [RecipeRecord] = []
+    /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
+    var copyNotes: [CopyNote] = []
     var banner: Banner?
     /// When the app last came to the front, to time one-tap logs (ENG-T21).
     var activeSince: Date?
@@ -58,6 +62,8 @@ final class AppModel {
     @ObservationIgnored let gateway: AIGateway
     /// Packets being read or matched now, so a second tap waits for the first (E4).
     @ObservationIgnored var busyBarcodes: Set<String> = []
+    /// E14: one pass over the shared pages at a time (an open and returning signal can both start one).
+    @ObservationIgnored var importingShared = false
     /// N12: waiting AI jobs try again when signal returns.
     @ObservationIgnored private let signal = SignalWatch()
 
@@ -110,6 +116,10 @@ final class AppModel {
                 if launch.screen == .aiUse {
                     for entry in SampleStore.aiLog(now: now, calendar: calendar) { gateway.log.append(entry) }
                 }
+                if sample == .week {
+                    for recipe in SampleStore.recipes(table: table, now: now) { container.mainContext.insert(recipe) }
+                    try? container.mainContext.save()
+                }
             }
             #endif
         } else {
@@ -130,6 +140,14 @@ final class AppModel {
         backupOff = Self.backupOff(isSample: launch.isSample,
                                    hasICloudAccount: FileManager.default.ubiquityIdentityToken != nil)
         reload()
+        #if EZFEED_DEV
+        // The made-up recipes join the library as the app would add them.
+        if launch.isSample, recipes.contains(where: { savedFood(for: $0.ref) == nil }) {
+            for recipe in recipes { syncRecipeFood(recipe) }
+            save()
+            reload()
+        }
+        #endif
         refreshPacketFigures()
         // CEO-6: never a blank screen if Health is slow: after 3 s the app goes on without it.
         Task { [weak self] in
@@ -194,6 +212,8 @@ final class AppModel {
             predicate: #Predicate { $0.foodDay >= since }, sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
         entries = records.map(\.entry)
         myFoods = (try? context.fetch(FetchDescriptor<FoodRecord>(sortBy: [SortDescriptor(\.name)]))) ?? []
+        recipes = (try? context.fetch(FetchDescriptor<RecipeRecord>(
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
         var timed = FetchDescriptor<LogRecord>(predicate: #Predicate { $0.logSeconds >= 0 })
         timed.propertiesToFetch = [\.logSeconds]
         medianLogSeconds = UseCheck.median(((try? context.fetch(timed)) ?? []).map(\.logSeconds))
@@ -358,7 +378,9 @@ final class AppModel {
                                calendar: calendar)
         let dayAgo = now.addingTimeInterval(-86_400)
         let recentRefs = Set(entries.filter { $0.eatenAt >= dayAgo }.map(\.food))
-        let candidates = myFoods.map { record in
+        // N2, N12, E29: a recipe joins the ideas only once it is checked and complete.
+        let unusable = Set(recipes.filter { !isUsable($0) }.map { $0.id.uuidString })
+        let candidates = myFoods.filter { !($0.refKind == "recipe" && unusable.contains($0.refValue)) }.map { record in
             NowCandidate(food: record.food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
                          liked: record.liked, lazyScore: record.lazyScore)
         }
@@ -489,6 +511,9 @@ final class AppModel {
     }
 
     // MARK: My foods
+
+    /// The Food tab's "My foods": everything but recipes, which have their own list (DR-4).
+    var ownFoods: [FoodRecord] { myFoods.filter { $0.refKind != "recipe" } }
 
     func savedFood(for ref: FoodRef) -> FoodRecord? {
         myFoods.first { $0.food.id == ref }

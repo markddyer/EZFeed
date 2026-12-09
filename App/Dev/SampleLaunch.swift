@@ -5,7 +5,7 @@ import Foundation
 ///
 ///     -sampleData day|week|empty|kitchen   made-up data in memory, with iCloud and AI off (kitchen: first run)
 ///     -aiRecorded                  recorded AI answers instead of Claude (tests; no cost)
-///     -openScreen today|week|food|me|styles|aiUse
+///     -openScreen today|week|food|me|styles|aiUse|recipe
 ///     -clock 2026-12-08T08:30      a fixed local time
 ///
 /// Any one flag turns sample mode on; `-sampleData day` is the default. In zsh pass the flags as
@@ -55,7 +55,9 @@ enum SampleLaunch {
         }
 
         guard seen else { return .success(nil) }
-        return .success(AppLaunch(sample: sample ?? .day, screen: screen ?? .today, clock: clock))
+        // `-openScreen recipe` alone opens the made-up week, which has the made-up recipes.
+        return .success(AppLaunch(sample: sample ?? (screen == .recipe ? .week : .day), screen: screen ?? .today,
+                                  clock: clock))
     }
 
     /// Prints one line to the app's output, where `tools/show-screen.sh` reads it.

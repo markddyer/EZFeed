@@ -3,6 +3,8 @@ import Foundation
 /// The AI jobs (N11, N12). Raw values are stable: they are written in the AI job log.
 public enum AIJob: String, CaseIterable, Sendable, Codable {
     case recipeCheck
+    /// E10: a page with no `Recipe` data: one Haiku request picks a food and grams for each copied line.
+    case recipeMatch
     /// Type it, and the first-run kitchen list, which is read the same way (DR-11).
     case typedMeal
     case labelPhoto
@@ -13,7 +15,7 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     /// N11: which model tier does the job. `AIModels.swift` in the app names the model for each tier.
     public var tier: AITier {
         switch self {
-        case .typedMeal, .packetMatch: .quick
+        case .typedMeal, .packetMatch, .recipeMatch: .quick
         case .recipeCheck, .labelPhoto, .fridgePhoto, .hunt: .careful
         }
     }
@@ -21,7 +23,7 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     /// N12: when a failed job tries again.
     public var retry: AIRetry {
         switch self {
-        case .recipeCheck: .whenSignalReturns(limit: 3, within: 24 * 60 * 60)
+        case .recipeCheck, .recipeMatch: .whenSignalReturns(limit: 3, within: 24 * 60 * 60)
         case .typedMeal, .labelPhoto: .whenSignalReturns(limit: nil, within: nil)
         case .packetMatch: .nextAppOpen
         case .fridgePhoto: .never
@@ -32,7 +34,7 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     /// DR-28: the lines of the "AI use" page.
     public var useGroup: AIUseGroup {
         switch self {
-        case .recipeCheck: .recipeChecks
+        case .recipeCheck, .recipeMatch: .recipeChecks
         case .typedMeal: .typedMeals
         case .labelPhoto, .fridgePhoto: .photos
         case .packetMatch: .packetMatches
@@ -44,6 +46,7 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     public var words: String {
         switch self {
         case .recipeCheck: "recipe check"
+        case .recipeMatch: "recipe match"
         case .typedMeal: "typed meal"
         case .labelPhoto: "label photo"
         case .packetMatch: "packet match"

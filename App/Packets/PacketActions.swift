@@ -292,9 +292,13 @@ extension AppModel {
 
     /// N9 and N12 at each app open: link packets not yet linked, and read waiting labels again.
     func catchUpAI() async {
-        guard storeState == .open, gateway.canCallAI else { return }
+        guard storeState == .open else { return }
+        // E14: pages shared from Safari wait in the shared folder until the app opens.
+        await importSharedPages()
+        guard gateway.canCallAI else { return }
         await retryWaitingReads()
         await matchWaitingPackets()
+        await retryWaitingRecipes()
     }
 
     func finishKitchenStep() {

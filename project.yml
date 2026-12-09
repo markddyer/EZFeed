@@ -48,12 +48,15 @@ targetTemplates:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
     dependencies:
       - package: EZFeedCore
         product: EZFeedRules
       - package: EZFeedCore
         product: EZFeedAI
       - package: ClaudeForFoundationModels
+      # E14: Safari's Share button, embedded in the app.
+      - target: ${shareTarget}
     # E27, ENG-T19: the build date goes into the app, so Me can warn from day 80 before a TestFlight build stops
     # opening on day 90 (App/Me/ExpiryLine.swift).
     postCompileScripts:
@@ -126,17 +129,54 @@ targetTemplates:
         com.apple.developer.devicecheck.appattest-environment: $(APP_ATTEST_ENVIRONMENT)
     scheme: {}
 
+  # E14, ENG-T15: Safari's Share button. It saves the link and the page as Safari shows it into the App Group and
+  # says "Saved for EZFeed."; the app reads and checks it at its next open. No AI and no network here.
+  EZFeedShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tracker.ezfeed${bundleSuffix}.share
+        PRODUCT_NAME: ${target_name}
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Generated/${target_name}/Info.plist
+      properties:
+        CFBundleDisplayName: ${displayName}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EZFeedAppGroup: group.com.tracker.ezfeed${bundleSuffix}
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # Web pages and web links only, one at a time.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+            NSExtensionJavaScriptPreprocessingFile: GetPage
+    entitlements:
+      path: Generated/${target_name}/${target_name}.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.tracker.ezfeed${bundleSuffix}
+
 targets:
   EZFeed:
     templates: [EZFeedApp]
     templateAttributes:
       bundleSuffix: ""
       displayName: EZFeed
+      shareTarget: EZFeedShare
   EZFeedDev:
     templates: [EZFeedApp]
     templateAttributes:
       bundleSuffix: .dev
       displayName: EZFeed Dev
+      shareTarget: EZFeedDevShare
     settings:
       base:
         # Turns on the sample data, the launch flags and the dev screens (App/Dev), which never
@@ -144,6 +184,17 @@ targets:
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) EZFEED_DEV
     scheme:
       testTargets: [EZFeedAppTests, EZFeedUITests]
+
+  EZFeedShare:
+    templates: [EZFeedShareExtension]
+    templateAttributes:
+      bundleSuffix: ""
+      displayName: EZFeed
+  EZFeedDevShare:
+    templates: [EZFeedShareExtension]
+    templateAttributes:
+      bundleSuffix: .dev
+      displayName: EZFeed Dev
 
   # Tests of the app's Apple-only parts, run in the simulator (Swift Testing, E44):
   # xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro'

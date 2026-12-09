@@ -1,23 +1,28 @@
 import EZFeedRules
 import SwiftUI
 
-/// The Food tab (DR-4): Add and search at the top, then My foods, liked first, with a count. "New this week" (step 7)
-/// and Recipes (step 4) come later.
+/// The Food tab (DR-4): Add and search at the top, then My foods, liked first, then Recipes (Part 6), each with a
+/// count in the page line. "New this week" comes with the weekly hunt (step 7).
 struct FoodView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false
     @State private var scanning = false
+    /// Part 6: "Paste a link", with the link to start from ("Try again" on a shared page's note).
+    @State private var copying: CopyStart?
+    @State private var path = NavigationPath()
+    @State private var opened = false
     @State private var text = ""
     @FocusState private var searching: Bool
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    PageTitle(title: "Food", line: Words.foodCount(model.myFoods.count))
+                    PageTitle(title: "Food", line: Words.foodsAndRecipes(model.ownFoods.count, model.recipes.count))
                     HStack(spacing: 8) {
-                        // DR-4: Add offers scan or type (paste a link comes with recipes, step 4).
+                        // DR-4: Add offers paste a link, scan or type.
                         Menu {
+                            Button(ScreenLines.pasteLink, systemImage: "link") { copying = CopyStart(link: "") }
                             Button("Scan", systemImage: "barcode.viewfinder") { scanning = true }
                             Button("Type it", systemImage: "keyboard") { adding = true }
                         } label: {
@@ -27,7 +32,7 @@ struct FoodView: View {
                         .fixedSize()
                         HStack(spacing: 6) {
                             Image(systemName: "magnifyingglass").foregroundStyle(Palette.secondary)
-                            TextField("Foods", text: $text)
+                            TextField("Foods and recipes", text: $text)
                                 .focused($searching)
                                 .submitLabel(.search)
                                 .textRole(.body)
@@ -42,7 +47,9 @@ struct FoodView: View {
                         .background(Palette.surface, in: .rect(cornerRadius: 14))
                     }
                     if text.trimmingCharacters(in: .whitespaces).isEmpty {
+                        copyNotes
                         myFoods
+                        recipes
                     } else {
                         results
                     }
@@ -54,21 +61,31 @@ struct FoodView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(Palette.background)
             .navigationDestination(for: Food.self) { FoodDetailView(food: $0) }
+            .navigationDestination(for: RecipeRoute.self) { RecipeView(id: $0.id) }
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $adding) { TypeItView(purpose: .add) }
         .sheet(isPresented: $scanning) { ScanView() }
+        .onAppear {
+            // EZFeedDev: `-openScreen recipe` opens straight on the first copied recipe.
+            guard !opened else { return }
+            opened = true
+            if model.launch.screen == .recipe, let first = model.recipes.first { path.append(RecipeRoute(id: first.id)) }
+        }
+        .sheet(item: $copying) { start in
+            RecipeCopyView(link: start.link) { path.append(RecipeRoute(id: $0)) }
+        }
     }
 
     /// Liked first, then by name (DR-4).
     private var sorted: [FoodRecord] {
-        model.myFoods.sorted { ($0.liked ? 0 : 1, $0.name) < ($1.liked ? 0 : 1, $1.name) }
+        model.ownFoods.sorted { ($0.liked ? 0 : 1, $0.name) < ($1.liked ? 0 : 1, $1.name) }
     }
 
     @ViewBuilder private var myFoods: some View {
         // DR-30: the count is in the page line ("11 foods"), so it is not repeated here.
         Text("My foods").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-        if model.myFoods.isEmpty {
+        if model.ownFoods.isEmpty {
             StateLine(text: ScreenLines.noFoods)
             Button {
                 adding = true
@@ -91,10 +108,60 @@ struct FoodView: View {
             StateLine(text: ScreenLines.noResults)
         } else {
             RowList(items: found) { food in
-                NavigationLink(value: food) {
-                    FoodRow(food: food, saved: model.savedFood(for: food.id) != nil, chevron: true)
+                if case .recipe(let id) = food.id {
+                    NavigationLink(value: RecipeRoute(id: id)) {
+                        FoodRow(food: food, detail: Words.source(food.id), chevron: true)
+                    }
+                } else {
+                    NavigationLink(value: food) {
+                        FoodRow(food: food, saved: model.savedFood(for: food.id) != nil, chevron: true)
+                    }
                 }
             }
+        }
+    }
+
+    /// Part 6: copied recipes, newest first: photo, hands-on minutes and lazy score, or the check's state (N12).
+    @ViewBuilder private var recipes: some View {
+        Text(ScreenLines.recipes).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+        if model.recipes.isEmpty {
+            StateLine(text: ScreenLines.noRecipes)
+            Button {
+                copying = CopyStart(link: "")
+            } label: {
+                Label(ScreenLines.pasteLink, systemImage: "link")
+            }
+            .buttonStyle(OutlinedButtonStyle())
+        } else {
+            RowList(items: model.recipes) { record in
+                NavigationLink(value: RecipeRoute(id: record.id)) {
+                    RecipeRow(record: record)
+                }
+            }
+        }
+    }
+
+    /// E14: shared pages that made no recipe: the site, its one line, and "Try again".
+    @ViewBuilder private var copyNotes: some View {
+        ForEach(model.copyNotes) { note in
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Words.site(note.link)).textRole(.headline).foregroundStyle(Palette.ink)
+                    Text(Words.copyProblem(note.problem)).textRole(.detail).foregroundStyle(Palette.cautionText)
+                }
+                Spacer(minLength: 8)
+                Button(ScreenLines.tryAgain) {
+                    model.copyNotes.removeAll { $0.id == note.id }
+                    copying = CopyStart(link: note.link)
+                }
+                .buttonStyle(CapsuleButtonStyle())
+                .fixedSize()
+                Button("Close", systemImage: "xmark") { model.copyNotes.removeAll { $0.id == note.id } }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(Palette.secondary)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            .surface(padding: 14)
         }
     }
 

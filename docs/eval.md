@@ -1,0 +1,72 @@
+# Recipe accuracy test (ENG-T20, DX-T7)
+
+The test copies 13 saved recipe pages through the real recipe copy: the page reader, the AI check (Claude Sonnet
+5.5), the line matching (Claude Haiku 5.5 for text-only pages) and the UK food table. Then it compares the app's
+figures with the pages' own figures and with 3 dishes worked out by hand. It runs in the simulator with the
+development key from `Config/Local.xcconfig`.
+
+**It costs money.** Expected cost: about US$0.60 a run (13 recipe checks). It never runs in a normal test run.
+
+## The rules (DX13, DX14)
+
+- Run it only after the owner says yes, with a dollar cap (default US$1, at most US$5).
+- The yes is used once. The runner moves the yes file away before it sends anything. A second run needs a new yes.
+- Before each request, the cap is checked against that request's worst-case cost (2 characters a token, plus 2,000
+  tokens, plus the request's full answer limit). A request that could pass the cap is not sent. The run stops and
+  prints `EVAL_CAP: ...`.
+- Run it again after any change to a path in `tools/eval/paths.txt`: the recipe reader, matching, the food table,
+  the prompts and answer checks, the model IDs, the AI gateway and transport, and `project.yml` (the Claude package
+  version). `tools/eval/run.sh --changed` lists what changed since the last baseline.
+
+## How to run it
+
+```bash
+# 1. The owner says yes and names the cap. Then:
+echo "cap 1.00" > Private/eval/yes
+# 2. Run (about 5 to 10 minutes; it shuts the simulator down at the end):
+tools/eval/run.sh
+```
+
+The runner prints the spend, one line per recipe and `figures: PASS` or `figures: FAIL`. The full result is
+`Private/eval/results/<time>.json`: each recipe's lines (with the food and grams chosen), method, fixes and verdict.
+
+## Pass bar (Success Criteria, E11)
+
+- Figures (checked by the test): worked-out calories and protein per serving within 15% of the page's figures
+  where the page gives them; the 3 hand-worked dishes within 15% for energy, protein, salt and fibre, and 25% for
+  iron and vitamin C.
+- By eye, from the result file: every ingredient line and method step matches the page, and every fix the AI
+  reported is real.
+
+## Inputs
+
+Saved copies of public recipe pages, kept out of git in `Private/eval/pages/` (E22). `Private/eval/list.json`
+names each file, its link and, for the 3 hand-worked dishes, the expected values per serving. The runner records a
+hash of the list and the pages, so each baseline names its exact inputs.
+
+| Site | Recipe |
+|------|--------|
+| BBC Good Food | Chilli con carne (`/recipes/chilli-con-carne-recipe`) |
+| BBC Food | Easy chilli con carne (`chilliconcarne_67875`), Red lentil soup (`redlentilsoup_71472`), Curried red lentil soup (`curried_red_lentil_soup_32770`) |
+| Jamie Oliver | Sticky orange chicken, Chickpea curry |
+| Waitrose | Stir-fried chicken & green beans |
+| Mob | Speedy chicken curry, One-pot tomato pasta |
+| Olive | Tuna pasta bake |
+| BBC Good Food (hand-worked) | Spiced carrot & lentil soup, Tuna pasta bake, Overnight oats |
+
+Hand-worked dishes: every ingredient has a fixed amount. Each line was matched by hand to a UK food table (CoFID
+2021) entry and summed; the choices and reasons are in `Private/eval/hand-worked-inputs.json`, the results in
+`Private/eval/hand-worked.json`. Assumptions: drained can weights (tuna 112 g, sweetcorn 260 g), salted butter,
+semi-skimmed milk, one 10 g stock cube a litre, "a drizzle of honey" as 7 g, almonds for almond butter, and the
+oats' pinch of salt from the method.
+
+To rebuild the inputs on another Mac: save each page above from Safari (Waitrose and Tesco refuse plain downloads),
+then rebuild `list.json` with the same file names. A page that has changed since gives a different input hash.
+
+## Baselines
+
+Last baseline: none yet. When a run passes, put its revision here in backticks.
+
+| Date | Revision | Inputs | Spent | Figures | By eye |
+|------|----------|--------|-------|---------|--------|
+| (none yet) | | | | | |

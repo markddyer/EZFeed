@@ -1,0 +1,13 @@
+EZFeedCore/Sources/EZFeedRules/RecipePage
+EZFeedCore/Sources/EZFeedRules/Matching
+EZFeedCore/Sources/EZFeedRules/CoFID
+EZFeedCore/Sources/EZFeedRules/Nutrients.swift
+EZFeedCore/Sources/EZFeedAI/RecipeCheck.swift
+EZFeedCore/Sources/EZFeedAI/Requests.swift
+EZFeedCore/Sources/EZFeedAI/AIJobs.swift
+EZFeedCore/Sources/EZFeedAI/AnswerChecks.swift
+App/AI/AIModels.swift
+App/AI/ClaudeTransport.swift
+App/AI/AIGateway.swift
+App/Recipes/RecipeActions.swift
+project.yml

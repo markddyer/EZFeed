@@ -6,7 +6,8 @@ check, and runs a weekly AI recipe hunt. SwiftUI, Swift 6, iOS 27.1, SwiftData w
 a working engineer: ask him questions in plain words (global rules).
 
 **Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
-Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. History and progress: `docs/status.md`.
+Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
+2026; the paid accuracy test and the phone checks are left. History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -64,7 +65,7 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - App tests: `xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`
   runs the app tests and the UI tests (one suite: add `-only-testing:EZFeedAppTests/SampleLaunchTests`; UI tests
   only: `-only-testing:EZFeedUITests`).
-- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse> [flags]`. Flags:
+- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse|recipe> [flags]`. Flags:
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
   default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
@@ -96,8 +97,11 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - Paths: `App/AI/` and `EZFeedCore/Sources/EZFeedAI/` (from step 3: the gateway, prompts, request shapes, checks).
 - Phones use App Attest with `CLAUDE_CLIENT_ID` (no key in the app; started at launch, E53). The simulator uses
   `CLAUDE_DEV_API_KEY` from `Config/Local.xcconfig`. Sample mode never calls AI.
-- The accuracy test (ENG-T20, DX-T7; from step 4) costs money: run it only after the owner's yes, under its dollar
-  cap, and again after any prompt, model or package change (DX13, DX14).
+- The accuracy test (ENG-T20, DX-T7; `docs/eval.md`) costs money (about US$0.60): run it only after the owner's
+  yes, with the owner's cap written to `Private/eval/yes` (`cap 1.00`), then `tools/eval/run.sh`. The yes is used
+  once. Run it again after any change to the paths in `tools/eval/paths.txt` (recipe reader, matching, food table,
+  prompts and checks, model IDs, gateway, transport, `project.yml`); `tools/eval/run.sh --changed` runs the
+  `git diff --stat <last baseline> -- <paths>` check (DX13, DX14). Inputs: `Private/eval/` (gitignored).
 - Error codes for the AI job log (DX11, DX-T4; `EZFeedCore/Sources/EZFeedAI/AIErrorCode.swift`). The package reports
   429 and 529 alike ("status not given") and keeps the request ID only in its error text. Each try writes one
   `ai:` line: Console (subsystem `EZFeed`, category `ai`), EZFeedDev's log file, and the job log

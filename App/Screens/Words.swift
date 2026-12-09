@@ -294,6 +294,70 @@ enum Words {
         name.split(separator: ",", maxSplits: 1).first.map(String.init) ?? name
     }
 
+    // MARK: Recipes (build step 4)
+
+    /// The Food page line: "38 foods · 9 recipes".
+    static func foodsAndRecipes(_ foods: Int, _ recipes: Int) -> String {
+        guard recipes > 0 else { return foodCount(foods) }
+        return foodCount(foods) + " · " + (recipes == 1 ? "1 recipe" : "\(recipes) recipes")
+    }
+
+    /// DR-10: the four copy steps.
+    static func copyStep(_ step: CopyStep) -> String {
+        switch step {
+        case .downloading: "Downloading"
+        case .reading: "Reading"
+        case .checking: "Checking"
+        case .matching: "Matching"
+        }
+    }
+
+    /// DR-10, E13: why a copy made no recipe.
+    static func copyProblem(_ problem: CopyProblem) -> String {
+        switch problem {
+        case .blocked: "Site blocked the copy."
+        case .notFound: "Page not found."
+        case .noRecipe: "No recipe on this page."
+        case .noSignal: "No signal."
+        case .notALink: "Not a web link."
+        }
+    }
+
+    /// DR-25: "Checked · 2 fixes".
+    static func checked(fixes: Int) -> String {
+        switch fixes {
+        case 0: "Checked"
+        case 1: "Checked · 1 fix"
+        default: "Checked · \(fixes) fixes"
+        }
+    }
+
+    /// E15: "This page has 3 recipes".
+    static func pageRecipes(_ count: Int) -> String { "This page has \(count) recipes" }
+
+    /// N2: "Missing: 1 ingredient (sumac)"; with more than one, the count only (DR-30).
+    static func missing(_ words: [String]) -> String? {
+        guard let first = words.first else { return nil }
+        return words.count == 1 ? "Missing: 1 ingredient (\(first.prefix(24)))" : "Missing: \(words.count) ingredients"
+    }
+
+    /// CEO-8: lines that wait for the owner.
+    static func unclearLines(_ count: Int) -> String { count == 1 ? "Unclear: 1 line" : "Unclear: \(count) lines" }
+
+    static func serves(_ servings: Double) -> String {
+        "Serves \(number(servings, digits: servings == servings.rounded() ? 0 : 1))"
+    }
+
+    static func handsOn(_ minutes: Double) -> String { "Hands-on \(number(minutes)) min" }
+
+    static func lazyScore(_ score: Double) -> String { "Lazy score \(number(score)) of 10" }
+
+    /// The page's host, "bbcgoodfood.com".
+    static func site(_ link: String) -> String {
+        let host = URL(string: link)?.host() ?? link
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
     /// The lines on screen that come from this file, for `WordsTests`.
     static var allFixedLines: [String] {
         var lines = [TargetsOff.underEighteen, .pregnant, .breastfeeding].map(targetsOff)
@@ -302,6 +366,9 @@ enum Words {
         lines += LimitKind.allCases.flatMap { [limitReached($0, goal: .eatBetter), limitReached($0, goal: .loseWeight)] }
         lines += [.liver, .oilyFish, .vitaminA].map(weekly)
         lines += LimitKind.allCases.map(overIfLogged)
+        lines += CopyStep.allCases.map(copyStep)
+        lines += [CopyProblem.blocked, .notFound, .noRecipe, .noSignal, .notALink].map(copyProblem)
+        lines += [checked(fixes: 2), pageRecipes(3), missing(["sumac"]) ?? "", unclearLines(2)]
         lines += ScreenLines.all
         return lines
     }
@@ -338,9 +405,35 @@ enum ScreenLines {
     // Owner, 9 Dec 2026: a scan saves and stops; logging is its own tap.
     static let saved = "Saved to My foods."
     static let alreadySaved = "Already in My foods."
+    // Build step 4: recipe copy (DR-10, DR-25, N1, N2, N12, E13, E29).
+    static let pasteLink = "Paste a link"
+    static let copyRecipe = "Copy recipe"
+    static let tryAgain = "Try again"
+    static let recipes = "Recipes"
+    static let noRecipes = "No recipes yet."
+    static let notChecked = "Not checked yet"
+    static let notRead = "Not read yet"
+    static let checkFailed = "Check failed · Retry"
+    static let fromPage = "From the page, not checked"
+    static let perServing = "Per serving"
+    static let workedOut = "Worked out"
+    static let pageSays = "Page says"
+    static let figuresDisagree = "Figures disagree"
+    static let usePageFigures = "Use page figures"
+    static let useWorkedOut = "Use worked-out figures"
+    static let method = "Method"
+    static let fixes = "Fixes"
+    static let negligible = "Negligible"
+    static let noMatch = "No match"
+    static let unclear = "Unclear"
+    static let corrected = "corrected"
+    static let freezesWell = "Freezes well"
+    static let openPage = "Open page"
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
-                      alreadySaved]
+                      alreadySaved, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
+                      checkFailed, fromPage, perServing, workedOut, pageSays, figuresDisagree, usePageFigures,
+                      useWorkedOut, method, fixes, negligible, noMatch, unclear, corrected, freezesWell, openPage]
 }

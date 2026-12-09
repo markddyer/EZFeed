@@ -1,0 +1,90 @@
+import Foundation
+
+/// E55: what a weight is a weight of. A line's grams and its food's figures must be in the same state, or a short
+/// yield table converts them ("200 g basmati rice" is dry rice; CoFID's boiled rice is 2.5 times heavier).
+public enum WeightState: String, Sendable, Codable, CaseIterable {
+    /// Whole, as bought: with skin, stones or a tin's liquid.
+    case asBought
+    case raw
+    /// Uncooked dried goods: rice, pasta, lentils.
+    case dry
+    case cooked
+    case drained
+    /// Peeled or trimmed.
+    case ediblePart
+}
+
+public enum Yields {
+    /// E55: cooked weight from 1 g of the dry food. Build step 4's figures (rice from E55; pasta, couscous and
+    /// pulses from usual cooking yields).
+    public static let dryGoods: [String: Double] = [
+        "rice": 2.5, "pasta": 2.4, "spaghetti": 2.4, "penne": 2.4, "fusilli": 2.4, "macaroni": 2.4, "noodles": 2.4,
+        "tagliatelle": 2.4, "linguine": 2.4, "couscous": 2.5, "lentils": 2.5, "chickpeas": 2.5, "beans": 2.5,
+        "quinoa": 2.5,
+    ]
+
+    /// E55: a tin's drained weight, as a share of the tin (beans, pulses and vegetables in water).
+    public static let drainedShare = 0.6
+    /// Foods usually bought in tins of water, so "as bought" means a tin with its liquid.
+    static let tinnedGoods = ["beans", "chickpeas", "lentils", "sweetcorn", "peas"]
+
+    /// The edible share of foods often stated whole ("1 large onion"). Build step 4's figures, kept short on
+    /// purpose; any other food counts whole.
+    public static let edibleShare: [String: Double] = [
+        "onion": 0.9, "onions": 0.9, "garlic": 0.9, "carrot": 0.9, "carrots": 0.9, "potato": 0.85, "potatoes": 0.85,
+        "banana": 0.65, "bananas": 0.65, "avocado": 0.7, "avocados": 0.7, "apple": 0.9, "apples": 0.9,
+        "pepper": 0.85, "peppers": 0.85, "squash": 0.75, "mango": 0.7, "pineapple": 0.55, "leek": 0.8, "leeks": 0.8,
+    ]
+
+    /// The state a CoFID food's figures are for, read from its name ("Rice, white, basmati, boiled" is cooked;
+    /// "Rice, white, basmati, raw" is dry, because CoFID calls uncooked rice raw).
+    public static func state(ofFoodNamed name: String) -> WeightState {
+        let words = Set(CoFIDTable.fold(name).split { !$0.isLetter }.map(String.init))
+        if words.contains("drained") { return .drained }
+        let cookedWords = ["boiled", "cooked", "baked", "fried", "grilled", "roasted", "roast", "stewed", "steamed",
+                           "microwaved", "poached", "braised", "casseroled", "toasted", "stir"]
+        if cookedWords.contains(where: words.contains) { return .cooked }
+        let isDryGood = dryGoods.keys.contains(where: words.contains)
+        if words.contains("dried") || words.contains("dry") || (isDryGood && words.contains("raw")) { return .dry }
+        if words.contains("canned") || words.contains("tinned") { return .asBought }
+        return .raw
+    }
+
+    /// E55: grams stated in one state, as grams of a food whose figures are for another state.
+    public static func convert(_ grams: Double, from line: WeightState, to food: WeightState,
+                               words: String) -> Double {
+        let names = Set(CoFIDTable.fold(words).split { !$0.isLetter }.map(String.init))
+        let yield = dryGoods.first { names.contains($0.key) }?.value
+        let edible = edibleShare.first { names.contains($0.key) }?.value ?? 1
+        let tinned = tinnedGoods.contains(where: names.contains)
+        // For dried goods CoFID's "raw" is the dry food, and rice or pasta "as bought" is dry.
+        var from = line
+        if yield != nil, line == .raw || (line == .asBought && !tinned) { from = .dry }
+        let to = food == .raw && yield != nil ? .dry : food
+        switch (from, to) {
+        case _ where from == to: return grams
+        case (.dry, .cooked): return grams * (yield ?? 1)
+        case (.cooked, .dry): return grams / (yield ?? 1)
+        // A tin's drained contents are cooked already.
+        case (.asBought, .drained), (.asBought, .cooked): return grams * drainedShare
+        case (.drained, .cooked), (.cooked, .drained): return grams
+        case (.drained, .asBought): return grams / drainedShare
+        case (.asBought, .raw), (.asBought, .ediblePart): return grams * edible
+        case (.raw, .asBought), (.ediblePart, .asBought): return grams / edible
+        default: return grams
+        }
+    }
+
+    /// E55: the short list prefers foods in the line's state; the others keep their order after them.
+    public static func preferring<T>(_ state: WeightState?, _ items: [T], name: (T) -> String) -> [T] {
+        guard let state else { return items }
+        let same = items.filter { Self.matches(state, Self.state(ofFoodNamed: name($0))) }
+        let others = items.filter { !Self.matches(state, Self.state(ofFoodNamed: name($0))) }
+        return same + others
+    }
+
+    static func matches(_ line: WeightState, _ food: WeightState) -> Bool {
+        line == food || (line == .dry && food == .raw) || (line == .raw && food == .dry)
+            || (line == .asBought && food == .raw) || (line == .ediblePart && food == .raw)
+    }
+}

@@ -111,8 +111,64 @@ import SwiftData
     init() {}
 }
 
+/// Part 6: a copied recipe (build step 4). Its library food (portion = one serving) is a `FoodRecord` with
+/// `refKind` "recipe" and this record's ID, kept in step by `AppModel.syncRecipeFood`.
+@Model final class RecipeRecord {
+    var id: UUID = UUID()
+    var createdAt: Date = Date()
+    /// E16, E61: the page's public link, tidied (https, no "?" or "#" part).
+    var link: String = ""
+    var name: String = ""
+    /// 0 when unknown.
+    var servings: Double = 0
+    /// E3: "page", "ai" or "owner".
+    var servingsSetBy: String = "page"
+    var yieldText: String = ""
+    var prepMinutes: Int = 0
+    var cookMinutes: Int = 0
+    /// The lazy score's inputs (Part 2), from the check.
+    var handsOnMinutes: Double = 0
+    var washingUpItems: Int = 0
+    var freezesWell: Bool = false
+    var method: [String] = []
+    /// N2: the ingredient lines, as JSON of `[RecipeLine]` (read and written whole).
+    var linesJSON: Data = Data()
+    /// DR-25: the check's fixes with their before and after values, as JSON of `[RecipeFix]`.
+    var fixesJSON: Data = Data()
+    /// N1: the page's own figures per serving, as JSON of `PageFigures`, before any correction.
+    var pageFiguresJSON: Data = Data()
+    /// N12, E13, E29: "notChecked", "checked", "notRead" (no `Recipe` data, not read yet) or "noRecipe".
+    var checkState: String = "notChecked"
+    /// N12: automatic tries, up to 3 in 24 hours, then "Check failed · Retry".
+    var checkTries: Int = 0
+    var firstTryAt: Date?
+    var checkedAt: Date?
+    /// CEO Section 8: the model that checked it.
+    var checkModel: String = ""
+    /// The check's quality verdict (premise 4); the reason in a few words when not good.
+    var verdictGood: Bool = true
+    var verdictReason: String = ""
+    /// N1 "Use page figures", saved on the recipe and undoable.
+    var usePageFigures: Bool = false
+    /// E10: false for a page with no `Recipe` data.
+    var hasRecipeData: Bool = true
+    /// N11: the cut-down page text kept for a retry; never more than the 24,000-character cap.
+    var pageText: String = ""
+    var cutShort: Bool = false
+    /// E15: every recipe on the page, as JSON of `[PageRecipe]`, and the one copied.
+    var pageRecipesJSON: Data = Data()
+    var chosenIndex: Int = 0
+    var pickUnsure: Bool = false
+    /// E52: the page's photo, long edge at most 1,600 pixels; kept privately with the source link.
+    @Attribute(.externalStorage) var photo: Data?
+    var photoLink: String = ""
+
+    init() {}
+}
+
 enum StoreSchema {
-    static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self]
+    static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self,
+                                                     RecipeRecord.self]
 }
 
 /// Nutrients as a JSON object of nutrient name to amount. Names a build does not know are skipped, so an older
