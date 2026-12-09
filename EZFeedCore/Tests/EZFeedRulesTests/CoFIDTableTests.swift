@@ -6,9 +6,27 @@ import Testing
     static let table: CoFIDTable = try! CoFIDTable.bundled()
 
     @Test func e46_bundledTableHoldsEveryCoFIDFood() {
-        #expect(Self.table.foods.count == 2887)
+        #expect(Self.table.foods.filter { !$0.id.hasPrefix("mix-") }.count == 2887)
+        #expect(Self.table.foods.count == 2887 + CoFIDTable.mixes.count)
         #expect(Self.table.edition == "CoFID 2021")
         #expect(Self.table.licence.contains("Open Government Licence v3.0"))
+    }
+
+    @Test func n2_mixedBerriesAreHalfRaspberriesAndHalfBlueberries() throws {
+        // Owner's choice C (9 Dec 2026): CoFID has no mixed berries, so the app makes them from CoFID's own foods.
+        let mix = try #require(Self.table.food(id: "mix-berries"))
+        let raspberries = try #require(Self.table.food(id: "14-375"))
+        let blueberries = try #require(Self.table.food(id: "14-325"))
+        #expect(mix.name == "Berries, mixed, raspberries and blueberries, raw")
+        #expect(mix.group == raspberries.group)
+        for nutrient in Nutrient.allCases {
+            if let first = raspberries.per100g[nutrient], let second = blueberries.per100g[nutrient] {
+                #expect(abs((mix.per100g[nutrient] ?? -1) - (first + second) / 2) < 0.000_1, "\(nutrient)")
+            } else {
+                // Unknown in either part: unknown, never a low guess.
+                #expect(mix.per100g[nutrient] == nil, "\(nutrient)")
+            }
+        }
     }
 
     @Test func e46_valuesArePer100gAndTraceIsZero() throws {

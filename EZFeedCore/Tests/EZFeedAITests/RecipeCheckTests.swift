@@ -178,6 +178,7 @@ private let good = [
             "125ml milk (to make it dairy-free, see 'try' below)": "Milk, semi-skimmed, pasteurised, average",
             "600ml/1 pint milk": "Milk, semi-skimmed, pasteurised, average",
             "200ml whole milk": "Milk, whole, UHT",
+            "50g mixed berries": "Berries, mixed, raspberries and blueberries, raw",
         ]
         for (text, name) in expected {
             let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)

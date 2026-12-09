@@ -77,6 +77,19 @@ struct RecipeFlowTests {
         #expect(!record.pageText.contains("Pat Example"))
     }
 
+    @Test func n2_aPinchOfSaltOnlyInTheMethodIsCounted() async throws {
+        // Owner's choice C (9 Dec 2026): the method's pinch of salt gets its own line, at the phone's fixed pinch.
+        let page = Self.page.replacingOccurrences(of: "Soften the onion in the oil.",
+                                                  with: "Soften the onion in the oil with a pinch of salt.")
+        let model = await model(RecordedTransport())
+        let record = try #require(await copied(model, page: page))
+        #expect(record.lines.count == 5)
+        let salt = try #require(record.lines.last)
+        #expect(salt.text == "Pinch of salt (in the method)")
+        #expect(salt.grams == Measures.saltPinchGrams)
+        #expect(salt.counts)
+    }
+
     @Test func e16_theSameLinkOpensTheExistingCopy() async throws {
         let model = await model(RecordedTransport())
         let first = try #require(await copied(model))

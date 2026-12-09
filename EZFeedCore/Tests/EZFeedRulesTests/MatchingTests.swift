@@ -70,6 +70,39 @@ import Testing
         #expect(Yields.convert(600, from: .asBought, to: .raw, words: "carrots") == 540)
     }
 
+    @Test func n2_aPinchOrSpoonOfSaltIsAFixedMeasure() {
+        // NHS: a level teaspoon of salt is 6 g; a pinch is a sixteenth of a teaspoon (owner's choice C, 9 Dec 2026).
+        let pinch = IngredientLine.parse("a pinch of salt")
+        #expect(pinch.unit == .pinch)
+        #expect(pinch.foodWords == "salt")
+        #expect(Measures.grams(pinch) == 0.375)
+        #expect(Measures.grams(IngredientLine.parse("2 pinches of sea salt")) == 0.75)
+        #expect(Measures.grams(IngredientLine.parse("1 tsp salt")) == 6)
+        // Only salt: a pinch of a spice still gets the AI's estimate.
+        #expect(Measures.grams(IngredientLine.parse("pinch of chilli flakes")) == nil)
+        // "a" before a weight is not part of the food ("a 400g tin").
+        #expect(IngredientLine.parse("a 400g tin chopped tomatoes").amount == 400)
+    }
+
+    @Test func n2_aPinchOfSaltNamedOnlyInTheMethodIsAdded() {
+        // Owner's choice C (9 Dec 2026): the overnight oats name their salt only in the method.
+        let oats = ["The night before serving, stir the cinnamon and 100ml water (or milk) into your oats with a pinch "
+                    + "of salt.", "The next day, top with the yogurt."]
+        #expect(MethodSalt.line(method: oats, ingredients: ["50g porridge oats", "drizzle of honey"])
+            == "Pinch of salt (in the method)")
+        #expect(MethodSalt.line(method: ["Add 2 pinches of sea salt."], ingredients: [])
+            == "2 pinches of salt (in the method)")
+        // A line that already names salt adds nothing; "salted butter" does not name salt.
+        #expect(MethodSalt.line(method: oats, ingredients: ["salt and pepper"]) == nil)
+        #expect(MethodSalt.line(method: oats, ingredients: ["50g salted butter"]) != nil)
+        // No amount, salted water, or teaspoons (often for cooking water) add nothing.
+        #expect(MethodSalt.line(method: ["Season with salt and pepper."], ingredients: []) == nil)
+        #expect(MethodSalt.line(method: ["Cook in a large pan of salted water."], ingredients: []) == nil)
+        #expect(MethodSalt.line(method: ["Add 1 tsp salt to the pasta water."], ingredients: []) == nil)
+        // The added line counts as a fixed pinch.
+        #expect(Measures.grams(IngredientLine.parse("Pinch of salt (in the method)")) == 0.375)
+    }
+
     @Test func n2_aPintOrFluidOunceAfterAWeightRepeatsIt() {
         // "600ml/1 pint milk" and "250ml/9fl oz red wine": the second measure is not part of the food's name.
         let milk = IngredientLine.parse("600ml/1 pint milk")
@@ -112,7 +145,9 @@ import Testing
         #expect(Measures.grams(IngredientLine.parse("500ml vegetable stock")) == 500)
         #expect(abs((Measures.grams(IngredientLine.parse("100ml olive oil")) ?? 0) - 92) < 0.01)
         #expect(Measures.grams(IngredientLine.parse("1 large onion")) == nil)
-        #expect(Measures.grams(IngredientLine.parse("pinch of salt")) == nil)
+        // A pinch of a spice has no fixed weight; a pinch of salt does (owner's choice C, 9 Dec 2026).
+        #expect(Measures.grams(IngredientLine.parse("pinch of cumin")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("pinch of salt")) == Measures.saltPinchGrams)
     }
 
     @Test func e55_dryRiceVersusBoiledRice() {

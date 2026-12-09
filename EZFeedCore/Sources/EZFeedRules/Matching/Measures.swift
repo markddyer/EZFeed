@@ -9,9 +9,13 @@ public enum Measures {
     public static let tinGrams = 400.0
 
     /// E37: grams in one level tablespoon of common spoon foods (a teaspoon is a third).
+    /// Salt: NHS, a level teaspoon is 6 g.
     public static let spoonGrams: [(word: String, grams: Double)] = [
-        ("oil", 14), ("butter", 14), ("flour", 8), ("sugar", 13), ("honey", 21),
+        ("oil", 14), ("butter", 14), ("flour", 8), ("sugar", 13), ("honey", 21), ("salt", 18),
     ]
+    /// N2 (owner's choice C, 9 Dec 2026): a pinch of salt is a sixteenth of a level teaspoon (6 g, NHS). Only salt:
+    /// a pinch of a spice is negligible or the AI's estimate.
+    public static let saltPinchGrams = 6.0 / 16
 
     /// Grams per millilitre for the few liquids measured by volume that are not close to water.
     static let density: [(word: String, gramsPerML: Double)] = [("oil", 0.92), ("honey", 1.4)]
@@ -38,7 +42,7 @@ public enum Measures {
         case .tin:
             return (line.amount ?? 1) * tinGrams
         case .pinch:
-            return nil
+            return words.contains("salt") ? (line.amount ?? 1) * saltPinchGrams : nil
         }
     }
 }

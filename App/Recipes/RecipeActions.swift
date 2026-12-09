@@ -197,7 +197,9 @@ extension AppModel {
         record.prepMinutes = recipe.prepMinutes ?? 0
         record.cookMinutes = recipe.cookMinutes ?? 0
         record.method = recipe.method
-        record.lines = recipe.ingredients.map { RecipeLine(text: $0, setBy: .page) }
+        // N2 (owner's choice C): a pinch of salt only the method names gets its own line.
+        let methodSalt = MethodSalt.line(method: recipe.method, ingredients: recipe.ingredients)
+        record.lines = (recipe.ingredients + (methodSalt.map { [$0] } ?? [])).map { RecipeLine(text: $0, setBy: .page) }
         record.fixes = []
         record.usePageFigures = false
         let cut = PageText.cut(text: text, recipeDataCount: recipe.checkText.count)
@@ -389,7 +391,9 @@ extension AppModel {
     /// food and grams for each line.
     private func matchTextLines(_ checked: CheckedRecipe, record: RecipeRecord) async -> Bool {
         let own = myFoods.filter { $0.refKind != "recipe" }.map(\.food)
-        let parsed = checked.textLines.map(IngredientLine.parse)
+        // N2 (owner's choice C): a pinch of salt only the method names gets its own line.
+        let methodSalt = MethodSalt.line(method: checked.textMethod, ingredients: checked.textLines)
+        let parsed = (checked.textLines + (methodSalt.map { [$0] } ?? [])).map(IngredientLine.parse)
         let request = LinePickRequest(lines: parsed.map { line in
             .init(text: line.text,
                   choices: RecipeShortlist.make(for: line, own: own, table: table)

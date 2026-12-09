@@ -26,11 +26,12 @@ public struct IngredientLine: Sendable, Equatable {
         let words = head.split(whereSeparator: \.isWhitespace).map { String($0).lowercased() }
         var amount: Double?
         var unit: MeasureUnit?
-        var index = 0
+        // "a pinch of salt", "a 400g tin": "a" is not part of the food.
+        var index = words.first == "a" || words.first == "an" ? 1 : 0
 
-        if let first = words.first, let value = number(first) {
+        if index < words.count, let value = number(words[index]) {
             amount = value
-            index = 1
+            index += 1
             if index < words.count, let fraction = number(words[index]), words[index].contains("/") {
                 amount = value + fraction
                 index += 1
@@ -44,7 +45,9 @@ public struct IngredientLine: Sendable, Equatable {
                 index += 2
             }
         }
-        while index < words.count, ["heaped", "level", "rounded", "generous"].contains(words[index]) { index += 1 }
+        while index < words.count, ["heaped", "level", "rounded", "generous", "good"].contains(words[index]) {
+            index += 1
+        }
         if index < words.count, let found = Self.unit(words[index]) {
             unit = found
             index += 1

@@ -97,11 +97,18 @@ Fixed after `9977ea8` (core tests 122 + 38 and the app's recipe, eval and gatewa
 - Plain "milk" lists semi-skimmed first (the UK default). A pint or "fl oz" after "/", and "2lb 4oz", repeat the
   first measure.
 
-Misses that look like the page's or the test's, not the app's (for the owner to rule on):
+Misses that looked like the page's or the test's, not the app's. The owner chose C (9 Dec 2026): teach the app
+first.
+- Overnight oats, hand-worked: the salt is a pinch named only in the method; the app read the ingredient list only.
+  Now a pinch of salt only the method names gets its own line, "Pinch of salt (in the method)"
+  (`EZFeedRules/Matching/MethodSalt.swift`). A pinch of salt is a fixed 0.375 g on the phone (a sixteenth of a 6 g
+  teaspoon, NHS), and a teaspoon of salt 6 g. The hand-worked pinch moved from 0.3 g to the same 0.375 g.
+- Vitamin C: the hand-worked dish counts "mixed berries" as half raspberries; the app picked one berry. Now "Berries,
+  mixed, raspberries and blueberries, raw" is a food of its own, made from CoFID's two foods when the table loads
+  (`CoFIDTable.mixes`, ID `mix-berries`).
 - Jamie Oliver's chickpea curry: every line matches the page, and the lines add up to about 90 kcal a serving (8
-  servings). The page prints 149 kcal. Its own ingredient list cannot give that figure.
-- Overnight oats, hand-worked: the salt is a pinch named only in the method (0.3 g); the app reads the ingredient
-  list only. Vitamin C: the hand-worked dish counts "mixed berries" as half raspberries; the app picks one berry.
+  servings). The page prints 149 kcal. Its own ingredient list cannot give that figure. Not changed: still a fail
+  against the page.
 
 Not checked yet:
 - The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.

@@ -10,6 +10,37 @@ public struct CoFIDFood: Sendable, Hashable, Identifiable {
     public let per100g: Nutrients
 }
 
+/// N2 (owner's choice C, 9 Dec 2026): a food recipes name that CoFID lacks, made from CoFID's own foods by weight.
+/// Its ID starts "mix-". A value unknown in any part is unknown in the mix, never a low guess.
+public struct FoodMix: Sendable {
+    public struct Part: Sendable {
+        public let id: String
+        public let share: Double
+    }
+    public let id: String
+    public let name: String
+    public let parts: [Part]
+
+    func food(from foods: [CoFIDFood]) -> CoFIDFood? {
+        let found = parts.compactMap { part in foods.first { $0.id == part.id }.map { (food: $0, share: part.share) } }
+        guard found.count == parts.count, let first = found.first else { return nil }
+        var values: [Nutrient: Double] = [:]
+        for nutrient in Nutrient.allCases {
+            let amounts = found.compactMap { item in item.food.per100g[nutrient].map { $0 * item.share } }
+            if amounts.count == found.count { values[nutrient] = amounts.reduce(0, +) }
+        }
+        return CoFIDFood(id: id, name: name, group: first.food.group, per100g: Nutrients(values))
+    }
+}
+
+extension CoFIDTable {
+    /// "Mixed berries": half raspberries, half blueberries (the accuracy test's hand-worked overnight oats).
+    public static let mixes = [
+        FoodMix(id: "mix-berries", name: "Berries, mixed, raspberries and blueberries, raw",
+                parts: [.init(id: "14-375", share: 0.5), .init(id: "14-325", share: 0.5)]),
+    ]
+}
+
 public enum CoFIDLoadError: Error, Equatable {
     case notReadable
     case missingField(String)
@@ -88,6 +119,7 @@ public final class CoFIDTable: Sendable {
             if let fibre = Self.number(row[fibreAOAC]) ?? Self.number(row[fibreNSP]) { values[.fibreG] = fibre }
             foods.append(CoFIDFood(id: foodID, name: foodName, group: foodGroup, per100g: Nutrients(values)))
         }
+        foods += mixes.compactMap { $0.food(from: foods) }
         return CoFIDTable(
             edition: root["edition"] as? String ?? "",
             licence: root["licence"] as? String ?? "",

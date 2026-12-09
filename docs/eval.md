@@ -57,8 +57,10 @@ hash of the list and the pages, so each baseline names its exact inputs.
 Hand-worked dishes: every ingredient has a fixed amount. Each line was matched by hand to a UK food table (CoFID
 2021) entry and summed; the choices and reasons are in `Private/eval/hand-worked-inputs.json`, the results in
 `Private/eval/hand-worked.json`. Assumptions: drained can weights (tuna 112 g, sweetcorn 260 g), salted butter,
-semi-skimmed milk, one 10 g stock cube a litre, "a drizzle of honey" as 7 g, almonds for almond butter, and the
-oats' pinch of salt from the method.
+semi-skimmed milk, one 10 g stock cube a litre, "a drizzle of honey" as 7 g, almonds for almond butter, mixed
+berries as half raspberries and half blueberries, and the oats' pinch of salt from the method. The pinch is
+0.375 g, a sixteenth of a 6 g teaspoon (NHS), the same as the app (owner's choice C, 9 Dec 2026; it was 0.3 g
+before, so the oats' salt went from 0.36 g to 0.43 g and the inputs hash changed).
 
 To rebuild the inputs on another Mac: save each page above from Safari (Waitrose and Tesco refuse plain downloads),
 then rebuild `list.json` with the same file names. A page that has changed since gives a different input hash.
