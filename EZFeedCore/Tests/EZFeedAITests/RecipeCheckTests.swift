@@ -111,6 +111,33 @@ private let good = [
         #expect(checked.lines[1].unclear)
     }
 
+    @Test func ceo8_aListedIDWithoutItsKindStillCounts() throws {
+        // Seventh accuracy test (9 Dec 2026): the AI wrote "usda-168588" for "cofid:usda-168588".
+        var lines = good
+        lines[0] = LineAnswer(line: 0, choiceID: "11-1", grams: 180, reason: "1 large onion", state: "asBought")
+        lines[1] = LineAnswer(line: 1, choiceID: "99-9", grams: 500, reason: "stated", state: "raw")
+        let checked = try RecipeCheck.check(answer(lines: lines), request: request, end: .complete).get()
+        #expect(checked.lines[0].choiceID == "cofid:11-1")
+        #expect(!checked.lines[0].unclear)
+        #expect(checked.lines[1].choiceID == nil)
+        #expect(checked.lines[1].unclear)
+    }
+
+    @Test func ceo8_aShortIDCountsOnlyWhenOneListedIDEndsThatWay() {
+        let list = [AIChoice(id: "cofid:usda-168588", name: "Almond butter (USDA)"),
+                    AIChoice(id: "cofid:14-892", name: "Peanut butter, smooth"),
+                    AIChoice(id: "packet:5000000000001", name: "A packet"),
+                    AIChoice(id: "own:5000000000001", name: "Made-up own food with the same ending")]
+        #expect(list.listed("cofid:14-892") == "cofid:14-892")
+        #expect(list.listed("usda-168588") == "cofid:usda-168588")
+        #expect(list.listed("14-892") == "cofid:14-892")
+        // Two listed IDs end "5000000000001": neither counts.
+        #expect(list.listed("5000000000001") == nil)
+        // A wrong kind is not on the list.
+        #expect(list.listed("packet:14-892") == nil)
+        #expect(list.listed("") == nil)
+    }
+
     @Test func dr25_fixesApplyAndAnAddedLineMustBeAnswered() throws {
         let fixes = [RecipeCheckAnswer.Fix(kind: "servings", line: 0, before: "4", after: "6", reason: "page says serves 6"),
                      .init(kind: "line", line: 1, before: "500g beef mince", after: "750g beef mince", reason: "page says 750g"),

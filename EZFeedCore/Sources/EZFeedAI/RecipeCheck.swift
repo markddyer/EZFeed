@@ -385,9 +385,9 @@ public enum RecipeCheck {
                 return CheckedLine(choiceID: nil, negligible: false, grams: grams, reason: reason, state: state,
                                    unclear: false)
             }
-            let known = choices[index].contains { $0.id == id }
-            return CheckedLine(choiceID: known ? id : nil, negligible: false, grams: grams, reason: reason,
-                               state: state, unclear: !known || grams == nil)
+            let listed = choices[index].listed(id)
+            return CheckedLine(choiceID: listed, negligible: false, grams: grams, reason: reason,
+                               state: state, unclear: listed == nil || grams == nil)
         })
     }
 

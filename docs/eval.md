@@ -97,3 +97,4 @@ Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 Decem
 | 9 Dec 2026 | `7d4ee43` | `a1f063b37e08e1ac` | US$0.34 | FAIL | 3 page figures the pages' own lists do not give; oats fibre unknown |
 | 9 Dec 2026 | `bfc5ed1` | `7be9f8bdada6bffd` | US$0.32 | FAIL | pinch sent as "0 g"; a serving line split and counted; AI choices varied |
 | 9 Dec 2026 | `3926994` | `266098fed93c0e74` | US$0.35 | FAIL | the AI gave "nut butter (we used almond)" no food (run 5: peanut butter); the oats missed 3 hand-worked figures |
+| 9 Dec 2026 | `a7036f1` | `266098fed93c0e74` | US$0.36 | FAIL | the AI wrote almond butter as "usda-168588", not "cofid:usda-168588", so the oats counted no nut butter; 2 sweet potatoes guessed 400 g (runs 2, 4, 5, 6: 500 g), soup 353 against 421 |

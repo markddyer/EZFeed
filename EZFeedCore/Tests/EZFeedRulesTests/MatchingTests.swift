@@ -99,6 +99,25 @@ import Testing
         #expect(Measures.grams(IngredientLine.parse("a handful of spinach")) == nil)
     }
 
+    @Test func n2_commonWholeItemsHaveFixedWeights() {
+        // Owner's choice A (9 Dec 2026): sweet potato 250 g, pepper 160 g, garlic clove 3 g.
+        #expect(Measures.grams(IngredientLine.parse("2 sweet potatoes, scrubbed and cut into 2cm/¾in cubes")) == 500)
+        #expect(Measures.grams(IngredientLine.parse("1 medium sweet potato")) == 250)
+        #expect(Measures.grams(IngredientLine.parse("1 red pepper, seeds removed and cut into 2cm/¾in chunks")) == 160)
+        #expect(Measures.grams(IngredientLine.parse("2 green peppers, sliced")) == 320)
+        #expect(Measures.grams(IngredientLine.parse("2 garlic cloves, crushed")) == 6)
+        #expect(Measures.grams(IngredientLine.parse("8 Garlic Clove")) == 24)
+        #expect(Measures.grams(IngredientLine.parse("2 clove/s garlic, finely chopped")) == 6)
+        // Another size, the line's own weight, the spice, a chilli, a jar, garlic paste or a whole head: not this rule.
+        #expect(Measures.grams(IngredientLine.parse("1 large sweet potato")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("2 sweet potatoes (about 600g)")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("salt and freshly ground black pepper")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("1 red chilli pepper")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("2 roasted red peppers from a jar")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("1 head garlic, cloves separated")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("1 large onion")) == nil)
+    }
+
     @Test func n2_aPinchOfSaltNamedOnlyInTheMethodIsAdded() {
         // Owner's choice C (9 Dec 2026): the overnight oats name their salt only in the method.
         let oats = ["The night before serving, stir the cinnamon and 100ml water (or milk) into your oats with a pinch "

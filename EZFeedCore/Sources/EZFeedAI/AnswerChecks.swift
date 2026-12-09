@@ -255,8 +255,8 @@ public enum FoodPickCheck {
         return .success(request.items.indices.map { index in
             let id = picks[index] ?? none
             if id.lowercased() == none { return CheckedPick(choiceID: nil, unclear: false) }
-            let known = request.items[index].choices.contains { $0.id == id }
-            return CheckedPick(choiceID: known ? id : nil, unclear: !known)
+            let listed = request.items[index].choices.listed(id)
+            return CheckedPick(choiceID: listed, unclear: listed == nil)
         })
     }
 }
@@ -276,9 +276,9 @@ public enum PacketMatchCheck {
         if let failure = AICheckFailure.ended(end) { return .failure(failure) }
         let id = answer.choiceID.trimmingCharacters(in: .whitespacesAndNewlines)
         if id.lowercased() == FoodPickCheck.none { return .success(nil) }
-        guard request.choices.contains(where: { $0.id == id }) else {
+        guard let listed = request.choices.listed(id) else {
             return .failure(AICheckFailure(.checkFailed, "a choice not on the list"))
         }
-        return .success(id)
+        return .success(listed)
     }
 }

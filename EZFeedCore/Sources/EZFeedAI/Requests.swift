@@ -19,6 +19,18 @@ public struct AIChoice: Sendable, Equatable, Codable {
     }
 }
 
+public extension Array where Element == AIChoice {
+    /// CEO-8: the listed ID an answer names, or nil when the answer names none of the list. An answer may leave off
+    /// the ID's kind ("usda-168588" for "cofid:usda-168588": seventh accuracy test, 9 Dec 2026); it counts only when
+    /// exactly one listed ID ends that way.
+    func listed(_ id: String) -> String? {
+        if contains(where: { $0.id == id }) { return id }
+        guard !id.isEmpty, !id.contains(":") else { return nil }
+        let matches = filter { $0.id.split(separator: ":", maxSplits: 1).last.map(String.init) == id }
+        return matches.count == 1 ? matches[0].id : nil
+    }
+}
+
 /// The label photo (Part 5, N11, E32): the nutrition table and, when taken, the ingredients. The photos are the item;
 /// the request carries nothing else.
 public struct LabelPhotoRequest: Sendable, Equatable {

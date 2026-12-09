@@ -31,9 +31,32 @@ public enum Measures {
         "chervil", "herbs",
     ]
 
+    /// N2 (owner's choice A, 9 Dec 2026, after the seventh accuracy test guessed 2 sweet potatoes at 400 g and the
+    /// four before at 500 g): one typical whole item, as bought, so the same line always gives the same figure. Only
+    /// items with a published weight (December 2026):
+    /// - sweet potato 250 g: the middle of three UK shops' loose sweet potatoes (Tesco about 250 g, priced £0.75 at
+    ///   £3.00 a kg; Waitrose "typical weight 294g"; M&S "typically 150 g");
+    /// - pepper 160 g: British Dietetic Association, half a pepper is an 80 g portion;
+    /// - garlic clove 3 g: USDA SR Legacy and FSANZ AUSNUT 2023 measures both give 3 g.
+    /// Onions, carrots and parsnips stay the AI's estimate: no UK weight found, and the AI gave the same figure in
+    /// every test.
+    public static let wholeItems: [(name: String, grams: Double)] = [
+        ("sweet potato", 250), ("pepper", 160), ("garlic clove", 3),
+    ]
+    /// A size other than medium is the AI's estimate ("1 large sweet potato").
+    static let otherSizes: Set<String> = [
+        "small", "large", "big", "extra", "giant", "jumbo", "fat", "baby", "mini", "huge", "little",
+    ]
+    /// Pepper words that mean the spice, a chilli or a jar, never a fresh sweet pepper.
+    static let notFreshPepper: Set<String> = [
+        "black", "white", "ground", "cayenne", "flakes", "flake", "powder", "chilli", "chillies", "chili", "chilies",
+        "jalapeno", "jalapeño", "roasted", "jar", "jarred", "pickled", "peppadew", "piquante", "sauce", "dried",
+        "frozen", "peppercorns", "peppercorn",
+    ]
+
     /// The line's grams from a fixed measure, or nil when only the AI can estimate it ("1 large onion").
     public static func grams(_ line: IngredientLine) -> Double? {
-        guard let unit = line.unit else { return herbGrams(line) }
+        guard let unit = line.unit else { return herbGrams(line) ?? wholeGrams(line) }
         let words = Set(line.foodWords.lowercased().split { !$0.isLetter }.map(String.init))
         switch unit {
         case .g: return line.amount
@@ -55,6 +78,33 @@ public enum Measures {
         case .pinch:
             return words.contains("salt") ? (line.amount ?? 1) * saltPinchGrams : nil
         }
+    }
+
+    /// "2 sweet potatoes": 500 g. A count with no unit, of a whole item in `wholeItems`, at medium size; never when
+    /// the line gives its own weight ("2 sweet potatoes (about 600g)": the AI reads the 600 g).
+    static func wholeGrams(_ line: IngredientLine) -> Double? {
+        guard let count = line.amount, count > 0 else { return nil }
+        let text = line.text.lowercased()
+        let words = text.split { !$0.isLetter }.map(String.init)
+        guard !words.contains(where: otherSizes.contains),
+              text.range(of: #"\d\s*(g|kg|gram|grams|oz|lb)\b"#, options: .regularExpression) == nil
+        else { return nil }
+        let has = { (word: String) in words.contains(word) || words.contains(word + "s") || words.contains(word + "es") }
+        let item: String?
+        if words.indices.contains(where: { words[$0] == "sweet" && words.indices.contains($0 + 1)
+            && ["potato", "potatoes"].contains(words[$0 + 1]) }) {
+            item = "sweet potato"
+        } else if has("pepper"), !words.contains(where: notFreshPepper.contains),
+                  words.contains(where: ["red", "green", "yellow", "orange", "bell", "sweet"].contains) {
+            item = "pepper"
+        } else if words.contains("garlic"), has("clove"),
+                  !words.contains(where: ["paste", "powder", "granules", "puree", "purée", "black", "wild", "head",
+                                          "heads", "bulb", "bulbs"].contains) {
+            item = "garlic clove"
+        } else {
+            item = nil
+        }
+        return item.flatMap { name in wholeItems.first { $0.name == name }.map { count * $0.grams } }
     }
 
     /// "large handful chopped parsley": 20 g. Never for dried herbs, and never when the line gives its own weight
