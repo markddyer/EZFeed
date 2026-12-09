@@ -36,9 +36,12 @@ struct DevLogTests {
         model.log(food, grams: 173, via: "check")
         let files = try FileManager.default.contentsOfDirectory(at: DevLog.folder, includingPropertiesForKeys: nil)
         let text = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined()
-        #expect(text.contains("LOGGED"))
+        // The weight is looked for only on the LOGGED lines: other lines hold times, and CI once loaded the food
+        // table in 173 ms ("COFID_LOADED ms=173", 9 Dec 2026).
+        let logged = text.split(separator: "\n").filter { $0.contains("LOGGED") }
+        #expect(!logged.isEmpty)
         #expect(!text.contains("Plantedfoodname"))
-        #expect(!text.contains("173"))
+        #expect(!logged.contains { $0.contains("173") })
     }
 }
 
