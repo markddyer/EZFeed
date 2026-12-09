@@ -136,6 +136,9 @@ struct EvalList: Decodable {
         let file: String
         let link: String
         let handWorked: [String: Double]?
+        /// Owner's choice B (9 Dec 2026): a page figure its own ingredient list cannot give, with the reason. It
+        /// is still compared and shown, but does not fail the run.
+        let pageDiffers: [String: String]?
     }
 
     let recipes: [Item]
@@ -158,6 +161,8 @@ struct EvalResult: Encodable {
         let other: Double?
         let margin: Double
         let within: Bool?
+        /// Why the page's figure is known to differ (owner's choice B); nil for every other figure.
+        var pageDiffers: String?
     }
 
     let link: String
@@ -267,9 +272,10 @@ struct RecipeEvalTests {
                 let worked = model.totals(record).perServing(max(record.servings, 1))
                 let page = record.correctedPageFigures.perServing
                 for nutrient in [Nutrient.energyKcal, .proteinG] {
-                    let compared = Self.compare(nutrient, app: worked[nutrient], other: page[nutrient], margin: 0.15)
+                    var compared = Self.compare(nutrient, app: worked[nutrient], other: page[nutrient], margin: 0.15)
+                    compared.pageDiffers = item.pageDiffers?[nutrient.rawValue]
                     result.againstPage.append(compared)
-                    if compared.within == false { pass = false }
+                    if compared.within == false, compared.pageDiffers == nil { pass = false }
                 }
                 for (key, value) in (item.handWorked ?? [:]).sorted(by: { $0.key < $1.key }) {
                     guard let nutrient = Nutrient(rawValue: key) else { continue }

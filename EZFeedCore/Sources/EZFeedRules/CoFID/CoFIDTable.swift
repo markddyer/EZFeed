@@ -73,12 +73,21 @@ public final class CoFIDTable: Sendable {
         firstPartCounts = folded.map { Self.words(String($0.prefix { $0 != "," })).count }
     }
 
-    /// The table bundled with the app.
+    /// The table bundled with the app: CoFID, then the few foods it lacks from USDA FoodData Central (IDs start
+    /// "usda-", names end "(USDA)"; owner's choice A, 9 Dec 2026), then the mixes made from them.
     public static func bundled() throws -> CoFIDTable {
-        guard let url = Bundle.module.url(forResource: "cofid-2021", withExtension: "json"),
-              let data = try? Data(contentsOf: url)
-        else { throw CoFIDLoadError.notReadable }
-        return try load(from: data)
+        func data(_ name: String) throws -> Data {
+            guard let url = Bundle.module.url(forResource: name, withExtension: "json"),
+                  let data = try? Data(contentsOf: url)
+            else { throw CoFIDLoadError.notReadable }
+            return data
+        }
+        let main = try load(from: data("cofid-2021"))
+        // The UK table never fails because of the few extra foods; a core test checks they load.
+        let extra = (try? load(from: data("extra-foods")))?.foods ?? []
+        let foods = main.foods + extra
+        return CoFIDTable(edition: main.edition, licence: main.licence,
+                          foods: foods + mixes.compactMap { $0.food(from: foods) })
     }
 
     public static func load(from data: Data) throws -> CoFIDTable {
@@ -119,7 +128,6 @@ public final class CoFIDTable: Sendable {
             if let fibre = Self.number(row[fibreAOAC]) ?? Self.number(row[fibreNSP]) { values[.fibreG] = fibre }
             foods.append(CoFIDFood(id: foodID, name: foodName, group: foodGroup, per100g: Nutrients(values)))
         }
-        foods += mixes.compactMap { $0.food(from: foods) }
         return CoFIDTable(
             edition: root["edition"] as? String ?? "",
             licence: root["licence"] as? String ?? "",

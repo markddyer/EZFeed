@@ -104,6 +104,8 @@ public struct FoodQuery: Sendable, Equatable {
             // UK labels say "natural yogurt"; CoFID says "plain".
             "natural": [["plain"]],
         ]
+        // Third accuracy test (9 Dec 2026): CoFID's "Spirits, 40% volume" is any 40% spirit.
+        for spirit in ["brandy", "cognac", "whisky", "whiskey", "rum", "vodka", "gin"] { swaps[spirit] = [["spirits"]] }
         for shape in ["rigatoni", "penne", "fusilli", "farfalle", "conchiglie", "orzo", "linguine", "tagliatelle",
                       "pappardelle", "fettuccine", "macaroni", "spaghetti"] {
             swaps[shape] = [["pasta"]]

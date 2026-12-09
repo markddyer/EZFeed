@@ -6,10 +6,25 @@ import Testing
     static let table: CoFIDTable = try! CoFIDTable.bundled()
 
     @Test func e46_bundledTableHoldsEveryCoFIDFood() {
-        #expect(Self.table.foods.filter { !$0.id.hasPrefix("mix-") }.count == 2887)
-        #expect(Self.table.foods.count == 2887 + CoFIDTable.mixes.count)
+        #expect(Self.table.foods.filter { !$0.id.hasPrefix("mix-") && !$0.id.hasPrefix("usda-") }.count == 2887)
+        #expect(Self.table.foods.count == 2887 + 2 + CoFIDTable.mixes.count)
         #expect(Self.table.edition == "CoFID 2021")
         #expect(Self.table.licence.contains("Open Government Licence v3.0"))
+    }
+
+    @Test func n2_fishAndOysterSauceComeFromTheUSTable() throws {
+        // Owner's choice A (9 Dec 2026): foods CoFID lacks come from USDA FoodData Central, named "(USDA)".
+        let fish = try #require(Self.table.food(id: "usda-174531"))
+        #expect(fish.name == "Sauce, fish, ready-to-serve (USDA)")
+        #expect(fish.per100g[.energyKcal] == 35)
+        // N3: salt = sodium x 2.5; fish sauce is very salty.
+        #expect(abs((fish.per100g[.saltG] ?? 0) - 7_851 * 2.5 / 1_000) < 0.001)
+        // Not measured by USDA: unknown, never zero.
+        #expect(fish.per100g[.iodineUg] == nil)
+        let oyster = try #require(Self.table.food(id: "usda-174529"))
+        #expect(oyster.name == "Sauce, oyster, ready-to-serve (USDA)")
+        // Carbohydrate as CoFID counts it: USDA's "by difference" less fibre.
+        #expect(abs((oyster.per100g[.carbohydrateG] ?? 0) - 10.62) < 0.001)
     }
 
     @Test func n2_mixedBerriesAreHalfRaspberriesAndHalfBlueberries() throws {
@@ -50,7 +65,8 @@ import Testing
         #expect(mackerel.name == "Mackerel, flesh only, raw")
         #expect(mackerel.per100g[.omega3G] == 4.05)
         #expect(try #require(Self.table.food(id: "11-1144")).per100g[.omega3G] == nil)
-        #expect(Self.table.foods.filter { $0.per100g[.omega3G] != nil }.count == 635)
+        let cofid = Self.table.foods.filter { !$0.id.hasPrefix("usda-") && !$0.id.hasPrefix("mix-") }
+        #expect(cofid.filter { $0.per100g[.omega3G] != nil }.count == 635)
     }
 
     @Test func n3_saltIsSodiumTimesTwoAndAHalf() throws {

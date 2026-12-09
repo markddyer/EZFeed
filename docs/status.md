@@ -127,8 +127,16 @@ the bar (was 9 of 18). Calories within 15% of the page: 8 of 11; protein 9 of 11
     BBC Food's chilli, also "lean beef mince", matches extra lean exactly (420 against 420). CoFID has only plain
     (16% fat) and extra lean mince, so one of the two pages misses with either.
 
+After run 3, the owner chose (9 Dec 2026):
+- A: add the foods CoFID lacks. Fish sauce and oyster sauce now come from USDA FoodData Central (public domain;
+  `EZFeedRules/CoFID/extra-foods.json`, made by `tools/make-extra-foods.py`; names end "(USDA)"). Brandy, whisky,
+  rum, gin and vodka find CoFID's own "Spirits, 40% volume".
+- B: the three page figures above are marked `pageDiffers` in `Private/eval/list.json`: each run still shows them,
+  with the reason, but they do not fail the run (`docs/eval.md`, Pass bar).
+
 Not checked yet:
-- The accuracy test after the yogurt and herb fixes (a new yes). No baseline yet in `docs/eval.md`.
+- The accuracy test after the yogurt, herb, sauce and spirit changes (owner's yes given for run 4). No baseline yet
+  in `docs/eval.md`.
 - Share from Safari on the Duo: EZFeed Dev with the share extension is on the owner's phone (9 Dec 2026), after the
   owner made the App ID `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand.
 - A real copy on the phone (needs signal and a real site).

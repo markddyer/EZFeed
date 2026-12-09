@@ -18,8 +18,9 @@ let package = Package(
         .library(name: "EZFeedAI", targets: ["EZFeedAI"]),
     ],
     targets: [
-        // The UK food table (E46), made by tools/make-cofid.swift. Open Government Licence v3.0.
-        .target(name: "EZFeedRules", resources: [.copy("CoFID/cofid-2021.json")]),
+        // The UK food table (E46), made by tools/make-cofid.swift. Open Government Licence v3.0. Foods it lacks
+        // come from USDA FoodData Central (public domain), made by tools/make-extra-foods.py.
+        .target(name: "EZFeedRules", resources: [.copy("CoFID/cofid-2021.json"), .copy("CoFID/extra-foods.json")]),
         .target(name: "EZFeedAI", dependencies: ["EZFeedRules"]),
         .testTarget(name: "EZFeedRulesTests", dependencies: ["EZFeedRules"]),
         .testTarget(name: "EZFeedAITests", dependencies: ["EZFeedAI", "EZFeedRules"]),

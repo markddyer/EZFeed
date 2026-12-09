@@ -37,6 +37,12 @@ The runner prints the spend, one line per recipe and `figures: PASS` or `figures
   iron and vitamin C.
 - By eye, from the result file: every ingredient line and method step matches the page, and every fix the AI
   reported is real.
+- Owner's choice B (9 Dec 2026): a page figure that the page's own ingredient list cannot give is listed in
+  `list.json` as `pageDiffers`, with the reason. Each run still compares and prints it ("out, page differs (...)"),
+  but it does not fail the run. Every other figure must pass. Today: Jamie Oliver's chickpea curry (energy and
+  protein: its own list gives about 90 kcal, not 149), BBC Good Food's overnight oats (energy and protein: the page
+  counts milk, not "water (or milk)"), BBC Good Food's chilli (energy: "lean mince"; BBC Food's chilli, also lean
+  mince, matches CoFID's extra lean exactly).
 
 ## Inputs
 

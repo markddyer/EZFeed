@@ -182,6 +182,9 @@ private let good = [
             "2 tbsp natural yogurt": "Yogurt, whole milk, plain",
             "150g natural yoghurt": "Yogurt, whole milk, plain",
             "150g low fat natural yogurt": "Yogurt, low fat, plain",
+            "50ml brandy": "Spirits, 40% volume",
+            "1 tbsp nam pla fish sauce": "Sauce, fish, ready-to-serve (USDA)",
+            "1½ tbsp oyster sauce": "Sauce, oyster, ready-to-serve (USDA)",
         ]
         for (text, name) in expected {
             let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)

@@ -78,6 +78,8 @@ def shown(c, places):
     app = c.get("app")
     app = "-" if app is None else round(app, places)
     mark = {None: "", True: " ok", False: " OUT"}[c.get("within")]
+    # Owner's choice B (9 Dec 2026): a page figure its own list cannot give is shown, with why, but does not fail.
+    if c.get("within") is False and c.get("pageDiffers"): mark = f" out, page differs ({c['pageDiffers']})"
     return f"{c['nutrient']} {app} vs {c.get('other', '-')}{mark}"
 for r in report["results"]:
     lines = r.get("lines", [])
