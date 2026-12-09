@@ -114,7 +114,7 @@ protocol AITransport: Sendable {
                                          tokensOut: exchange.tokensOut, at: now()))
                     return .success(checked)
                 case .failure(let problem):
-                    let failure = AIFailure(code: problem.code)
+                    let failure = AIFailure(code: problem.code, reason: problem.reason)
                     record(AIJobLogEntry(job: job, model: exchange.model, tokensIn: exchange.tokensIn,
                                          tokensOut: exchange.tokensOut, failure: failure, at: now()))
                     return .failure(failure)

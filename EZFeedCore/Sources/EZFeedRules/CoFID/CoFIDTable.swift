@@ -24,8 +24,10 @@ public final class CoFIDTable: Sendable {
     public let foods: [CoFIDFood]
     private let indexByID: [String: Int]
     /// The name index (E46): each food's name, folded (lower case, no accents), and its words.
-    private let foldedNames: [String]
-    private let nameWords: [[Substring]]
+    let foldedNames: [String]
+    let nameWords: [[Substring]]
+    /// The number of words before each name's first comma: the food itself ("Beef" in "Beef, mince, raw").
+    let firstPartCounts: [Int]
 
     init(edition: String, licence: String, foods: [CoFIDFood]) {
         self.edition = edition
@@ -37,6 +39,7 @@ public final class CoFIDTable: Sendable {
         let folded = foods.map { Self.fold($0.name) }
         foldedNames = folded
         nameWords = folded.map(Self.words)
+        firstPartCounts = folded.map { Self.words(String($0.prefix { $0 != "," })).count }
     }
 
     /// The table bundled with the app.

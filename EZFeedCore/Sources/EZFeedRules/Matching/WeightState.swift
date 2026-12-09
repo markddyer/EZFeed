@@ -20,7 +20,8 @@ public enum Yields {
     public static let dryGoods: [String: Double] = [
         "rice": 2.5, "pasta": 2.4, "spaghetti": 2.4, "penne": 2.4, "fusilli": 2.4, "macaroni": 2.4, "noodles": 2.4,
         "tagliatelle": 2.4, "linguine": 2.4, "couscous": 2.5, "lentils": 2.5, "chickpeas": 2.5, "beans": 2.5,
-        "quinoa": 2.5,
+        "quinoa": 2.5, "rigatoni": 2.4, "farfalle": 2.4, "conchiglie": 2.4, "orzo": 2.4, "pappardelle": 2.4,
+        "fettuccine": 2.4,
     ]
 
     /// E55: a tin's drained weight, as a share of the tin (beans, pulses and vegetables in water).

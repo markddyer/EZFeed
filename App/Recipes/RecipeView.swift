@@ -413,7 +413,7 @@ struct IngredientRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(line.text).textRole(.body).foregroundStyle(Palette.ink)
-                if checked || line.setBy == .owner {
+                if checked || line.setBy == .owner || line.toServe {
                     Text(detail)
                         .textRole(.detail)
                         .foregroundStyle(line.missing || line.waits ? Palette.cautionText : Palette.secondary)
@@ -427,6 +427,8 @@ struct IngredientRow: View {
     }
 
     private var detail: String {
+        // N2 (owner, 9 Dec 2026): not in the recipe's figures; logged on its own when eaten.
+        if line.toServe { return ScreenLines.toServe }
         if line.negligible { return ScreenLines.negligible }
         if line.missing { return ScreenLines.noMatch }
         let name = food.map { Words.short($0.name) } ?? ""

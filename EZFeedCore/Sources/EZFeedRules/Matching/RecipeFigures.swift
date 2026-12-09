@@ -37,12 +37,14 @@ public struct RecipeLine: Sendable, Equatable, Codable, Identifiable {
         self.unclear = unclear
     }
 
+    /// N2 (owner, 9 Dec 2026): only for serving ("rice, to serve"): never counted, never missing.
+    public var toServe: Bool { IngredientLine.isToServe(text) }
     /// Counts towards the figures.
-    public var counts: Bool { !negligible && !unclear && foodID != nil && (grams ?? 0) > 0 }
+    public var counts: Bool { !toServe && !negligible && !unclear && foodID != nil && (grams ?? 0) > 0 }
     /// N2: "Missing: 1 ingredient (sumac)".
-    public var missing: Bool { !negligible && foodID == nil }
+    public var missing: Bool { !toServe && !negligible && foodID == nil }
     /// Waits for the owner: unclear, or a food with no grams.
-    public var waits: Bool { !negligible && !missing && (unclear || grams == nil) }
+    public var waits: Bool { !toServe && !negligible && !missing && (unclear || grams == nil) }
 }
 
 /// N1, N2: a recipe's worked-out figures. Lines with a food and grams count; "negligible" adds nothing; a missing

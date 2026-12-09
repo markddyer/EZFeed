@@ -43,6 +43,9 @@ public enum SensibleRange {
     public static let kcalPer100g: ClosedRange<Double> = 0...900
     /// One ingredient line, typed item or portion: at most 3 kg (the plan's example: a 5 kg onion is unclear).
     public static let portionGrams: ClosedRange<Double> = 1...3_000
+    /// One recipe line: as a portion, but from 0.1 g, so "a pinch of salt" (about 0.5 g) counts (salt is never
+    /// negligible, N2). Build step 4, after the first accuracy test.
+    public static let lineGrams: ClosedRange<Double> = 0.1...3_000
     /// A pack: at most 10 kg.
     public static let packGrams: ClosedRange<Double> = 1...10_000
 }

@@ -70,3 +70,9 @@ Last baseline: none yet. When a run passes, put its revision here in backticks.
 | Date | Revision | Inputs | Spent | Figures | By eye |
 |------|----------|--------|-------|---------|--------|
 | (none yet) | | | | | |
+
+Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 December 2026):
+
+| Date | Revision | Inputs | Spent | Figures | Main cause |
+|------|----------|--------|-------|---------|------------|
+| 9 Dec 2026 | `695107e` | `3eccafa7b2ce63cd` | US$0.33 | FAIL | short lists missed the main foods |

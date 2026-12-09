@@ -76,6 +76,17 @@ private let busyText = "Overloaded (request_id: req_011CVbusy)"
             == "ai: label photo waits (AI_BUSY): status not given, request req_011CVbusy, try 2 of 3, next try 14:02:30")
     }
 
+    @Test func dx11_aRefusedAnswerSaysWhyNotAStatus() throws {
+        let failure = AIFailure(code: .checkFailed, reason: "2 of 19 lines not answered (17, 18)")
+        let entry = AIJobLogEntry(job: .recipeCheck, model: "claude-sonnet-5-5", tokensIn: 10, tokensOut: 5,
+                                  failure: failure, at: time("2026-12-09T14:00:00"))
+        #expect(entry.line(calendar: london)
+            == "ai: recipe check failed (AI_CHECK_FAILED): 2 of 19 lines not answered (17, 18)")
+        // An older job log line (no reason) still reads.
+        let old = Data(#"{"code":"AI_CHECK_FAILED"}"#.utf8)
+        #expect(try JSONDecoder().decode(AIFailure.self, from: old).reason == nil)
+    }
+
     @Test func dx11_logEntryHasNoFieldForContent() {
         let entry = AIJobLogEntry(job: .typedMeal, model: "m", at: Date())
         let names = Set(Mirror(reflecting: entry).children.compactMap(\.label))

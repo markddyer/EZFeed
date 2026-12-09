@@ -141,7 +141,11 @@ public struct AIJobLogEntry: Sendable, Codable, Equatable {
         guard let failure else {
             return "ai: \(job.words) ok: \(model), \(tokensIn) in, \(tokensOut) out"
         }
-        var parts = [failure.status.map { "status \($0)" } ?? "status not given"]
+        // A refused answer says why; an API error says its status.
+        var parts = failure.reason.map { [$0] } ?? []
+        if failure.reason == nil || failure.status != nil {
+            parts.append(failure.status.map { "status \($0)" } ?? "status not given")
+        }
         if let id = failure.requestID { parts.append("request \(id)") }
         if tryLimit > 0 { parts.append("try \(tryNumber) of \(tryLimit)") }
         if let nextTry { parts.append("next try \(Self.clock(nextTry, calendar: calendar))") }

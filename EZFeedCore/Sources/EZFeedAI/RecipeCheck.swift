@@ -346,14 +346,18 @@ public enum RecipeCheck {
             byLine[answer.line] = answer
         }
         guard byLine.count == texts.count else {
-            return .failure(AICheckFailure(.checkFailed, "\(texts.count - byLine.count) lines not answered"))
+            // DX11: line numbers only, never the lines' words, so the job log can say which lines were skipped.
+            let missing = texts.indices.filter { byLine[$0] == nil }
+            let numbers = missing.prefix(8).map(String.init).joined(separator: ", ") + (missing.count > 8 ? ", ..." : "")
+            return .failure(AICheckFailure(.checkFailed,
+                                           "\(missing.count) of \(texts.count) lines not answered (\(numbers))"))
         }
         return .success(texts.indices.map { index in
             let answer = byLine[index]!
             let id = answer.choiceID.trimmingCharacters(in: .whitespacesAndNewlines)
             let state = WeightState(rawValue: answer.state) ?? .raw
             let reason = String(answer.reason.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
-            let grams = answer.grams.isFinite && SensibleRange.portionGrams.contains(answer.grams) ? answer.grams : nil
+            let grams = answer.grams.isFinite && SensibleRange.lineGrams.contains(answer.grams) ? answer.grams : nil
             if id.lowercased() == "negligible" {
                 let words = CoFIDFold.words(texts[index])
                 let allowed = !words.contains("salt") && (words.contains("water") || answer.grams <= 5)
@@ -376,9 +380,11 @@ public enum RecipeCheck {
     }
 }
 
-/// N2, E40, E55: a recipe line's short list: the owner's own foods, then CoFID, preferring foods in the line's
-/// stated state.
+/// N2, E40, E55: a recipe line's short list of up to 5: the owner's own foods that fit the words, then CoFID foods
+/// ranked by how many of the line's words they hold (`CoFIDTable.ranked`), preferring the line's stated state.
 public enum RecipeShortlist {
+    public static let limit = 5
+
     public static func make(for line: IngredientLine, own: [Food], table: CoFIDTable?) -> [Food] {
         let words = line.foodWords.isEmpty ? line.text : line.foodWords
         var state = line.state
@@ -387,8 +393,13 @@ public enum RecipeShortlist {
            Yields.dryGoods.keys.contains(where: CoFIDFold.words(words).contains) {
             state = .dry
         }
-        let found = Shortlist.make(for: words, own: own, table: table, limit: 8)
-        return Array(Yields.preferring(state, found) { $0.name }.prefix(5))
+        let mine = Yields.preferring(state, Shortlist.make(for: words, own: own, table: nil, limit: limit)) { $0.name }
+        let ranked = table?.ranked(FoodQuery(words), state: state, limit: limit).map(\.asFood) ?? []
+        var found: [Food] = []
+        for food in mine + ranked where found.count < limit && !found.contains(where: { $0.id == food.id }) {
+            found.append(food)
+        }
+        return found
     }
 }
 

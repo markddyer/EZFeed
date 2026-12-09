@@ -73,10 +73,21 @@ import json, sys
 report = json.load(open(sys.argv[1]))
 print(f"eval: spent about US${report['spent']:.3f} in {report['requests']} requests (cap US${report['cap']:.2f})")
 if report.get("stopped"): print(report["stopped"])
+def shown(c, places):
+    # A value the app or the page does not give is left out of the JSON: show it as "-".
+    app = c.get("app")
+    app = "-" if app is None else round(app, places)
+    mark = {None: "", True: " ok", False: " OUT"}[c.get("within")]
+    return f"{c['nutrient']} {app} vs {c.get('other', '-')}{mark}"
 for r in report["results"]:
-    page = ", ".join(f"{c['nutrient']} {c['app'] and round(c['app'], 1)} vs {c['other']}" + ("" if c["within"] is None else (" ok" if c["within"] else " OUT")) for c in r["againstPage"])
-    hand = ", ".join(f"{c['nutrient']} {c['app'] and round(c['app'], 2)} vs {c['other']}" + (" ok" if c["within"] else " OUT") for c in r["againstHandWorked"])
-    print(f"- {r['name'] or r['link']}: {r['outcome']}, {r['state']}, {len(r['lines'])} lines, {len(r['fixes'])} fixes; {page}" + (f"; hand-worked: {hand}" if hand else ""))
+    lines = r.get("lines", [])
+    missing = sum(1 for l in lines if not l.get("food") and not l.get("negligible"))
+    page = ", ".join(shown(c, 1) for c in r.get("againstPage", []))
+    hand = ", ".join(shown(c, 2) for c in r.get("againstHandWorked", []))
+    print(f"- {r.get('name') or r['link']}: {r['outcome']}, {r.get('state', '')}, {len(lines)} lines "
+          f"({missing} with no food), {len(r.get('fixes', []))} fixes; {page}" + (f"; hand-worked: {hand}" if hand else ""))
+    for line in r.get("log", []):
+        if " failed " in line or " waits " in line: print(f"    {line}")
 print("figures: PASS" if report["figuresPass"] else "figures: FAIL")
 print("Still by eye: every line and step against its page, and every fix real (the result file lists them).")
 PY

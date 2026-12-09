@@ -23,6 +23,8 @@ final class CappedTransport: AITransport, Sendable {
     let base: any AITransport
     let cap: Double
     private let state = Mutex<(spent: Double, sent: Int, stopped: String?)>((0, 0, nil))
+    /// Every request sent and its raw answer, for reading a failure after a paid run (results stay in `Private/`).
+    private let record = Mutex<[EvalExchange]>([])
 
     init(base: any AITransport, cap: Double) {
         self.base = base
@@ -32,6 +34,7 @@ final class CappedTransport: AITransport, Sendable {
     var spent: Double { state.withLock { $0.spent } }
     var sent: Int { state.withLock { $0.sent } }
     var stopped: String? { state.withLock { $0.stopped } }
+    var exchanges: [EvalExchange] { record.withLock { $0 } }
 
     static func worstCase(_ request: AISend) -> Double {
         let text = request.text
@@ -52,13 +55,61 @@ final class CappedTransport: AITransport, Sendable {
             }
             state.sent += 1
         }
-        let exchange = try await base.send(request)
-        let cost = request.job.tier.cost(tokensIn: exchange.tokensIn, tokensOut: exchange.tokensOut)
-        state.withLock { $0.spent += cost }
-        return exchange
+        var entry = EvalExchange(request)
+        do {
+            let exchange = try await base.send(request)
+            let cost = request.job.tier.cost(tokensIn: exchange.tokensIn, tokensOut: exchange.tokensOut)
+            state.withLock { $0.spent += cost }
+            entry.answer = EvalExchange.json(exchange.reply)
+            record.withLock { $0.append(entry) }
+            return exchange
+        } catch {
+            entry.error = String(describing: type(of: error))
+            record.withLock { $0.append(entry) }
+            throw error
+        }
     }
 
     static func money(_ dollars: Double) -> String { String(format: "%.3f", dollars) }
+}
+
+/// One request of a paid run: each line with its short list, and the answer as the model gave it.
+struct EvalExchange: Encodable, Sendable {
+    struct Line: Encodable, Sendable {
+        let number: Int
+        let text: String
+        let phoneGrams: Double?
+        let choices: [String]
+    }
+
+    let job: String
+    let lines: [Line]
+    var answer: String?
+    var error: String?
+
+    init(_ request: AISend) {
+        job = request.job.words
+        let lines: [RecipeCheckRequest.Line] = switch request {
+        case .recipeCheck(let check): check.lines
+        case .linePick(let pick): pick.lines
+        default: []
+        }
+        self.lines = lines.enumerated().map { number, line in
+            Line(number: number, text: line.text, phoneGrams: line.phoneGrams,
+                 choices: line.choices.map { "\($0.id): \($0.name)" })
+        }
+    }
+
+    static func json(_ reply: AIReply) -> String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data: Data? = switch reply {
+        case .recipeCheck(let answer): try? encoder.encode(answer)
+        case .linePick(let answer): try? encoder.encode(answer)
+        default: nil
+        }
+        return data.flatMap { String(data: $0, encoding: .utf8) }
+    }
 }
 
 /// What `tools/eval/run.sh` passes in (through `TEST_RUNNER_` settings).
@@ -120,6 +171,9 @@ struct EvalResult: Encodable {
     var fixes: [String] = []
     var againstPage: [Compared] = []
     var againstHandWorked: [Compared] = []
+    /// The `ai:` job log lines for this recipe (a refused answer says why, DX11).
+    var log: [String] = []
+    var exchanges: [EvalExchange] = []
 }
 
 struct EvalReport: Encodable {
@@ -169,6 +223,11 @@ struct RecipeEvalTests {
         #expect(capped.sent == 1)
         // 10,000 tokens in and 2,000 out on the careful tier: US$0.02 + US$0.02.
         #expect(abs(capped.spent - 0.04) < 0.000_1)
+        // The run keeps each request's lines with their short lists, and the raw answer, for reading a failure.
+        let exchange = try #require(capped.exchanges.first)
+        #expect(exchange.job == "recipe check")
+        #expect(!exchange.lines.isEmpty)
+        #expect(exchange.answer?.contains("\"lines\"") == true)
     }
 
     /// ENG-T20: the paid run. Skipped unless `tools/eval/run.sh` started it with the owner's yes.
@@ -188,6 +247,13 @@ struct RecipeEvalTests {
             guard capped.stopped == nil else { break }
             let html = try String(contentsOf: settings.folder.appending(path: item.file), encoding: .utf8)
             var result = EvalResult(link: item.link, outcome: "")
+            let sentBefore = capped.exchanges.count
+            let loggedBefore = model.gateway.log.entries.count
+            defer {
+                result.exchanges = Array(capped.exchanges.dropFirst(sentBefore))
+                result.log = model.gateway.log.entries.dropFirst(loggedBefore).map { $0.line(calendar: london) }
+                report.results.append(result)
+            }
             switch await model.copyRecipe(link: item.link, page: html) {
             case .failed(let problem):
                 result.outcome = "failed: \(problem)"
@@ -214,7 +280,6 @@ struct RecipeEvalTests {
                 }
                 if record.state != .checked { pass = false }
             }
-            report.results.append(result)
         }
         report.spent = capped.spent
         report.requests = capped.sent

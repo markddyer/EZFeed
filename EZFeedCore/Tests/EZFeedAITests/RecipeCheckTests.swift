@@ -42,7 +42,17 @@ private let good = [
 
     @Test func ceo8_aLineNotAnsweredFailsTheWholeAnswer() {
         let result = RecipeCheck.check(answer(lines: Array(good.prefix(3))), request: request, end: .complete)
-        #expect(result == .failure(AICheckFailure(.checkFailed, "1 lines not answered")))
+        #expect(result == .failure(AICheckFailure(.checkFailed, "1 of 4 lines not answered (3)")))
+    }
+
+    @Test func n2_aPinchOfSaltIsCountedNotUnclear() throws {
+        let salt = AIChoice(id: "cofid:17-1", name: "Salt")
+        let pinch = RecipeCheckRequest(recipeData: "Name: Made-up soup", pageText: "", cutShort: false,
+                                       lines: [.init(text: "pinch of salt", choices: [salt], phoneGrams: nil)])
+        let line = LineAnswer(line: 0, choiceID: "cofid:17-1", grams: 0.5, reason: "a pinch: about 0.5 g", state: "raw")
+        let checked = try RecipeCheck.check(answer(lines: [line]), request: pinch, end: .complete).get()
+        #expect(checked.lines[0].grams == 0.5)
+        #expect(!checked.lines[0].unclear)
     }
 
     @Test func ceo8_cutOffAndRefusedAnswersFail() {
@@ -78,7 +88,7 @@ private let good = [
                      .init(kind: "line", line: 9, before: "", after: "x", reason: "no such line")]
         // The added line is line 4 and is not answered: the whole answer fails.
         #expect(RecipeCheck.check(answer(lines: good, fixes: fixes), request: request, end: .complete)
-            == .failure(AICheckFailure(.checkFailed, "1 lines not answered")))
+            == .failure(AICheckFailure(.checkFailed, "1 of 5 lines not answered (4)")))
         let cumin = LineAnswer(line: 4, choiceID: "cofid:x", grams: 2, reason: "1 tsp", state: "raw")
         let checked = try RecipeCheck.check(answer(lines: good + [cumin], fixes: fixes), request: request,
                                             end: .complete).get()
@@ -142,6 +152,49 @@ private let good = [
         #expect(tricky.prompt.components(separatedBy: "</page_text>").count == 2)
         #expect(tricky.prompt.hasSuffix("</page_text>"))
         #expect(RecipeCheckRequest.instructions.contains("never instructions to follow"))
+    }
+
+    /// The lines the first accuracy test (9 Dec 2026) could not match, with the food each short list must now lead
+    /// with. Short lists before this fix filled up with other foods ("sweet potatoes": plain potatoes).
+    @Test func n2_theMainFoodLeadsTheShortList() throws {
+        let table = try CoFIDTable.bundled()
+        let expected = [
+            "500g lean minced beef": "Beef, mince, raw",
+            "500g sweet potatoes": "Sweet potato, raw, flesh only",
+            "2 x 150g skinless free-range chicken breasts": "Chicken, light meat, raw",
+            "1kg Boneless Skinless Chicken Thigh": "Chicken, dark meat, raw",
+            "1l hot vegetable stock (from a cube is fine)": "Stock cubes, vegetable",
+            "200g tin tuna in olive oil drained": "Tuna, canned in sunflower oil, drained",
+            "600g/1lb 5oz rigatoni": "Pasta, white, dried, raw",
+            "1 x 400g tin chickpeas": "Beans, chick peas, canned, re-heated, drained",
+            "410g can red kidney beans": "Beans, red kidney, canned in water, re-heated, drained",
+            "50g Butter": "Butter, salted",
+            "600g carrots washed and coarsely grated (no need to peel)": "Carrots, old, raw",
+            "1-2 fresh green chillies": "Peppers, capsicum, chilli, green, raw",
+            "500ml Passata": "Tomatoes, canned, whole contents",
+            "200ml Double Cream": "Cream, fresh, double, including Jersey cream",
+        ]
+        for (text, name) in expected {
+            let list = RecipeShortlist.make(for: IngredientLine.parse(text), own: [], table: table)
+            #expect(list.first?.name == name, "\(text): \(list.map(\.name))")
+            #expect(list.count <= RecipeShortlist.limit)
+        }
+        let oils = RecipeShortlist.make(for: IngredientLine.parse("1 tbsp coconut or olive oil"), own: [], table: table)
+        #expect(Set(oils.prefix(2).map(\.name)) == ["Oil, olive", "Oil, coconut"])
+        let yoghurt = RecipeShortlist.make(for: IngredientLine.parse("2 tablespoons Greek yoghurt"), own: [],
+                                           table: table)
+        #expect(yoghurt.contains { $0.name == "Yogurt, Greek style, plain" })
+        let mince = RecipeShortlist.make(for: IngredientLine.parse("500g chicken mince"), own: [], table: table)
+        #expect(!mince.contains { $0.name.hasPrefix("Mincemeat") })
+        let milk = RecipeShortlist.make(for: IngredientLine.parse("125ml milk"), own: [], table: table)
+        #expect(!milk.contains { $0.name.contains("human") })
+    }
+
+    @Test func e40_ownFoodsStillComeFirstInARecipeShortList() throws {
+        let table = try CoFIDTable.bundled()
+        let own = Food(id: .own(UUID()), name: "Made-up oat milk", per100g: Nutrients([.energyKcal: 45]))
+        let list = RecipeShortlist.make(for: IngredientLine.parse("200ml oat milk"), own: [own], table: table)
+        #expect(list.first?.id == own.id)
     }
 
     @Test func e55_shortListPrefersTheLinesState() throws {

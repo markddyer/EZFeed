@@ -48,9 +48,34 @@ Checked on this Mac (simulator):
 - Second timing (DX-T8), from a fresh copy with no `Config/Local.xcconfig`: doctor 0 s, core tests 8 s, today screen
   32 s; 40 s in all (aim: under 5 minutes).
 
+First accuracy test (owner's yes, cap US$1.00; revision `695107e`): **FAIL**, US$0.33 in 13 requests. Causes:
+- The short list missed the main foods: the food table search needs every word ("lean minced beef" never found
+  "Beef, mince, raw"; "sweet potatoes" filled with plain potatoes). The AI rightly said "none", so most recipes
+  counted only their vegetables (chilli: 82 kcal against the page's 380).
+- "400g tin chickpeas": the line reader took "tin" as a second measure and lost the tin's state.
+- Two BBC Food pages: the answer checks refused the answer (`AI_CHECK_FAILED`); the log did not say why.
+- One Mob page: the AI named foods not on 9 lines' lists; its answer was not kept, so the cause is unknown.
+- "A pinch of salt" (0.5 g) was under the 1 g minimum, so it waited for the owner.
+
+Fixed (uncommitted after `695107e`; core tests 117 + 38 and the app's recipe, eval and gateway tests pass):
+- A recipe line's short list ranks food names by how many of the line's words they hold
+  (`EZFeedRules/Matching/FoodQuery.swift`): plurals and "-ed" fit; describing words ("lean", "skinless", "5% fat")
+  never name the food; after "in" or "with" a word counts less ("tuna in olive oil"); a name whose first part is
+  the food comes first; plain foods before dishes ("homemade", "takeaway"); then the line's state. Word swaps for
+  the food table's own words: chickpeas (chick peas), breast (light meat), thigh (dark meat), yoghurt (yogurt),
+  pasta shapes (pasta), passata (canned tomatoes), berries (the berry foods). Breast milk is never listed. The
+  owner's own search is unchanged. Test: `n2_theMainFoodLeadsTheShortList` (14 lines from the run).
+- A tin after a weight is the container. Pasta shapes join the yield table (2.4 times when cooked).
+- Recipe lines may hold 0.1 g to 3 kg (typed meals keep 1 g to 3 kg).
+- A refused answer's `ai:` line says why, for example "2 of 19 lines not answered (17, 18)" (line numbers only).
+- The accuracy test keeps each request's lines, short lists and raw answer in its private result file, and its
+  summary no longer stops on a missing value.
+
 Not checked yet:
-- The accuracy test itself (about US$0.60; needs the owner's yes and cap). No baseline yet in `docs/eval.md`.
-- Share from Safari on the Duo. The first phone build registers the new App ID `com.tracker.ezfeed.dev.share`.
+- The accuracy test after these fixes (a new yes). No baseline yet in `docs/eval.md`.
+- Share from Safari on the Duo: the phone build fails until the owner makes the App ID
+  `com.tracker.ezfeed.dev.share` (App Groups: `group.com.tracker.ezfeed.dev`) by hand, as for the first App IDs.
+  The automatic way failed twice (a time-out, then "Authentication failed").
 - A real copy on the phone (needs signal and a real site).
 
 Left:

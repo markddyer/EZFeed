@@ -47,12 +47,17 @@ public struct AIFailure: Error, Sendable, Equatable, Codable {
     public var requestID: String?
     /// N12: "AI paused until [date]". Set for `AI_BUDGET` only.
     public var pausedUntil: Date?
+    /// DX11: why the answer checks refused an answer ("2 of 19 lines not answered (17, 18)"). Only the checks' own
+    /// fixed words and numbers, never the answer's or the page's text.
+    public var reason: String?
 
-    public init(code: AIErrorCode, status: Int? = nil, requestID: String? = nil, pausedUntil: Date? = nil) {
+    public init(code: AIErrorCode, status: Int? = nil, requestID: String? = nil, pausedUntil: Date? = nil,
+                reason: String? = nil) {
         self.code = code
         self.status = status
         self.requestID = requestID
         self.pausedUntil = pausedUntil
+        self.reason = reason
     }
 
     /// N12 error mapping. A budget error is found by its words first, whatever kind it arrived as: the API names the

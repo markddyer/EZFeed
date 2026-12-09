@@ -424,6 +424,7 @@ enum ScreenLines {
     static let method = "Method"
     static let fixes = "Fixes"
     static let negligible = "Negligible"
+    static let toServe = "To serve"
     static let noMatch = "No match"
     static let unclear = "Unclear"
     static let corrected = "corrected"
@@ -435,5 +436,6 @@ enum ScreenLines {
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
                       alreadySaved, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
                       checkFailed, fromPage, perServing, workedOut, pageSays, figuresDisagree, usePageFigures,
-                      useWorkedOut, method, fixes, negligible, noMatch, unclear, corrected, freezesWell, openPage]
+                      useWorkedOut, method, fixes, negligible, toServe, noMatch, unclear, corrected, freezesWell,
+                      openPage]
 }

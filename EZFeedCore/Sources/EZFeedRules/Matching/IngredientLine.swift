@@ -49,8 +49,10 @@ public struct IngredientLine: Sendable, Equatable {
             unit = found
             index += 1
             if found == .pinch, amount == nil { amount = 1 }
-            // "250g/9oz" and "250 g / 9 oz": the second measure repeats the first.
-            while index < words.count, words[index].hasPrefix("/") || Self.unit(words[index]) != nil
+            // "250g/9oz" and "250 g / 9 oz": the second measure repeats the first. A tin after a weight is the
+            // container, not a measure ("400g tin chickpeas": the tin's state is read below).
+            while index < words.count, words[index].hasPrefix("/")
+                    || Self.unit(words[index]).map({ $0 != .tin && $0 != .pinch }) == true
                     || (number(words[index]) != nil && index > 0 && words[index - 1].hasPrefix("/")) {
                 index += 1
             }
@@ -132,6 +134,19 @@ public struct IngredientLine: Sendable, Equatable {
         case "pinch", "pinches": return .pinch
         default: return nil
         }
+    }
+
+    /// N2 (owner, 9 Dec 2026, option A): a line only for serving ("rice, to serve", "lime wedges, to garnish") is
+    /// not part of the recipe's figures, as on the recipe sites' own figures; the owner logs it on its own. A line
+    /// that adds extra for serving ("2 tbsp olive oil, plus extra to serve") still counts its amount.
+    public static func isToServe(_ text: String) -> Bool {
+        let words = text.lowercased().split { !$0.isLetter }.map(String.init)
+        let phrases = [["to", "serve"], ["for", "serving"], ["to", "garnish"], ["for", "garnish"], ["serve", "with"],
+                       ["to", "decorate"]]
+        guard let start = words.indices.first(where: { index in
+            phrases.contains { phrase in Array(words[index...].prefix(phrase.count)) == phrase }
+        }) else { return false }
+        return !words[..<start].contains { $0 == "plus" || $0 == "extra" }
     }
 
     /// E55: words that state the weight's state.

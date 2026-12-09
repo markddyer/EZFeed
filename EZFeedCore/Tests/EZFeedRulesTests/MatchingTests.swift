@@ -46,6 +46,31 @@ import Testing
         #expect(plain.unit == nil)
     }
 
+    @Test func e55_aTinAfterAWeightIsTheContainer() {
+        // The first accuracy test (9 Dec 2026): "tin" was read as a second measure, so the line lost its state.
+        let chickpeas = IngredientLine.parse("1 x 400g tin chickpeas")
+        #expect(chickpeas.amount == 400)
+        #expect(chickpeas.unit == .g)
+        #expect(chickpeas.state == .asBought)
+        #expect(chickpeas.foodWords == "chickpeas")
+        #expect(IngredientLine.parse("410g can red kidney beans").state == .asBought)
+        #expect(IngredientLine.parse("250g/9oz lean beef mince").state == nil)
+    }
+
+    @Test func n2_aLineIsScoredByItsWordsNotEveryWord() {
+        // Plurals and "-ed" fit; a longer word does not ("mince" is not "mincemeat").
+        let mince = FoodQuery("lean minced beef")
+        #expect(mince.fit(["beef", "mince", "raw"]).score == 4)
+        #expect(mince.fit(["mincemeat"]).score == 0)
+        #expect(FoodQuery("sweet potatoes").fit(["sweet", "potato", "raw"]).score == 4)
+        // "Lean" only describes: it never makes a food fit on its own.
+        #expect(!mince.fit(["lean"]).main)
+        // After "in", a word counts less than the food itself.
+        let tuna = FoodQuery("tuna in olive oil")
+        #expect(tuna.fit(["tuna", "canned", "in", "sunflower", "oil"]).score == 3)
+        #expect(!tuna.fit(["oil", "olive"]).main)
+    }
+
     @Test func e37_twoTablespoonsOfHoneyIs42Grams() {
         #expect(Measures.grams(IngredientLine.parse("2 tbsp honey")) == 42)
         #expect(Measures.grams(IngredientLine.parse("1 tbsp olive oil")) == 14)
@@ -100,6 +125,26 @@ import Testing
         "cofid:cumin": Food(id: .cofid("cumin"), name: "Cumin, ground",
                             per100g: Nutrients([.energyKcal: 400, .proteinG: 18])),
     ]
+
+    @Test func n2_aLineOnlyForServingIsLeftOutOfTheFigures() {
+        // Owner, 9 Dec 2026 (option A): as the recipe sites' own figures.
+        #expect(IngredientLine.isToServe("plain boiled long grain rice to serve"))
+        #expect(IngredientLine.isToServe("plain yogurt and naan bread, to serve"))
+        #expect(IngredientLine.isToServe("squeeze of lime and Thai basil leaves, to garnish (optional)"))
+        #expect(IngredientLine.isToServe("Crusty bread, for serving"))
+        #expect(!IngredientLine.isToServe("2 tbsp olive oil, plus extra to serve"))
+        #expect(!IngredientLine.isToServe("salt and freshly ground black pepper"))
+        #expect(!IngredientLine.isToServe("1 tsp dessert sugar"))
+
+        let rice = RecipeLine(text: "300g cooked rice, to serve", foodID: "cofid:onion", grams: 300)
+        let sourCream = RecipeLine(text: "soured cream, to serve", foodID: nil)
+        let lines = [RecipeLine(text: "500g beef mince", foodID: "cofid:mince", grams: 500), rice, sourCream]
+        let totals = RecipeTotals(lines: lines) { foods[$0] }
+        #expect(totals.complete)
+        #expect(totals.missing.isEmpty)
+        #expect(totals.batch[.energyKcal] == 1_000)
+        #expect(!rice.counts && !sourCream.missing && !sourCream.waits)
+    }
 
     @Test func n2_missingLineMakesTheFiguresIncomplete() {
         let lines = [RecipeLine(text: "1 large onion", foodID: "cofid:onion", grams: 162),
