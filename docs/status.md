@@ -2,6 +2,25 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 9 December 2026: the owner's Apple and Anthropic set-up, first phone install
+
+- Apple: App IDs `com.tracker.ezfeed` and `com.tracker.ezfeed.dev` (App Attest, App Groups, HealthKit, iCloud,
+  Push Notifications), their iCloud containers and App Groups.
+- Anthropic: the "EZFeed" workspace with a US$10 monthly spend limit; an app integration for both bundle IDs; a
+  simulator key. The App integrations page is `platform.claude.com/keys/app-integrations`, not under Settings.
+- `Config/Local.xcconfig` filled in, with the App Store Connect key lines copied from Little Log. `tools/doctor.sh`:
+  "doctor: ready for the simulator and the phone".
+- Signing: Xcode on this Mac has no signed-in account ("No Accounts"), so the phone build signs with the App Store
+  Connect key (the owner's choice; the command is in `CLAUDE.md`).
+
+Checked on the owner's Duo (EZFeed Dev, Debug build):
+- Built, installed and opened. App Attest passed 2.3 s after launch (`ai: attest ok`) with the development App
+  Attest setting, so Anthropic accepts development attestations. iCloud sync started.
+- The phone app's `ClaudeDevAPIKey` is empty, its `ClaudeClientID` is set, and it carries the five capabilities.
+
+Not checked yet (now possible on the phone): Health, reminders, the open screen and poses (Design T4), the glow
+(Design T14), Design T16, the CoFID load time.
+
 ## 8 December 2026: build step 2 (core with no AI), Claude's part built
 
 - The owner dropped the food diary (D94). The library fills through the first run and daily use.
@@ -78,7 +97,7 @@ Found while testing:
   `tools/show-screen.sh` run from a copy there waits 60 s and fails with `SHOW_SCREEN_NOT_READY`. Run it from a folder
   under your home folder.
 
-Checked on this Mac (no commit yet):
+Checked on this Mac (first commit `add2e90`, pushed to https://github.com/markddyer/EZFeed on 8 Dec 2026):
 - Core tests, full set: 75 of 75 pass (macOS only; Linux not run here).
 - App tests, full set (iPhone 18 Pro simulator): 38 of 38 app tests and 5 of 5 tap-through tests pass. The "Store
   failed to load" line in the output is the junk-store test working as planned.
@@ -87,6 +106,14 @@ Checked on this Mac (no commit yet):
 - New-session start (DX-T8): a fresh copy of the files, no build folder, every simulator shut down: doctor 0 s, core
   tests 7 s, `tools/show-screen.sh today` 22 s; 29 s in all (aim: under 5 minutes). This Mac already held the
   package download cache, so a new Mac adds that download once.
+
+Checked on GitHub (CI):
+- Run 1 (`add2e90`): commit guard, core tests on Linux and macOS, and both builds pass. The app tests hung until the
+  job's 45-minute limit, and GitHub kept no log. The same tests pass on this Mac, also on a brand-new simulator
+  (43 tests in 85 s). Cause not found.
+- Run 2 (`4f6baf5`, each test limited to 2 minutes and the step to 25): all four jobs pass. App tests 38 of 38 and
+  tap-through tests 5 of 5; the step takes about 9 minutes (6 of them building). If the hang comes back, the log now
+  names the test.
 
 Not checked:
 - The open screen and its poses on a Duo (Design T4): the simulator opens only from Device Hub's "Open" button, so
@@ -132,7 +159,8 @@ Left for the owner (step 1):
 - Anthropic Console: an "EZFeed" workspace with a US$10 monthly cap; App Attest integrations for both bundle IDs;
   a development key for the simulator.
 - `Config/Local.xcconfig` from the example, with the team ID and keys.
-- The GitHub repository (public, CEO-9) and the first commit.
+- Done 8 Dec 2026: the GitHub repository (public, CEO-9) and the first commit.
+- Done 9 Dec 2026: the Apple and Anthropic set-up and `Config/Local.xcconfig` (see the 9 December entry).
 
 Notes:
 - Spike 0d, first look from the Mac: 5 of 5 UK recipe pages give `Recipe` data (BBC Good Food, BBC Food, Jamie

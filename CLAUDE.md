@@ -71,10 +71,15 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`).
 - Tests: narrow while working, the full set before a push, and always say which you ran (global rules). The full
   set today: core tests plus app tests.
-- Real phone (needs `DEVELOPMENT_TEAM`; not yet run for EZFeed): build with `-destination 'id=<device id>'
-  -allowProvisioningUpdates` (a new phone also needs `-allowProvisioningDeviceRegistration`), then
+- Real phone (EZFeed Dev on the owner's Duo since 9 Dec 2026; `xcrun devicectl list devices` gives the device id):
+  Xcode has no signed-in account ("No Accounts"), so sign with the App Store Connect key named in
+  `Config/Local.xcconfig`: `xcodebuild build -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'id=<device id>'
+  -derivedDataPath build/dd -allowProvisioningUpdates -authenticationKeyPath
+  ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8 -authenticationKeyID <ASC_KEY_ID>
+  -authenticationKeyIssuerID <ASC_ISSUER_ID>` (a new phone also needs `-allowProvisioningDeviceRegistration`), then
   `xcrun devicectl device install app` and `xcrun devicectl device process launch --terminate-existing
-  com.tracker.ezfeed.dev`. The phone must be unlocked.
+  com.tracker.ezfeed.dev`. Add `--console --environment-variables '{"OS_ACTIVITY_DT_MODE":"YES"}'` to see the app's
+  log lines (`ai: attest ok`). The phone must be unlocked. Never print the key values.
 - TestFlight (not yet run for EZFeed; copy the steps from Little Log, the owner's other app):
   full tests, push, CI green, raise `CURRENT_PROJECT_VERSION`, archive, export with the App Store Connect key from
   `Config/Local.xcconfig`. Before the first upload: an app icon (none yet).

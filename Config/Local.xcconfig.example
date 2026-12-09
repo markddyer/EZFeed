@@ -4,7 +4,8 @@
 // Your Apple team ID: developer.apple.com > Account > Membership details.
 DEVELOPMENT_TEAM = ABCDE12345
 
-// The Anthropic Console's App Attest client ID for EZFeed (Settings > App integrations).
+// The Anthropic Console's App Attest client ID for EZFeed: platform.claude.com/keys/app-integrations
+// (not under Settings), workspace "EZFeed", both bundle IDs.
 // Phones use it with no key in the app.
 CLAUDE_CLIENT_ID = clid_your_client_id
 
