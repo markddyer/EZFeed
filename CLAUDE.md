@@ -7,8 +7,8 @@ a working engineer: ask him questions in plain words (global rules).
 
 **Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
-2026; the paid accuracy test passed (baseline `5f8ae55`, `docs/eval.md`); the phone checks are left. History and
-progress: `docs/status.md`.
+2026; the paid accuracy test passed (baseline `5f8ae55`, `docs/eval.md`); the phone checks are left. Step 5 (week
+plan and shopping list) built on 10 Dec 2026; its phone checks are left. History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -42,8 +42,10 @@ progress: `docs/status.md`.
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run; `Words.swift` holds the screen words),
-  `App/Store/` (SwiftData records), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
+  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
+  cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
+  records), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
   field (add only, E26; a test checks it). `tools/`: doctor and show-screen. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
@@ -66,6 +68,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - App tests: `xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`
   runs the app tests and the UI tests (one suite: add `-only-testing:EZFeedAppTests/SampleLaunchTests`; UI tests
   only: `-only-testing:EZFeedUITests`).
+- A test build says a new `EZFeedRules` name does not exist, but `swift test` passes: an old module from a generic
+  build is in the way. Delete `build/dd/Build/Products/Debug-iphonesimulator/EZFeedRules.swiftmodule` and build again.
 - Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse|recipe> [flags]`. Flags:
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The

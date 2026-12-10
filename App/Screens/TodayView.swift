@@ -4,7 +4,7 @@ import SwiftUI
 /// Today (DR-1, DR-8, DR-21). Closed: one column, the greeting, the numbers line, the "What do I eat now?" card,
 /// Recent, the eaten line, and Type it pinned at the bottom (DR-6). Open flat or book: "now" on the left half and the
 /// day on the right half, split round the fold by `ArrangementView`. Laptop (fold across): things to read above the
-/// fold, things to tap below it (the owner's choice B). Step 2 has no plan rows (step 5) and no Scan (step 3).
+/// fold, things to tap below it (the owner's choice B).
 struct TodayView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
@@ -34,7 +34,11 @@ struct TodayView: View {
                 }
                 .ignoresSafeArea()
             }
-            .navigationDestination(for: FoodDay.self) { day in LoggedDayView(day: day) }
+            .navigationDestination(for: FoodDay.self) { day in
+                // Today's own line opens what was logged (DR-13); a coming day opens its plan (DR-3).
+                if day <= model.today { LoggedDayView(day: day) } else { PlanDayView(day: day) }
+            }
+            .navigationDestination(for: LoggedRoute.self) { LoggedDayView(day: $0.day) }
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $typeIt) { TypeItView() }
@@ -59,7 +63,7 @@ struct TodayView: View {
                 if let status = model.status { NumbersLine(status: status, targetsOn: model.targets != nil) }
                 NowCardView(part: .whole)
                 recent
-                eatenLine
+                TodayPlan()
             }
             .safeAreaInset(edge: .bottom) { bottom }
         case .open:
@@ -70,7 +74,7 @@ struct TodayView: View {
                     if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
                     NowCardView(part: .whole)
                     recent
-                    NutrientsTodayCard()
+                    NutrientsTodayCard(day: model.today)
                 }
                 .safeAreaInset(edge: .bottom) { bottom }
             } secondary: {
@@ -90,7 +94,7 @@ struct TodayView: View {
                     notes
                     NowCardView(part: .buttons)
                     recent
-                    eatenLine
+                    TodayPlan()
                 }
                 .safeAreaInset(edge: .bottom) { bottom }
             }
@@ -196,33 +200,11 @@ struct TodayView: View {
         }
     }
 
-    /// "3 eaten: Oats, Tuna sandwich, Chilli" opens Logged today (DR-13); "Nothing logged today." when empty (DR-9).
-    @ViewBuilder private var eatenLine: some View {
-        let eaten = model.todayEntries
-        if eaten.isEmpty {
-            StateLine(text: ScreenLines.nothingLogged)
-        } else {
-            NavigationLink(value: model.today) {
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
-                    Text("\(eaten.count) eaten: " + eaten.map { Words.short($0.name) }.joined(separator: " · "))
-                        .textRole(.detail)
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
-                }
-                .surface(padding: 14)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
     /// The Logged bar above the add buttons (DR-7), then "Type it" and "Scan" (DR-6).
     private var bottom: some View {
         VStack(spacing: 10) {
             if let banner = model.banner {
-                LoggedBar(text: banner.text, undo: model.undoBanner, changeAmount: banner.changeID.map { id in
+                LoggedBar(text: banner.text, undo: model.bannerUndo, changeAmount: banner.changeID.map { id in
                     {
                         if let entry = model.entry(id) {
                             model.banner = nil
@@ -246,6 +228,7 @@ struct TodayView: View {
                 }
                 .buttonStyle(FilledButtonStyle())
             }
+            .labelStyle(RoomyLabelStyle())
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 8)

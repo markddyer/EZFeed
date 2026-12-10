@@ -72,6 +72,7 @@ struct RecipeView: View {
     @State private var logging = false
     @State private var confirmDelete = false
     @State private var retrying = false
+    @State private var adding = false
 
     var body: some View {
         Group {
@@ -103,12 +104,12 @@ struct RecipeView: View {
                 figures(record)
                 ingredients(record)
                 method(record)
-                if model.savedFood(for: record.ref) != nil {
-                    Button("Log it") { logging = true }
-                        .buttonStyle(FilledButtonStyle())
-                }
+                logIt(record)
             }
             .padding(16)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if plannable(record) { planButtons(record) }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -130,6 +131,47 @@ struct RecipeView: View {
         .sheet(item: $editing) { RecipeLineSheet(recipeID: record.id, line: $0) }
         .sheet(isPresented: $logging) {
             if let food = model.savedFood(for: record.ref)?.food { CheckAndLogSheet(item: .new(food)) }
+        }
+    }
+
+    /// The main button, until the recipe can go in the plan.
+    @ViewBuilder private func logIt(_ record: RecipeRecord) -> some View {
+        if model.savedFood(for: record.ref) != nil {
+            if plannable(record) {
+                Button("Log it") { logging = true }.buttonStyle(OutlinedButtonStyle())
+            } else {
+                Button("Log it") { logging = true }.buttonStyle(FilledButtonStyle())
+            }
+        }
+    }
+
+    /// N2, E29: only a checked, complete recipe goes in the plan; DR-26: not while the targets are off.
+    private func plannable(_ record: RecipeRecord) -> Bool { model.planOn && model.isUsable(record) }
+
+    /// Mockup panel 5: "Add to this week" and "Cook today", pinned; then the line with the day, and Undo.
+    private func planButtons(_ record: RecipeRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PlanLines()
+            if let banner = model.banner {
+                LoggedBar(text: banner.text, undo: model.bannerUndo, changeAmount: nil)
+            }
+            AdaptiveStack(spacing: 10) {
+                Button(ScreenLines.addToWeek) { add(record, todayOnly: false) }.buttonStyle(FilledButtonStyle())
+                Button(ScreenLines.cookToday) { add(record, todayOnly: true) }.buttonStyle(OutlinedButtonStyle())
+            }
+            .disabled(adding)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Palette.background)
+        .smoothChange(model.banner)
+    }
+
+    private func add(_ record: RecipeRecord, todayOnly: Bool) {
+        adding = true
+        Task {
+            await model.addToPlan(record, todayOnly: todayOnly)
+            adding = false
         }
     }
 

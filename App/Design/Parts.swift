@@ -1,3 +1,4 @@
+import EZFeedRules
 import SwiftUI
 
 // The shared parts from DESIGN.md ("Shared parts", "Depth", "Corners", DR-15, DR-17, DR-22).
@@ -50,6 +51,7 @@ struct FilledButtonStyle: ButtonStyle {
         configuration.label
             .textRole(.headline)
             .foregroundStyle(Palette.onAction)
+            .padding(.vertical, 6)  // room at very large text; at the usual sizes 50 pt is still taller
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 12)
             .background(Palette.action.opacity(isEnabled ? 1 : 0.4), in: .rect(cornerRadius: 14))
@@ -64,6 +66,7 @@ struct OutlinedButtonStyle: ButtonStyle {
         configuration.label
             .textRole(.headline)
             .foregroundStyle(Palette.action)
+            .padding(.vertical, 6)  // room at very large text; at the usual sizes 50 pt is still taller
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 12)
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.action, lineWidth: 1.5))
@@ -105,6 +108,37 @@ struct AdaptiveStack<Content: View>: View {
         } else {
             HStack(spacing: spacing, content: content)
         }
+    }
+}
+
+/// A button's icon and words; at accessibility sizes the words only, so "Type it" keeps to whole words.
+struct RoomyLabelStyle: LabelStyle {
+    @Environment(\.dynamicTypeSize) private var size
+
+    func makeBody(configuration: Configuration) -> some View {
+        if size.isAccessibilitySize { configuration.title } else { Label(configuration) }
+    }
+}
+
+/// A day's short name over its date ("Wed", "Today"), one column wide; at accessibility sizes as wide as its words.
+struct DayLabel: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var size
+    let day: FoodDay
+    var chosen = false
+
+    var body: some View {
+        let isToday = day == model.today
+        let start = day.start(calendar: model.calendar)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(start.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "en_GB"))))
+                .textRole(.headline)
+                .foregroundStyle(isToday || chosen ? Palette.action : Palette.ink)
+            Text(isToday ? "Today" : start.formatted(.dateTime.day()))
+                .textRole(.small)
+                .foregroundStyle(Palette.secondary)
+        }
+        .frame(width: size.isAccessibilitySize ? nil : 52, alignment: .leading)
     }
 }
 
@@ -184,7 +218,8 @@ struct GlowBackground: View {
 struct LoggedBar: View {
     @Environment(\.colorScheme) private var scheme
     let text: String
-    let undo: () -> Void
+    /// nil: a message only.
+    let undo: (() -> Void)?
     let changeAmount: (() -> Void)?
 
     var body: some View {
@@ -195,9 +230,11 @@ struct LoggedBar: View {
                 .textRole(.headline)
                 .foregroundStyle(light ? Palette.background : Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Undo", action: undo)
-                .textRole(.headline)
-                .foregroundStyle(buttonColour)
+            if let undo {
+                Button("Undo", action: undo)
+                    .textRole(.headline)
+                    .foregroundStyle(buttonColour)
+            }
             if let changeAmount {
                 Button("Change amount", action: changeAmount)
                     .textRole(.headline)

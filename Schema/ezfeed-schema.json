@@ -1,9 +1,11 @@
 {
   "note": "E26: the iCloud store only grows. Add a field here when you add it to App/Store/Records.swift; never rename or remove one. AppTests/StoreRoundTripTests checks this list against the app.",
   "entities": {
-    "FoodRecord": ["createdAt", "estimatedNutrients", "foodType", "group", "handsOnMinutes", "id", "ingredientsKnown", "ingredientsPhoto", "ingredientsText", "isDrink", "kindRaw", "labelJSON", "labelPhoto", "labelTries", "liked", "name", "packGrams", "per100gJSON", "portionGrams", "readingLater", "refKind", "refValue", "source", "unclearNutrients", "vitaminsFrom", "washingUpItems"],
+    "BatchRecord": ["cookedAt", "freezesWell", "hasRice", "id", "name", "portionsJSON", "refKind", "refValue"],
+    "FoodRecord": ["createdAt", "estimatedNutrients", "foodType", "group", "handsOnMinutes", "id", "ingredientsKnown", "ingredientsPhoto", "ingredientsText", "isDrink", "kindRaw", "labelJSON", "labelPhoto", "labelTries", "liked", "name", "ownName", "packGrams", "per100gJSON", "portionGrams", "readingLater", "refKind", "refValue", "source", "unclearNutrients", "vitaminsFrom", "washingUpItems"],
     "LogRecord": ["eatenAt", "foodDay", "grams", "group", "id", "ingredientsKnown", "kindRaw", "logSeconds", "loggedAt", "name", "nutrientsJSON", "refKind", "refValue", "via"],
-    "ProfileRecord": ["activity", "birthMonth", "birthYear", "bmiNoteShown", "breakfastEnds", "breastfeeding", "createdAt", "eveningMealEnds", "firstMealMinute", "goal", "kitchenStepDone", "lastMealMinute", "lunchEnds", "mealReminders", "neverWords", "pregnant", "sex", "startedOn", "typedHeightCm", "typedWeightAt", "typedWeightKg"],
+    "PlanRecord": ["gotKeys", "id", "madeAt", "madeBy", "notesJSON", "rowsJSON", "weekStart"],
+    "ProfileRecord": ["activity", "birthMonth", "birthYear", "bmiNoteShown", "breakfastEnds", "breastfeeding", "createdAt", "eveningMealEnds", "firstMealMinute", "goal", "kitchenStepDone", "lastMealMinute", "lunchEnds", "mealReminders", "neverWords", "pregnant", "sex", "stapleKeys", "startedOn", "typedHeightCm", "typedWeightAt", "typedWeightKg"],
     "RecipeRecord": ["checkModel", "checkState", "checkTries", "checkedAt", "chosenIndex", "cookMinutes", "createdAt", "cutShort", "firstTryAt", "fixesJSON", "freezesWell", "handsOnMinutes", "hasRecipeData", "id", "linesJSON", "link", "method", "name", "pageFiguresJSON", "pageRecipesJSON", "pageText", "photo", "photoLink", "pickUnsure", "prepMinutes", "servings", "servingsSetBy", "usePageFigures", "verdictGood", "verdictReason", "washingUpItems", "yieldText"]
   }
 }

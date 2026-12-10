@@ -79,7 +79,7 @@ struct FoodView: View {
 
     /// Liked first, then by name (DR-4).
     private var sorted: [FoodRecord] {
-        model.ownFoods.sorted { ($0.liked ? 0 : 1, $0.name) < ($1.liked ? 0 : 1, $1.name) }
+        model.ownFoods.sorted { ($0.liked ? 0 : 1, $0.shownName) < ($1.liked ? 0 : 1, $1.shownName) }
     }
 
     @ViewBuilder private var myFoods: some View {
@@ -209,7 +209,7 @@ struct FoodDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(food.name).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+                    FoodName(food: food, role: .sectionTitle)
                     Text(record.map { $0.refKind == "packet" ? Words.source($0) : "My foods" } ?? Words.source(food.id))
                         .textRole(.detail).foregroundStyle(Palette.secondary)
                 }
@@ -231,7 +231,7 @@ struct FoodDetailView: View {
         }
         .background(Palette.background)
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $logging) { CheckAndLogSheet(item: .new(food)) }
+        .sheet(isPresented: $logging) { CheckAndLogSheet(item: .new(record?.food ?? food)) }
         .onAppear { portion = record.map { $0.portionGrams > 0 ? $0.portionGrams : 100 } }
     }
 
@@ -255,9 +255,10 @@ struct FoodDetailView: View {
                 .textRole(.body)
                 .frame(minHeight: 50)
             Divider()
+            // The pack's name goes on the list, so a new name never lets the food back in (D14).
             Toggle("Never suggest", isOn: Binding(
-                get: { model.profile?.neverWords.contains(food.name) ?? false },
-                set: { $0 ? model.addNever(food.name) : model.removeNever(food.name) }))
+                get: { model.profile?.neverWords.contains(record.name) ?? false },
+                set: { $0 ? model.addNever(record.name) : model.removeNever(record.name) }))
                 .textRole(.body)
                 .frame(minHeight: 50)
         }

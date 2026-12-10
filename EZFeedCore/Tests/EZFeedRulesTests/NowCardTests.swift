@@ -135,6 +135,19 @@ func fixed(_ name: String, _ values: [Nutrient: Double]) -> Food {
         #expect(result.state == .caloriesDone(lightest: apple), "\(result.state)")
     }
 
+    /// Owner, 10 December 2026: a scanned food can have the owner's own name. Both names count for the "never" list.
+    @Test func d14_aNewNameNeverHidesWhatThePackSays() {
+        var bar = Food(id: .packet(barcode: "5000000000093"), name: "Made-up Peanut Bar", per100g: Nutrients([:]),
+                       ingredientsText: "Oats, honey")
+        #expect(NeverList(["peanuts"]).verdict(for: bar) == .blocked("peanuts"))
+        bar.packName = bar.name
+        bar.name = "Gym snack"
+        #expect(bar.ruleName == "Made-up Peanut Bar")
+        #expect(NeverList(["peanuts"]).verdict(for: bar) == .blocked("peanuts"))
+        #expect(NeverList(["gym snack"]).verdict(for: bar) == .blocked("gym snack"))
+        #expect(NeverList(["egg"]).verdict(for: bar) == .allowed)
+    }
+
     @Test func d14_neverListFoodsAreNeverSuggested() {
         let result = card([], [chicken, apple], time: "2026-12-08T13:00", never: NeverList(["chicken"]))
         guard case .suggest(let list) = result.state else { Issue.record("expected suggestions"); return }

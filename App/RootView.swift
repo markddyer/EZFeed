@@ -34,7 +34,11 @@ struct RootView: View {
         .task {
             model.activeSince = Date()
             await model.start()
+            WeekPlanScheduler.schedule(model)
+            // E59: Sunday's plan, at the first open after Sunday 18:00, beside the AI catch-up.
+            async let planned: Void = model.planIfDue()
             await model.catchUpAI()
+            await planned
             #if EZFEED_DEV
             // tools/show-screen.sh waits for this line before it takes the screenshot.
             guard launch.isSample else { return }
@@ -48,7 +52,9 @@ struct RootView: View {
             model.reload()
             Task {
                 await model.readHealthIfReady()
+                async let planned: Void = model.planIfDue()
                 await model.catchUpAI()
+                await planned
             }
         }
     }

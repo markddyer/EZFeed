@@ -18,10 +18,13 @@ final class AppModel {
             case unlog([UUID])
             /// Undo a delete: put these entries back.
             case restore([LogEntry], via: [String])
+            /// Undo "Cooked it" (E1): the batch goes and the row is as it was.
+            case uncook(UUID, PlanRow)
         }
 
         let text: String
-        let undo: Undo
+        /// nil: a message only.
+        let undo: Undo?
         /// "Change amount" shows after one item was logged.
         let changeID: UUID?
     }
@@ -40,6 +43,14 @@ final class AppModel {
     private(set) var myFoods: [FoodRecord] = []
     /// Part 6: copied recipes, newest first.
     private(set) var recipes: [RecipeRecord] = []
+    // Build step 5 (App/Week/): the stored plans and cooked batches, and the plan's state while the app runs.
+    var plans: [PlanRecord] = []
+    var batches: [BatchRecord] = []
+    var plan = PlanState()
+    /// The loaded log entries' IDs, so a plan row knows whether its entry still exists.
+    private(set) var entryIDs: Set<UUID> = []
+    /// The log entries that ate a batch portion, however old.
+    var batchEntryIDs: Set<UUID> = []
     /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
     var copyNotes: [CopyNote] = []
     var banner: Banner?
@@ -62,6 +73,8 @@ final class AppModel {
     @ObservationIgnored let gateway: AIGateway
     /// Packets being read or matched now, so a second tap waits for the first (E4).
     @ObservationIgnored var busyBarcodes: Set<String> = []
+    /// DR-24, E54: the plan's work after a change, one at a time.
+    @ObservationIgnored var planTask: Task<Void, Never>?
     /// E14: one pass over the shared pages at a time (an open and returning signal can both start one).
     @ObservationIgnored var importingShared = false
     /// N12: waiting AI jobs try again when signal returns.
@@ -211,12 +224,14 @@ final class AppModel {
         let records = (try? context.fetch(FetchDescriptor<LogRecord>(
             predicate: #Predicate { $0.foodDay >= since }, sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
         entries = records.map(\.entry)
+        entryIDs = Set(entries.map(\.id))
         myFoods = (try? context.fetch(FetchDescriptor<FoodRecord>(sortBy: [SortDescriptor(\.name)]))) ?? []
         recipes = (try? context.fetch(FetchDescriptor<RecipeRecord>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
         var timed = FetchDescriptor<LogRecord>(predicate: #Predicate { $0.logSeconds >= 0 })
         timed.propertiesToFetch = [\.logSeconds]
         medianLogSeconds = UseCheck.median(((try? context.fetch(timed)) ?? []).map(\.logSeconds))
+        reloadPlan()
         MealReminders.schedule(self)
     }
 
@@ -294,10 +309,14 @@ final class AppModel {
     /// Every change to the profile goes through here, so it is saved at once.
     func editProfile(_ change: (ProfileRecord) -> Void) {
         guard let profile else { return }
+        let before = targets
+        let goal = profile.goal
         change(profile)
         save()
         reload()
         cardStep = 0
+        // DR-24: a new goal plans the rest of today again. E54: other new targets only check the rows.
+        if targets != before { planChanged(.init(mustReplan: profile.goal != goal, mustRecheck: true)) }
     }
 
     /// E27: "Expires 3 March: update in TestFlight." from day 80.
@@ -356,7 +375,7 @@ final class AppModel {
 
     var neverList: NeverList { NeverList(profile?.neverWords ?? []) }
 
-    var recent: [LogEntry] { LogQueries.recent(entries, now: now, calendar: calendar) }
+    var recent: [LogEntry] { namedNow(LogQueries.recent(entries, now: now, calendar: calendar), \.food, \.name) }
 
     /// The meal time now, for "Same as yesterday's [meal]"; after the evening meal, the evening meal.
     var currentMeal: MealTime {
@@ -378,11 +397,16 @@ final class AppModel {
                                calendar: calendar)
         let dayAgo = now.addingTimeInterval(-86_400)
         let recentRefs = Set(entries.filter { $0.eatenAt >= dayAgo }.map(\.food))
+        let onPlan = Set(upcoming.filter { $0.day == today }.map(\.food)).union(gotFoods)
+        let ready = Set(stock.filter { !$0.ready(at: now).isEmpty }.map(\.recipe))
         // N2, N12, E29: a recipe joins the ideas only once it is checked and complete.
         let unusable = Set(recipes.filter { !isUsable($0) }.map { $0.id.uuidString })
         let candidates = myFoods.filter { !($0.refKind == "recipe" && unusable.contains($0.refValue)) }.map { record in
-            NowCandidate(food: record.food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
-                         liked: record.liked, lazyScore: record.lazyScore)
+            let food = record.food
+            // N7: a batch portion that must be eaten soon (N6), today's plan, and "Already got it" (N14) score higher.
+            return NowCandidate(food: food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
+                                liked: record.liked, lazyScore: record.lazyScore, mustEatSoon: ready.contains(food.id),
+                                onPlanOrGot: onPlan.contains(food.id))
         }
         return NowCard.make(targets: targets, limits: check, candidates: candidates, never: neverList,
                             eatenInLastDay: recentRefs, mealsNotRead: 0, window: eatingWindow, now: now,
@@ -404,7 +428,8 @@ final class AppModel {
     // MARK: Logging (one writer, E2)
 
     @discardableResult
-    func log(_ food: Food, grams: Double, at time: Date? = nil, via: String, seconds: Double? = nil) -> LogEntry {
+    func log(_ food: Food, grams: Double, at time: Date? = nil, via: String, seconds: Double? = nil,
+             row: PlanRow? = nil) -> LogEntry {
         let entry = LogWriter.entry(for: food, grams: grams, eatenAt: time ?? now, calendar: calendar)
         let timed = seconds ?? UseCheck.oneTapSeconds(activeSince: activeSince, now: Date())
         context?.insert(LogRecord(entry, via: via, logSeconds: timed))
@@ -420,6 +445,7 @@ final class AppModel {
         cardStep = 0
         showBanner(Banner(text: "Logged: \(entry.name) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
                           changeID: entry.id))
+        planLogged([entry], row: row)
         DevLog.event(.logged)
         return entry
     }
@@ -427,9 +453,12 @@ final class AppModel {
     /// "Same as yesterday's [meal]" logs that meal's items again, now.
     func logAgain(_ items: [LogEntry], via: String, at time: Date? = nil) {
         guard !items.isEmpty else { return }
+        // A new log has the food's name as it is now; the old entry keeps its own (E2).
+        let items = namedNow(items, \.food, \.name)
         let eatenAt = time ?? now
         let day = FoodDay(containing: eatenAt, calendar: calendar)
         var ids: [UUID] = []
+        var new: [LogEntry] = []
         let timed = UseCheck.oneTapSeconds(activeSince: activeSince, now: Date())
         for item in items {
             let entry = LogEntry(id: UUID(), eatenAt: eatenAt, foodDay: day, name: item.name, grams: item.grams,
@@ -437,12 +466,14 @@ final class AppModel {
                                  ingredientsKnown: item.ingredientsKnown)
             context?.insert(LogRecord(entry, via: via, logSeconds: ids.isEmpty ? timed : nil))
             ids.append(entry.id)
+            new.append(entry)
         }
         save()
         reload()
         cardStep = 0
         let text = items.count == 1 ? "Logged: \(items[0].name)" : "Logged: \(items.count) items"
         showBanner(Banner(text: text, undo: .unlog(ids), changeID: items.count == 1 ? ids.first : nil))
+        planLogged(new)
     }
 
     /// DR-12: the reminder's "Same as yesterday's lunch", tapped with the app closed. Nothing is logged if that meal
@@ -458,16 +489,20 @@ final class AppModel {
 
     func update(_ entry: LogEntry) {
         guard let record = record(entry.id) else { return }
+        let before = record.entry
         record.update(from: entry)
         save()
         reload()
+        planEntriesChanged([before, entry])
     }
 
     func delete(_ id: UUID) {
         guard let record = record(id) else { return }
+        let entry = record.entry
         context?.delete(record)
         save()
         reload()
+        planEntriesChanged([entry])
     }
 
     /// DR-13: a swipe delete, with the 5-second Undo bar.
@@ -479,19 +514,37 @@ final class AppModel {
         save()
         reload()
         showBanner(Banner(text: "Deleted: \(entry.name)", undo: .restore([entry], via: [via]), changeID: nil))
+        planEntriesChanged([entry])
+    }
+
+    /// The bar's Undo; nil for a message only.
+    var bannerUndo: (() -> Void)? {
+        guard banner?.undo != nil else { return nil }
+        return { [weak self] in self?.undoBanner() }
     }
 
     func undoBanner() {
         guard let banner else { return }
+        self.banner = nil
+        var changed: [LogEntry] = []
         switch banner.undo {
         case .unlog(let ids):
-            for id in ids { if let record = record(id) { context?.delete(record) } }
+            for id in ids {
+                guard let record = record(id) else { continue }
+                changed.append(record.entry)
+                context?.delete(record)
+            }
         case .restore(let entries, let via):
+            changed = entries
             for (entry, via) in zip(entries, via) { context?.insert(LogRecord(entry, via: via)) }
+        case .uncook(let batch, let row):
+            return undoCooked(batch, row: row)
+        case nil:
+            return
         }
         save()
         reload()
-        self.banner = nil
+        planEntriesChanged(changed)
     }
 
     func entry(_ id: UUID) -> LogEntry? { entries.first { $0.id == id } ?? record(id)?.entry }
@@ -500,7 +553,7 @@ final class AppModel {
         try? context?.fetch(FetchDescriptor<LogRecord>(predicate: #Predicate { $0.id == id })).first
     }
 
-    private func showBanner(_ new: Banner) {
+    func showBanner(_ new: Banner) {
         banner = new
         bannerTask?.cancel()
         bannerTask = Task { [weak self] in
@@ -537,6 +590,32 @@ final class AppModel {
         reload()
     }
 
+    /// Owner, 10 December 2026: a scanned food's name can say very little. The pack's name stays stored for the
+    /// rules; an empty name, or the pack's own, gives it back. Meals logged before keep their name (E2).
+    func rename(_ record: FoodRecord, to typed: String) {
+        guard record.canRename else { return }
+        let words = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let name = String(words.prefix(60)).trimmingCharacters(in: .whitespaces)
+        record.ownName = name == record.name ? "" : name
+        save()
+        reload()
+        // D14: the new name can hold a "never" word.
+        planChanged(.init(mustRecheck: true))
+    }
+
+    /// Lines kept from before a new name (Recent, the plan), with the name each scanned food has now.
+    func namedNow<Line>(_ lines: [Line], _ food: KeyPath<Line, FoodRef>, _ name: WritableKeyPath<Line, String>)
+        -> [Line] {
+        let names = Dictionary(myFoods.filter(\.canRename).map { ($0.ref, $0.shownName) },
+                               uniquingKeysWith: { first, _ in first })
+        guard !names.isEmpty else { return lines }
+        return lines.map { line in
+            var line = line
+            if let now = names[line[keyPath: food]] { line[keyPath: name] = now }
+            return line
+        }
+    }
+
     func setLiked(_ record: FoodRecord, _ liked: Bool) {
         record.liked = liked
         save()
@@ -547,6 +626,7 @@ final class AppModel {
         context?.delete(record)
         save()
         reload()
+        planChanged(.init(mustRecheck: true))
     }
 
     func addNever(_ word: String) {
@@ -556,6 +636,8 @@ final class AppModel {
         profile.neverWords.append(trimmed)
         save()
         reload()
+        // E54: a planned food that is now on the "never" list is swapped.
+        planChanged(.init(mustRecheck: true))
     }
 
     func removeNever(_ word: String) {
@@ -571,8 +653,9 @@ final class AppModel {
         let words = text.trimmingCharacters(in: .whitespaces)
         guard !words.isEmpty else { return [] }
         let folded = words.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
+        // A renamed food is found by the pack's name too.
         let own = myFoods.map(\.food).filter {
-            $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
+            [$0.name, $0.packName].compactMap { $0 }.joined(separator: "\n").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_GB"))
                 .contains(folded)
         }
         let ownRefs = Set(own.map(\.id))

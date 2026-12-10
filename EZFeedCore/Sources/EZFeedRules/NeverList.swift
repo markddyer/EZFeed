@@ -22,7 +22,9 @@ public struct NeverList: Sendable, Equatable {
 
     public func verdict(for food: Food) -> Verdict {
         guard !words.isEmpty else { return .allowed }
-        let text = CoFIDTable.fold(food.name + " " + food.ingredientsText)
+        // Both names count: a new name never hides what the pack says, and one that holds a "never" word is blocked too.
+        let names = [food.name, food.packName].compactMap { $0 }.joined(separator: " ")
+        let text = CoFIDTable.fold(names + " " + food.ingredientsText)
         for word in words where text.contains(Self.stem(word)) {
             return .blocked(word)
         }

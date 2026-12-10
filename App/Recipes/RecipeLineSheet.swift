@@ -19,6 +19,7 @@ struct RecipeLineSheet: View {
     @State private var packets: PacketSearch?
     @State private var searching = false
     @State private var adding: String?
+    @ScaledMetric(relativeTo: .subheadline) private var iconSize = 16.0
 
     var body: some View {
         NavigationStack {
@@ -68,9 +69,7 @@ struct RecipeLineSheet: View {
     /// N2: grams with minus and plus; small steps for small amounts.
     private var amount: some View {
         HStack(spacing: 12) {
-            Button("Less", systemImage: "minus") { grams = max(1, grams - step) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(CapsuleButtonStyle())
+            stepButton("Less", symbol: "minus") { grams = max(1, grams - step) }
             TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
@@ -78,13 +77,20 @@ struct RecipeLineSheet: View {
                 .frame(minWidth: 60)
                 .fixedSize()
             Text("g").textRole(.body).foregroundStyle(Palette.secondary)
-            Button("More", systemImage: "plus") { grams += step }
-                .labelStyle(.iconOnly)
-                .buttonStyle(CapsuleButtonStyle())
+            stepButton("More", symbol: "plus") { grams += step }
             Spacer()
         }
         .frame(minHeight: 50)
         .surface(padding: 14)
+    }
+
+    /// Minus and plus are the same size (owner, 10 December 2026): the minus icon alone is much shorter than the plus.
+    private func stepButton(_ name: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: iconSize, height: iconSize)
+        }
+        .buttonStyle(CapsuleButtonStyle())
+        .accessibilityLabel(name)
     }
 
     private var step: Double { grams < 20 ? 1 : grams < 100 ? 5 : 10 }
@@ -201,7 +207,7 @@ struct RecipeLineSheet: View {
             changed.foodID = foodID
             changed.grams = grams
             if let id = foodID, let food = model.food(choiceID: id) {
-                changed.state = Yields.state(ofFoodNamed: food.name)
+                changed.state = Yields.state(ofFoodNamed: food.ruleName)
             }
         }
         changed.reason = ""

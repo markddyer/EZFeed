@@ -1,7 +1,7 @@
 import Foundation
 
 /// E49: the one limits check, used by the Planner and the "What do I eat now?" card. Logging is never blocked.
-public enum LimitKind: Sendable, Equatable, CaseIterable {
+public enum LimitKind: String, Codable, Sendable, Equatable, CaseIterable {
     // E34: when several limits are reached, the card names the first of energy, salt, saturated fat, sugars,
     // vitamin A. The others follow.
     case energy, salt, saturates, sugars, vitaminA, iodine, liver, oilyFish, protein
@@ -29,32 +29,35 @@ public struct LimitCheck: Sendable {
 
     /// The limits today would break if `adding` were eaten, in E34's order. Empty means it fits.
     public func breaches(adding: [LogEntry] = []) -> [LimitKind] {
-        let added = adding.map { item -> LogEntry in
-            var moved = item
-            moved.foodDay = todayDay
-            return moved
-        }
-        let day = DayTotals(day: todayDay, entries: today + added, standIns: standIns)
-        let week = previousSixDays + today + added
-        let limits = targets.limits
-        var broken: [LimitKind] = []
+        let day = (today + adding).reduce(LimitLoad()) { $0 + LimitLoad($1, standIns: standIns) }
+        let week = previousSixDays.reduce(day) { $0 + LimitLoad($1, standIns: standIns) }
+        return Self.over(day: day, targets: targets).union(Self.over(week: week, targets: targets)).kinds
+    }
 
-        func over(_ nutrient: Nutrient, _ limit: Double) -> Bool {
-            (day.forLimits[nutrient] ?? 0) > limit + 0.000_001
-        }
-        if over(.energyKcal, targets.energyMaxKcal) { broken.append(.energy) }
-        if over(.saltG, limits.saltG) { broken.append(.salt) }
-        if over(.saturatesG, limits.saturatesG) { broken.append(.saturates) }
-        if over(.sugarsG, limits.sugarsG) { broken.append(.sugars) }
-        // E38: vitamin A as retinol, on average over any 7 food days: today and the 6 before.
-        let weekRetinol = DayTotals.retinolForLimits(week, standIns: standIns)
-        if weekRetinol > limits.retinolDailyAverageUg * 7 + 0.000_001 { broken.append(.vitaminA) }
+    /// The daily limits a day's load passes (N3, E9, E36). The Planner's search and `breaches` both use this, so
+    /// there is one copy of each rule (E49).
+    static func over(day: LimitLoad, targets: DayTargets) -> LimitSet {
+        let slack = 0.000_001
+        let limits = targets.limits
+        var broken: LimitSet = []
+        if day.energyKcal > targets.energyMaxKcal + slack { broken.insert(.energy) }
+        if day.saltG > limits.saltG + slack { broken.insert(.salt) }
+        if day.saturatesG > limits.saturatesG + slack { broken.insert(.saturates) }
+        if day.sugarsG > limits.sugarsG + slack { broken.insert(.sugars) }
         // E9: unknown iodine is not guessed, so only known iodine counts.
-        if (day.known[.iodineUg] ?? 0) > limits.iodineUg + 0.000_001 { broken.append(.iodine) }
-        if week.filter({ $0.kind.contains(.liver) }).count > limits.liverPerWeek { broken.append(.liver) }
-        if week.filter({ $0.kind.contains(.oilyFish) }).count > limits.oilyFishPerWeek { broken.append(.oilyFish) }
+        if day.iodineUg > limits.iodineUg + slack { broken.insert(.iodine) }
         // E36: the protein cap; known protein only.
-        if (day.known[.proteinG] ?? 0) > targets.proteinCapG + 0.000_001 { broken.append(.protein) }
+        if day.proteinG > targets.proteinCapG + slack { broken.insert(.protein) }
+        return broken
+    }
+
+    /// The 7-day limits a window's load passes (E38): vitamin A as retinol on average, liver and oily fish portions.
+    static func over(week: LimitLoad, targets: DayTargets) -> LimitSet {
+        let limits = targets.limits
+        var broken: LimitSet = []
+        if week.retinolUg > limits.retinolDailyAverageUg * 7 + 0.000_001 { broken.insert(.vitaminA) }
+        if week.liver > limits.liverPerWeek { broken.insert(.liver) }
+        if week.oilyFish > limits.oilyFishPerWeek { broken.insert(.oilyFish) }
         return broken
     }
 

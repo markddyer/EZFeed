@@ -68,14 +68,17 @@ struct RingView: View {
 /// A value without enough data shows a dash, never zero (E9, E31).
 struct NutrientsTodayCard: View {
     @Environment(AppModel.self) private var model
+    /// Today: what was eaten. Any other day, or today on the Week tab: eaten and planned together (DR-3).
+    let day: FoodDay
+    var withPlan = false
 
     static let shown: [Nutrient] = [.vitaminCMg, .folateUg, .vitaminB12Ug, .ironMg, .calciumMg, .potassiumMg]
 
     var body: some View {
         if let targets = model.targets {
-            let totals = model.todayTotals
+            let totals = withPlan ? model.dayTotals(day) : model.todayTotals
             VStack(alignment: .leading, spacing: 10) {
-                Text("Nutrients today").textRole(.headline).foregroundStyle(Palette.ink)
+                Text(withPlan ? "Nutrients" : "Nutrients today").textRole(.headline).foregroundStyle(Palette.ink)
                 ForEach(Self.shown, id: \.self) { nutrient in
                     if let target = targets.references[nutrient] {
                         bar(Words.name(nutrient), eaten: totals.hasEnoughData(nutrient) ? totals.known[nutrient] ?? 0 : nil,
@@ -113,15 +116,40 @@ struct NutrientsTodayCard: View {
     }
 }
 
-/// The open screen's right half (DR-8): the day. Step 2 has no plan (step 5), so: "No plan yet.", Logged today, and
-/// the last 7 days.
+/// The open screen's right half (DR-8): today's plan and the week; with no plan, "Logged today" and the last 7 days.
 struct DayHalf: View {
     @Environment(AppModel.self) private var model
     @Binding var sheet: CheckItem?
 
     var body: some View {
-        Text("Today's plan").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-        StateLine(text: ScreenLines.noPlan)
+        if model.planOn, model.hasWeekPlan || !model.rows(on: model.today).isEmpty {
+            TodayPlan()
+            week
+        } else {
+            Text(ScreenLines.todaysPlan).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            StateLine(text: ScreenLines.noPlan)
+            logged
+            Text("Last 7 days").textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            RowList(items: model.lastSevenDays) { day in
+                NavigationLink(value: day) { DayRow(day: day) }
+            }
+        }
+    }
+
+    /// DR-8: each day's bar shows how close it is to its targets, as on the Week tab.
+    private var week: some View {
+        let days = model.planDays
+        let report = model.weekReport(days)
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(Words.week(model.planWeek, today: model.today, calendar: model.calendar))
+                .textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            RowList(items: days) { day in
+                NavigationLink(value: day) { WeekDayRow(day: day, report: report?.days[day]) }
+            }
+        }
+    }
+
+    @ViewBuilder private var logged: some View {
         Text("Logged today").textRole(.sectionTitle).foregroundStyle(Palette.ink)
         let eaten = model.todayEntries
         if eaten.isEmpty {
@@ -145,10 +173,6 @@ struct DayHalf: View {
                     .contentShape(.rect)
                 }
             }
-        }
-        Text("Last 7 days").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-        RowList(items: model.lastSevenDays) { day in
-            NavigationLink(value: day) { DayRow(day: day) }
         }
     }
 }

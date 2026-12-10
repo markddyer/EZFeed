@@ -2,6 +2,84 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 10 December 2026: a scanned food's name can be changed
+
+The owner asked for this: a packet's name often does not say what the food is.
+
+Built (no AI, so no cost):
+- A pencil beside the name, on the screen after a scan and on the food's page in the Food tab (`App/Screens/FoodName.swift`).
+  It opens "Edit name"; "Use pack name" takes the old name back.
+- New stored field `FoodRecord.ownName` (added only, E26). The pack's name stays in `name`, and the rules go on reading it.
+- Only scanned and photographed packets can be renamed. Meals logged before keep their name (E2).
+- The choices made are in the plan, "A scanned food's own name" (the owner can change any).
+- The `day` sample has one more made-up food, a scanned packet with a poor name.
+
+Checked on this Mac (simulator), full set on the final code: core tests 170 + 42 pass; app tests 107 pass, 1 skipped (the
+paid accuracy test, on purpose); tap-through tests 15 pass. The real app version (EZFeed) builds. Looked at and tapped in
+the iPhone Duo simulator: the food's page closed, open, and in dark mode with very large text; the screen after a scan,
+closed, in a test build that opened on it (the simulator has no camera).
+
+On the owner's Duo since 10 December 2026, 19:22 (EZFeed Dev, owner's yes): installed and starts, `ai: attest ok`, no
+store error.
+
+**Not checked:** a real scan, and the name edit, on the phone.
+
+Found, older than this change, not fixed: at the largest text size, the words typed in the Food tab's search box run over
+the clear button and the box edge, and "Usual amount" on a food's page breaks inside the words.
+
+## 10 December 2026: build step 5 (week plan and shopping list), Claude's part built
+
+The owner confirmed on 10 December 2026 that the camera is the right way up (Duo open).
+
+Built (ENG-T7, ENG-T12, Design T8 Week tab, Design T10; no AI, so no cost):
+- The Planner's rules (`EZFeedRules/Planner/`): plans each meal from the owner's own foods and recipes against the
+  targets. The "never give way" rules always hold. `Leftovers.swift` keeps the safe times of cooked food (N6, E1);
+  `ShoppingList.swift` makes the list by shop aisle (N14).
+- The plan on the phone (`App/Week/`): made by itself on Sunday at 18:00, or at the first open after it (E59). A log
+  that was not planned plans the rest of today again, with a line and Undo (DR-24). A later meal that now breaks a
+  limit is swapped, with a line and Undo (E54). New stored records: `PlanRecord`, `BatchRecord` (added only, E26).
+- Week tab (DR-3): "Meets 8 of 9 targets", what is low, "Shopping list (20)", Monday to Sunday with a bar and "Swap".
+  Open screen: the chosen day on the right.
+- Today: "Today's plan" with "Ate it", "Cooked it" and "Swap" on each row; what to freeze, move or bin.
+- Shopping list: tick a line, mark a staple, Share, "Add to Reminders" (only adds, to a list named "EZFeed").
+- Recipe page: "Add to this week" and "Cook today".
+- `-sampleData week` now holds 15 more made-up foods, so its plan is sensible.
+
+Choices made while building are in the plan, "Week plan, as built" (the owner can change any).
+
+Checked on this Mac (simulator), full set on the final code: core tests 169 + 42 pass; app tests 102 pass, 1 skipped
+(the paid accuracy test, on purpose); tap-through tests 13 pass. The real app version (EZFeed) builds. Looked at in
+pictures: Week (also dark), Today, a day, Swap, the shopping list and the recipe page; Week and Today also at very
+large text. The pictures led to three fixes: dry weights on the shopping list, no double food in Swap, whole words at very
+large text.
+
+After that full run, one look fix (owner, 10 December 2026): on a recipe line, the minus button is now the same size
+as the plus (`App/Recipes/RecipeLineSheet.swift`). Checked in pictures (dark, and very large text) and with the recipe
+and word tests only (25 pass), not the full set.
+
+Then looked at and tapped in the iPhone Duo simulator (owner's request, 10 December 2026), closed, open, half open and
+in the laptop pose: Week, Today and the shopping list fit in all four. Tapped: minus and plus on a recipe line (same
+size, 10 g steps), a tick on the shopping list, a day on the open Week, "Ate it" on Today's plan, Swap (rice to salmon)
+and its Undo. One fix: the shopping list's white boxes were wider than the buttons below them; the edges now line up
+(`App/Screens/ShoppingListView.swift`).
+
+After both look fixes the full set ran again: core tests 169 + 42 pass; app tests 102 pass, 1 skipped (the paid accuracy
+test, on purpose); tap-through tests 13 pass. The real app version (EZFeed) builds.
+
+On the owner's Duo since 10 December 2026, 16:07 (EZFeed Dev, owner's yes): installed, starts and keeps running, `ai:
+attest ok`, no store error. The app made no plan by itself: the first one starts with the owner's tap on "Make this
+week's plan" (or on Sunday at 18:00), from 10 foods.
+
+**Not checked:** the new screens on the real phone.
+
+Left:
+- On the phone: the Week tab (open and closed), Swap, the shopping list in Reminders, the Sunday 18:00 plan, the "Move to
+  fridge" notice, and how long a week's plan takes (ENG-T12; the app log's `WEEK_PLANNED` line has the time).
+- From step 4, not reported yet: "Search UK packets", sharing a page from Safari, a real recipe copy.
+- `project.yml` changed (Sunday background task, Reminders text). It is on the paid accuracy test's list, so the test
+  is due again by the letter of the rule (DX13). Nothing that the test measures changed.
+- E57 asked for 2 weeks of use before step 5. The owner had used the app for about a day and said to carry on.
+
 ## 9 December 2026: the owner's phone test, Thai foods, packet search
 
 The owner's phone test (EZFeed Dev on the Duo): barcode and label photo work. Three problems:

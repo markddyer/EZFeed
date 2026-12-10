@@ -24,7 +24,8 @@ enum MealReminders {
                 ],
                 intentIdentifiers: [])
         }
-        UNUserNotificationCenter.current().setNotificationCategories(Set(categories))
+        UNUserNotificationCenter.current()
+            .setNotificationCategories(Set(categories + [PlanReminders.notificationCategory]))
     }
 
     static func text(_ meal: MealTime) -> String { "No \(Words.meal(meal)) logged." }
@@ -76,8 +77,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             didReceive response: UNNotificationResponse) async {
-        guard response.actionIdentifier == MealReminders.sameAction else { return }
         let info = response.notification.request.content.userInfo
+        // N6: "Moved it": the portion's 24 hours start now (E1).
+        if response.actionIdentifier == PlanReminders.movedAction {
+            guard let batch = (info["batch"] as? String).flatMap(UUID.init), let portion = info["portion"] as? Int
+            else { return }
+            await MainActor.run {
+                let model = self.model
+                Task { @MainActor in
+                    await model.start()
+                    model.movedToFridge(batch: batch, portion: portion)
+                }
+            }
+            return
+        }
+        guard response.actionIdentifier == MealReminders.sameAction else { return }
         guard let raw = info["meal"] as? String, let meal = MealTime(rawValue: raw),
               let seconds = info["logAt"] as? Double
         else { return }

@@ -50,7 +50,7 @@ struct LoggedDayView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             if let banner = model.banner {
-                LoggedBar(text: banner.text, undo: model.undoBanner, changeAmount: nil)
+                LoggedBar(text: banner.text, undo: model.bannerUndo, changeAmount: nil)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

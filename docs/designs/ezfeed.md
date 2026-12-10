@@ -632,11 +632,46 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   Then one row per day, Monday to Sunday: the day's meals in short ("Oats · Tuna sandwich · Chilli"), a small bar
   for how close that day's plan is to its targets (as a percent, with the number beside it), and "Swap". A tap on a
   day opens it. Open screen: the days on the left half, the chosen day's meals and nutrients on the right half.
+- **Week plan, as built (build step 5, 10 December 2026; Claude's choices, the owner can change any):**
+  - The summary reads "Meets 8 of 9 targets" under the week's name ("This week · 7 to 13 December"). A day's percent
+    is the average of its targets' shares, each share capped at 100%. Days gone by show what was logged.
+  - "Swap" on a week row with more than one meal left opens a short menu of its meals first.
+  - A food or recipe the owner chose (Swap, "Add to this week", "Cook today") is kept when the app plans again. It
+    moves only for a "never give way" rule; Undo after a limit swap (E54) puts it back for good. A "never" word has
+    no Undo there: take the word off the list in Me.
+  - The app plans a week by itself (E59) only after the owner has 10 own foods and not in the week of first use;
+    "Make this week's plan" does it at any time.
+  - The recipe page pins "Add to this week" (filled) and "Cook today" (outlined) when the recipe is checked and the
+    targets are on; "Log it" is then outlined, in the page.
+  - "Cooked when?" (E1) offers the planned day first when the meal was planned before yesterday.
+  - "Move it to the fridge" comes the evening before, but never more than 22 hours before the meal, so the 24 hours
+    of a defrosted portion (N6) cannot run out first.
+  - The shopping list shows what to buy: boiled rice, pasta and lentils as their dry weight (E55's yields), tins as
+    they are, meat, fish and porridge as "240 g cooked" (no yield figure for them). From 100 g, amounts go up to the
+    next 10 g.
+  - Swap never offers a food the same meal already has.
+  - "Add to Reminders" only adds lines to the owner's "EZFeed" list in Apple Reminders. It never changes or deletes
+    one, and skips a line that is already there.
 - **Food tab (DR-4; was "Recipes" in the D9 sketch):** the food library and the recipes in one tab. Top: an "Add"
   button (paste a link, scan, or type) and a search field for foods and recipes. Then "New this week" (the weekly
   hunt's ideas, about 5, each with its reason in a few words ("15 min, one pan") and a "Copy" button); "My foods" (grab foods and packets, liked first,
   with a count; a tap opens a food to change its usual portion, mark it liked or put it on the "never" list, D14); and
   "Recipes" (photo, hands-on minutes, lazy score). Recipes copied from Safari's Share button land here too.
+- **A scanned food's own name (owner, 10 December 2026: "I'd like to be able to edit the name of that food within the
+  app"):** a pencil beside the name, on the screen after a scan and on the food's own page, opens "Edit name". Built
+  as follows (Claude's choices, the owner can change any):
+  - Only scanned and photographed packets have the pencil. The UK food table's foods and recipes keep their names,
+    because other rules look them up by name (E55).
+  - The app keeps both names (`FoodRecord.ownName` beside `name`; added only, E26). The owner's name is the one on
+    screen: My foods, "What do I eat now?", Recent, the plan, the shopping list. The rules go on reading the pack's
+    name: liver (N3), the vitamins link (N9) and the meals a food fits (Part 3). So a new name never changes what a
+    food is.
+  - The "never" list checks both names (D14). "Never suggest" puts the pack's name on the list.
+  - Search finds a food by either name. "Use pack name" takes the old name back. A label read never changes the
+    owner's name (E3).
+  - Meals logged before keep their name (E2); a new log, also one from Recent, has the new name.
+  - The vitamins match sends Claude the pack's name, not the owner's. The owner's name can be one of the choices in a
+    recipe check or a typed list, as My foods' names already were (N10).
 - **Me tab (DR-5):** top: "Logged days: 9 of 10" (CEO-11) and the goal with its aim and range (for example "Aim
   1,550 kcal · range 1,400 to 1,550"), and the need it comes from ("Need 2,150 kcal: watch, 14-day average",
   CEO-13). Then "Your daily targets" (heading renamed 9 December 2026, owner option A; the weekly rows say "a

@@ -152,7 +152,7 @@ struct ScanView: View {
             }
             .textRole(.headline)
             VStack(alignment: .leading, spacing: 4) {
-                Text(food.name).textRole(.answer).foregroundStyle(Palette.ink)
+                FoodName(food: food, role: .answer)
                 if let record {
                     Text(Words.source(record)).textRole(.detail).foregroundStyle(Palette.secondary)
                 }
@@ -166,7 +166,7 @@ struct ScanView: View {
                     step = .scanning
                 }
                 .buttonStyle(OutlinedButtonStyle())
-                Button("Log it") { step = .check(food) }
+                Button("Log it") { step = .check(record?.food ?? food) }
                     .buttonStyle(OutlinedButtonStyle())
             }
             Spacer()

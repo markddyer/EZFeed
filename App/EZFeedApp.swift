@@ -21,5 +21,9 @@ struct EZFeedApp: App {
             RootView(launch: delegate.model.launch)
                 .environment(delegate.model)
         }
+        // E59: Sunday 18:00, with the app closed.
+        .backgroundTask(.appRefresh(WeekPlanScheduler.identifier)) {
+            await WeekPlanScheduler.run(delegate.model)
+        }
     }
 }

@@ -375,7 +375,7 @@ enum Words {
         lines += CopyStep.allCases.map(copyStep)
         lines += [CopyProblem.blocked, .notFound, .noRecipe, .noSignal, .notALink].map(copyProblem)
         lines += [checked(fixes: 2), pageRecipes(3), missing(["sumac"]) ?? "", unclearLines(2)]
-        lines += ScreenLines.all
+        lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests
         return lines
     }
 }
@@ -411,6 +411,9 @@ enum ScreenLines {
     // Owner, 9 Dec 2026: a scan saves and stops; logging is its own tap.
     static let saved = "Saved to My foods."
     static let alreadySaved = "Already in My foods."
+    // Owner, 10 Dec 2026: a scanned food's own name.
+    static let editName = "Edit name"
+    static let usePackName = "Use pack name"
     // Build step 4: recipe copy (DR-10, DR-25, N1, N2, N12, E13, E29).
     static let pasteLink = "Paste a link"
     static let copyRecipe = "Copy recipe"
@@ -444,7 +447,7 @@ enum ScreenLines {
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
-                      alreadySaved, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
+                      alreadySaved, editName, usePackName, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
                       checkFailed, fromPage, perServing, workedOut, pageSays, figuresDisagree, usePageFigures,
                       useWorkedOut, method, fixes, negligible, toServe, noMatch, unclear, corrected, freezesWell,
                       openPage, searchPackets, noPackets, searchFailed]

@@ -13,6 +13,8 @@ enum DevLog {
         case cofidLoaded = "COFID_LOADED"
         case healthRead = "HEALTH_READ"
         case logged = "LOGGED"
+        /// E18: how long the week's plan took, with how many foods and days.
+        case weekPlanned = "WEEK_PLANNED"
     }
 
     /// The only names a number can have: no free text, so no food name can be written (DX-T5).
