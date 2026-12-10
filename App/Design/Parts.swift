@@ -158,6 +158,8 @@ struct FoodThumb: View {
             .foregroundStyle(Palette.ink)
             .frame(width: size, height: size)
             .background(tint.opacity(0.7), in: .rect(cornerRadius: size > 30 ? 10 : 8))
+            // A picture, not words: VoiceOver reads the name beside it.
+            .accessibilityHidden(true)
     }
 }
 

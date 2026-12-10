@@ -7,7 +7,7 @@ private struct Lenient<Value: Decodable>: Decodable {
     init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
 }
 
-private func decodeList<Value: Decodable>(_ data: Data) -> [Value] {
+func decodeList<Value: Decodable>(_ data: Data) -> [Value] {
     guard !data.isEmpty else { return [] }
     return ((try? JSONDecoder().decode([Lenient<Value>].self, from: data)) ?? []).compactMap(\.value)
 }

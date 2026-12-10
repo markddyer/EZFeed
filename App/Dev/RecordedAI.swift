@@ -23,6 +23,13 @@ enum RecordedAI {
         return choices.max { score($0) < score($1) }
     }
 
+    /// "my soup" is the owner's own recipe (E40), as the request tells the AI. The words the request adds in brackets
+    /// are left out of the comparison.
+    static func pick(_ item: FoodPickRequest.Item) -> AIChoice? {
+        if item.name.contains(" my "), let own = item.choices.first(where: { $0.name.hasSuffix("(own recipe)") }) { return own }
+        return closest(String(item.name.prefix { $0 != "(" }), item.choices)
+    }
+
     static let kitchenItems: [TypedItemsAnswer.Item] = [
         .init(words: "Greek yoghurt", name: "yogurt greek style plain", grams: 150),
         .init(words: "apples", name: "apples eating raw", grams: 120),
@@ -39,6 +46,32 @@ enum RecordedAI {
         .init(words: "carrots", name: "carrots old raw", grams: 80),
         .init(words: "hummus", name: "houmous", grams: 50),
     ]
+
+    /// Type it (ENG-T16): a mixed item split into its parts (E39), an own recipe portion (E40), an item no food fits,
+    /// and words with no food in them. Any other words get the kitchen list.
+    static func typedItems(_ words: String) -> [TypedItemsAnswer.Item] {
+        let typed = words.lowercased()
+        if typed.contains("sandwich") {
+            return [.init(words: "tuna sandwich", name: "bread wholemeal average", grams: 80),
+                    .init(words: "tuna sandwich", name: "tuna canned in brine", grams: 70),
+                    .init(words: "tuna sandwich", name: "mayonnaise retail", grams: 15)]
+        }
+        if typed.contains("soup") { return [.init(words: words, name: "lentil soup", grams: 400)] }
+        if typed.contains("chilli") { return [.init(words: words, name: "chilli con carne", grams: 400)] }
+        if typed.contains("zorblatt") {
+            return [.init(words: "zorblatt", name: "zorblatt", grams: 100),
+                    .init(words: "an apple", name: "apples eating raw", grams: 120)]
+        }
+        return typed.contains("nothing") ? [] : kitchenItems
+    }
+
+    /// A made-up fridge.
+    static let fridge = FridgeAnswer(foods: [
+        .init(name: "milk semi skimmed pasteurised", grams: 200), .init(name: "yogurt greek style plain", grams: 150),
+        .init(name: "eggs chicken whole boiled", grams: 60), .init(name: "cheese cheddar english", grams: 30),
+        .init(name: "carrots old raw", grams: 80), .init(name: "houmous", grams: 50),
+        .init(name: "butter salted", grams: 10), .init(name: "onions raw", grams: 60),
+    ])
 
     static let oatBar = LabelAnswer(
         name: "Made-up Oat Bar", foodType: "oat bar", energyKcal: .init(shown: true, amount: 441),
@@ -72,15 +105,16 @@ extension RecordedAI {
 struct RecordedTransport: AITransport {
     func send(_ request: AISend) async throws -> AIExchange {
         let reply: AIReply = switch request {
-        case .typedWords: .typedItems(TypedItemsAnswer(items: RecordedAI.kitchenItems))
-        case .foodPick(let pick):
+        case .typedWords(let typed): .typedItems(TypedItemsAnswer(items: RecordedAI.typedItems(typed.words)))
+        case .foodPick(let pick, _):
             .foodPick(FoodPickAnswer(picks: pick.items.enumerated().map { index, item in
-                .init(item: index, choiceID: RecordedAI.closest(item.name, item.choices)?.id ?? "none")
+                .init(item: index, choiceID: RecordedAI.pick(item)?.id ?? "none")
             }))
         case .label: .label(RecordedAI.oatBar)
         case .packetMatch(let match): .packetMatch(PacketMatchAnswer(choiceID: match.choices.first?.id ?? "none"))
         case .recipeCheck(let check): .recipeCheck(RecordedAI.recipeCheck(check))
         case .linePick(let pick): .linePick(LinePickAnswer(lines: RecordedAI.lines(pick.lines)))
+        case .fridge: .fridge(RecordedAI.fridge)
         }
         return AIExchange(reply: reply, tokensIn: 0, tokensOut: 0, model: "recorded")
     }

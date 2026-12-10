@@ -589,6 +589,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Nothing logged: "Nothing logged today." Numbers read 0.
   - A typed meal waiting for the AI: "1 meal not read yet." The "What do I eat now?" card stops
     suggesting until the meal is read (or the owner deletes it), because the totals are too low until then.
+    (Built with E30 instead, approved later: the card goes on, and counts the meal as a quarter of the day's energy.)
   - Energy target reached: "Target reached: 2,510 / 2,500 kcal." The card then follows rule N7 ("Calories done for today" and the lowest-energy choice). In "lose some weight", above the day ceiling (N5): "120 kcal over limit." in warning red.
   - A limit passed (salt, saturated fat, sugars, vitamin A, N3): the bar and its words turn warning red: "Salt 6.4 g: over limit." Warning red: #B3261E in light mode (6.0:1 on the background, 6.5:1 on white), #FF5C5C in
     dark mode (5.7:1 on #1C1A17). It is close to the calories coral, so a warning always carries its words and a
@@ -672,6 +673,29 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Meals logged before keep their name (E2); a new log, also one from Recent, has the new name.
   - The vitamins match sends Claude the pack's name, not the owner's. The owner's name can be one of the choices in a
     recipe check or a typed list, as My foods' names already were (N10).
+- **Typed meals and the fridge photo, as built (build step 6, 10 December 2026; Claude's choices, the owner can change
+  any):**
+  - "Type it" keeps its search of the phone's own foods. "Read this meal", above the list, sends the words to the AI.
+    The keyboard's search key does the same only when the phone finds nothing.
+  - Two requests for one meal: split the words, then pick a food for each item from a short list of 8 (at most 3 own
+    foods first, E40). "AI use" counts the two as one typed meal. The log names the second `mealPick` or `fridgePick`.
+  - Cooked foods come before raw ones in a short list ("chicken breast" is cooked), because a typed meal was eaten.
+  - An own recipe, packet or food counts as one of its portions, unless the owner typed an amount ("half", "200 g").
+  - Everyday words find the table's words ("hummus": houmous, "gin": spirits, "jacket potato"). One list for the
+    owner's search and for typed meals (`EverydayWords`); recipe copy keeps its own list, so its accuracy is unchanged.
+  - The meal is saved before it is read (`MealRecord`, new, E26), so no signal loses nothing. It waits on Today and on
+    its day's list: "Waiting to read", then "Check and log". After 3 answers the checks refuse, only the owner's tap
+    tries again. "Pick foods" logs it by hand. Nothing is ever logged before "Log all" (E19).
+  - While a typed meal waits, the card goes on suggesting and counts it as a quarter of the day's energy (E30, approved
+    after DR-9's "stops suggesting"). The line is "1 meal not read yet.", then "1 meal to check.". Its meal time gets no
+    "not logged" reminder.
+  - Undo after "Log all" takes every item away. A meal opened from its row goes back to waiting; one typed just now does
+    not.
+  - "Ideas from my fridge" is off while targets are off (DR-26). Ideas are foods that can be eaten alone, at most 3,
+    ranked as the card ranks (N7). Raw ingredients are in the list of foods found, never an idea.
+  - The fridge's shopping lines are ticked on the fridge screen only; "Tick 3 on your list" saves them (E19, N14). A
+    line matches when the food is the same or the words match both ways, so "coconut milk" is not "milk".
+  - The fridge photo fails at once when the AI is busy (the owner is waiting), and is never tried again or kept (N12).
 - **Me tab (DR-5):** top: "Logged days: 9 of 10" (CEO-11) and the goal with its aim and range (for example "Aim
   1,550 kcal · range 1,400 to 1,550"), and the need it comes from ("Need 2,150 kcal: watch, 14-day average",
   CEO-13). Then "Your daily targets" (heading renamed 9 December 2026, owner option A; the weekly rows say "a

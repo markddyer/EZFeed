@@ -104,8 +104,8 @@ targetTemplates:
           - com.tracker.ezfeed${bundleSuffix}.weekplan
         # ENG-T22, CEO-6: Apple Health is read only. One short sentence (DR-30).
         NSHealthShareUsageDescription: Weight, height and energy set your targets.
-        # ENG-T22: the camera reads barcodes and food labels. One short sentence (DR-30).
-        NSCameraUsageDescription: The camera reads barcodes and food labels.
+        # ENG-T22, Part 7: the camera reads barcodes, food labels and a fridge photo. One short sentence (DR-30).
+        NSCameraUsageDescription: The camera reads barcodes, labels and your fridge.
         # Part 8: the shopping list in Apple Reminders, only when the owner taps it. One short sentence (DR-30).
         NSRemindersFullAccessUsageDescription: Your shopping list goes into Reminders.
         # Only Apple's own encryption: TestFlight then does not ask the export question.

@@ -9,27 +9,32 @@ import os
 enum AISend: Sendable {
     case label(LabelPhotoRequest, photos: [Data])
     case typedWords(TypedWordsRequest)
-    case foodPick(FoodPickRequest)
+    /// N2's second half, for a typed meal (and the kitchen list) or for a fridge photo.
+    case foodPick(FoodPickRequest, job: AIJob = .mealPick)
     case packetMatch(PacketMatchRequest)
     /// Part 6: the recipe check, with ingredient matching (N2).
     case recipeCheck(RecipeCheckRequest)
     /// E10: a page with no `Recipe` data: foods and grams for the copied lines.
     case linePick(LinePickRequest)
+    /// Part 7: "Ideas from my fridge".
+    case fridge(FridgePhotoRequest, photo: Data)
 
     var job: AIJob {
         switch self {
         case .label: .labelPhoto
-        case .typedWords, .foodPick: .typedMeal
+        case .typedWords: .typedMeal
+        case .foodPick(_, let job): job
         case .packetMatch: .packetMatch
         case .recipeCheck: .recipeCheck
         case .linePick: .recipeMatch
+        case .fridge: .fridgePhoto
         }
     }
 
     /// The most tokens an answer may use (CEO-8 (1): a longer answer is cut off and fails, never billed further).
     var maximumResponseTokens: Int {
         switch self {
-        case .label: 1_500
+        case .label, .fridge: 1_500
         case .typedWords, .foodPick: 2_000
         case .packetMatch: 200
         case .recipeCheck: 5_000
@@ -42,10 +47,11 @@ enum AISend: Sendable {
         switch self {
         case .label(let label, _): (LabelPhotoRequest.instructions, label.prompt)
         case .typedWords(let words): (TypedWordsRequest.instructions, words.prompt)
-        case .foodPick(let pick): (FoodPickRequest.instructions, pick.prompt)
+        case .foodPick(let pick, _): (FoodPickRequest.instructions, pick.prompt)
         case .packetMatch(let match): (PacketMatchRequest.instructions, match.prompt)
         case .recipeCheck(let check): (RecipeCheckRequest.instructions, check.prompt)
         case .linePick(let pick): (LinePickRequest.instructions, pick.prompt)
+        case .fridge(let fridge, _): (FridgePhotoRequest.instructions, fridge.prompt)
         }
     }
 }
@@ -58,6 +64,7 @@ enum AIReply: Sendable, Equatable {
     case packetMatch(PacketMatchAnswer)
     case recipeCheck(RecipeCheckAnswer)
     case linePick(LinePickAnswer)
+    case fridge(FridgeAnswer)
 }
 
 struct AIExchange: Sendable {
@@ -97,7 +104,8 @@ protocol AITransport: Sendable {
     var canCallAI: Bool { transport != nil }
 
     /// Sends one request and checks its answer. A busy answer waits 30 seconds, 2 minutes, then 10 minutes (E12);
-    /// any other failure returns at once with its code, for the job's N12 row.
+    /// any other failure returns at once with its code, for the job's N12 row. A job N12 never retries (the fridge
+    /// photo: the owner is looking at the screen) does not wait either.
     func run<Checked>(_ request: AISend,
                       check: (AIReply) -> Result<Checked, AICheckFailure>) async -> Result<Checked, AIFailure> {
         let job = request.job
@@ -123,7 +131,7 @@ protocol AITransport: Sendable {
                 let (kind, text) = AIErrorMapping.kind(of: error)
                 let failure = AIFailure.classify(kind: kind, text: text, now: now(), calendar: calendar)
                 let model = AIModels.model(for: job.tier).id
-                if failure.code == .busy, let wait = BusyWaits.wait(beforeRetry: retry + 1) {
+                if failure.code == .busy, job.retry != .never, let wait = BusyWaits.wait(beforeRetry: retry + 1) {
                     retry += 1
                     let next = now().addingTimeInterval(wait)
                     record(AIJobLogEntry(job: job, model: model, failure: failure, at: now(), tryNumber: retry,

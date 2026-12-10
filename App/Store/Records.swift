@@ -111,7 +111,7 @@ import SwiftData
     var loggedAt: Date = Date()
     /// ENG-T21: seconds from starting to log to saving; -1 when not measured.
     var logSeconds: Double = -1
-    /// How it was logged: card, recent, sameAsYesterday, typeIt, food.
+    /// How it was logged: card, recent, sameAsYesterday, typeIt, fridge, food.
     var via: String = ""
 
     init() {}
@@ -206,9 +206,27 @@ import SwiftData
     init() {}
 }
 
+/// N12, E4: a typed meal not logged yet: the owner's words and the time, then what the AI read. It goes when the owner
+/// logs or deletes it (build step 6).
+@Model final class MealRecord {
+    var id: UUID = UUID()
+    var createdAt: Date = Date()
+    var words: String = ""
+    var eatenAt: Date = Date()
+    /// "waiting" (not read yet) or "read" (the owner confirms it).
+    var state: String = "waiting"
+    /// Answers the checks refused; automatic tries stop after 3. No signal does not count.
+    var tries: Int = 0
+    /// JSON of `[MealItem]`: what was read, with the owner's changes.
+    var itemsJSON: Data = Data()
+
+    init() {}
+}
+
 enum StoreSchema {
     static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self,
-                                                     RecipeRecord.self, PlanRecord.self, BatchRecord.self]
+                                                     RecipeRecord.self, PlanRecord.self, BatchRecord.self,
+                                                     MealRecord.self]
 }
 
 /// Nutrients as a JSON object of nutrient name to amount. Names a build does not know are skipped, so an older

@@ -8,11 +8,22 @@ struct LoggedDayView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let day: FoodDay
     @State private var sheet: CheckItem?
+    @State private var mealSheet: MealSheet.Route?
 
     var body: some View {
         let entries = model.entries(on: day)
+        let typed = model.waitingMeals(on: day)
         List {
-            if entries.isEmpty {
+            // N12: typed meals of this day that are not logged yet.
+            ForEach(typed) { meal in
+                Button { mealSheet = .init(id: meal.id) } label: { WaitingMealRow(meal: meal) }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Palette.surface)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button("Delete", systemImage: "trash", role: .destructive) { model.deleteMeal(meal.id, undo: true) }
+                    }
+            }
+            if entries.isEmpty, typed.isEmpty {
                 Text(day == model.today ? ScreenLines.nothingLogged : "Not logged")
                     .textRole(.body)
                     .foregroundStyle(Palette.secondary)
@@ -58,6 +69,7 @@ struct LoggedDayView: View {
         }
         .smoothChange(model.banner)
         .sheet(item: $sheet) { CheckAndLogSheet(item: $0) }
+        .sheet(item: $mealSheet) { MealSheet(id: $0.id) }
     }
 
     private var title: String {

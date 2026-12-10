@@ -375,7 +375,7 @@ enum Words {
         lines += CopyStep.allCases.map(copyStep)
         lines += [CopyProblem.blocked, .notFound, .noRecipe, .noSignal, .notALink].map(copyProblem)
         lines += [checked(fixes: 2), pageRecipes(3), missing(["sumac"]) ?? "", unclearLines(2)]
-        lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests
+        lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests + ScreenLines.mealLines + mealLinesForTests
         return lines
     }
 }

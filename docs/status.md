@@ -2,6 +2,39 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 10 December 2026: build step 6 (typed meals and the fridge photo), Claude's part built
+
+Built (ENG-T16 typed meals, Part 7). Checked with recorded answers only, so no AI cost:
+- "Type it" has "Read this meal": the AI splits the words into foods, then picks a food for each from a short list, own
+  foods first (E40). The owner checks, changes or removes each one, then "Log all", with one Undo. An item with "No
+  match" holds the meal back until a food is picked (E39).
+- A typed meal is saved before it is read (`MealRecord`, new, added only, E26). With no signal it waits on Today and on
+  its day's list, and is read when signal returns. "Pick foods" logs it by hand.
+- "Ideas from my fridge" on Today's card: one photo, the foods found, at most 3 ideas with "Ate it", and the shopping
+  lines the owner already has, ticked only on a tap.
+- Everyday UK words find the food table's words ("hummus", "gin", "jacket potato"), also in the owner's own search.
+- New parts: `App/Meals/`, `EZFeedAI/TypedMeal.swift`, `EZFeedAI/FridgePhoto.swift`, `EZFeedRules/ShoppingMatch.swift`,
+  `EZFeedRules/Log/EverydayWords.swift`.
+
+Choices made while building are in the plan, "Typed meals and the fridge photo, as built" (the owner can change any).
+
+Checked on this Mac (simulator), full set on the final code: core tests 177 + 51 pass; app tests 122 pass, 1 skipped
+(the paid accuracy test, on purpose); tap-through tests 19 pass. The real app version (EZFeed) builds. Looked at and
+tapped in the iPhone Duo simulator: closed (light, and dark with the largest text) and open; Today with a waiting meal
+also in the laptop pose.
+
+On the owner's Duo since 10 December 2026, 20:09 (EZFeed Dev, owner's yes): installed, starts and keeps running, `ai:
+attest ok`, no store error.
+
+**Not checked:** a real AI answer for a typed meal or a fridge photo; the new screens on the phone.
+
+Left:
+- On the phone: type a real meal, type one with no signal, take a real fridge photo.
+- The paid accuracy test is due again (DX13): the AI gateway, the transport, the job list and `project.yml` changed.
+  The recipe reader, matching and prompts did not change.
+- Seen, not fixed: in the laptop pose the fold cuts the card's second line ("232 g · 264 kcal") until the top half is
+  scrolled.
+
 ## 10 December 2026: a scanned food's name can be changed
 
 The owner asked for this: a packet's name often does not say what the food is.

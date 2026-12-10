@@ -14,8 +14,10 @@ final class AppModel {
     /// the same bar with Undo.
     struct Banner: Equatable {
         enum Undo: Equatable {
-            /// Undo a log: delete these entries.
-            case unlog([UUID])
+            /// Undo a log: delete these entries. A typed meal that had waited (N12) goes back to waiting.
+            case unlog([UUID], meal: TypedMealCopy? = nil)
+            /// Undo a typed meal's delete.
+            case retype(TypedMealCopy)
             /// Undo a delete: put these entries back.
             case restore([LogEntry], via: [String])
             /// Undo "Cooked it" (E1): the batch goes and the row is as it was.
@@ -51,6 +53,10 @@ final class AppModel {
     private(set) var entryIDs: Set<UUID> = []
     /// The log entries that ate a batch portion, however old.
     var batchEntryIDs: Set<UUID> = []
+    /// N12: typed meals not logged yet, oldest first (App/Meals/TypedMeals.swift).
+    private(set) var waitingMeals: [MealRecord] = []
+    /// E4: the read under way for each waiting meal, and its own job ID.
+    var mealReads: [UUID: UUID] = [:]
     /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
     var copyNotes: [CopyNote] = []
     var banner: Banner?
@@ -222,12 +228,15 @@ final class AppModel {
         }
         let since = today.adding(days: -21, calendar: calendar).description
         let records = (try? context.fetch(FetchDescriptor<LogRecord>(
-            predicate: #Predicate { $0.foodDay >= since }, sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
+            predicate: #Predicate { $0.foodDay >= since },
+            // Items of one typed meal share their time, so they keep the order they were logged in.
+            sortBy: [SortDescriptor(\.eatenAt), SortDescriptor(\.loggedAt)]))) ?? []
         entries = records.map(\.entry)
         entryIDs = Set(entries.map(\.id))
         myFoods = (try? context.fetch(FetchDescriptor<FoodRecord>(sortBy: [SortDescriptor(\.name)]))) ?? []
         recipes = (try? context.fetch(FetchDescriptor<RecipeRecord>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
+        waitingMeals = (try? context.fetch(FetchDescriptor<MealRecord>(sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
         var timed = FetchDescriptor<LogRecord>(predicate: #Predicate { $0.logSeconds >= 0 })
         timed.propertiesToFetch = [\.logSeconds]
         medianLogSeconds = UseCheck.median(((try? context.fetch(timed)) ?? []).map(\.logSeconds))
@@ -391,12 +400,10 @@ final class AppModel {
     static let ownFoodsForIdeas = 10
 
     var card: NowCard {
-        guard let targets else { return NowCard(state: .off, mealsNotRead: 0) }
-        guard myFoods.count >= Self.ownFoodsForIdeas else { return NowCard(state: .addFoods, mealsNotRead: 0) }
-        let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries,
-                               calendar: calendar)
-        let dayAgo = now.addingTimeInterval(-86_400)
-        let recentRefs = Set(entries.filter { $0.eatenAt >= dayAgo }.map(\.food))
+        guard targets != nil else { return NowCard(state: .off, mealsNotRead: mealsNotRead) }
+        guard myFoods.count >= Self.ownFoodsForIdeas else {
+            return NowCard(state: .addFoods, mealsNotRead: mealsNotRead)
+        }
         let onPlan = Set(upcoming.filter { $0.day == today }.map(\.food)).union(gotFoods)
         let ready = Set(stock.filter { !$0.ready(at: now).isEmpty }.map(\.recipe))
         // N2, N12, E29: a recipe joins the ideas only once it is checked and complete.
@@ -408,9 +415,18 @@ final class AppModel {
                                 liked: record.liked, lazyScore: record.lazyScore, mustEatSoon: ready.contains(food.id),
                                 onPlanOrGot: onPlan.contains(food.id))
         }
+        return nowCard(candidates)
+    }
+
+    /// N7 over any foods: the owner's library (the card), or what a fridge photo shows (Part 7).
+    func nowCard(_ candidates: [NowCandidate]) -> NowCard {
+        guard let targets else { return NowCard(state: .off, mealsNotRead: mealsNotRead) }
+        let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries,
+                               calendar: calendar)
+        let dayAgo = now.addingTimeInterval(-86_400)
         return NowCard.make(targets: targets, limits: check, candidates: candidates, never: neverList,
-                            eatenInLastDay: recentRefs, mealsNotRead: 0, window: eatingWindow, now: now,
-                            calendar: calendar)
+                            eatenInLastDay: Set(entries.filter { $0.eatenAt >= dayAgo }.map(\.food)),
+                            mealsNotRead: mealsNotRead, window: eatingWindow, now: now, calendar: calendar)
     }
 
     /// CEO-11: "Logged days: 9 of 10", from the first day of use to yesterday (today is not over).
@@ -480,7 +496,9 @@ final class AppModel {
     /// was logged since.
     func logSameAsBefore(_ meal: MealTime, at time: Date) {
         let day = FoodDay(containing: time, calendar: calendar)
-        let alreadyLogged = entries(on: day).contains { mealTimes.meal(at: $0.eatenAt, calendar: calendar) == meal }
+        // A typed meal not logged yet (N12) counts too, or the meal would be logged twice.
+        let alreadyLogged = (entries(on: day).map(\.eatenAt) + waitingMeals(on: day).map(\.eatenAt))
+            .contains { mealTimes.meal(at: $0, calendar: calendar) == meal }
         guard !alreadyLogged else { return }
         let items = LogQueries.sameAsYesterday(meal, entries: entries, today: day, mealTimes: mealTimes,
                                                calendar: calendar)
@@ -528,12 +546,15 @@ final class AppModel {
         self.banner = nil
         var changed: [LogEntry] = []
         switch banner.undo {
-        case .unlog(let ids):
+        case .unlog(let ids, let meal):
             for id in ids {
                 guard let record = record(id) else { continue }
                 changed.append(record.entry)
                 context?.delete(record)
             }
+            if let meal { context?.insert(MealRecord(meal)) }
+        case .retype(let meal):
+            context?.insert(MealRecord(meal))
         case .restore(let entries, let via):
             changed = entries
             for (entry, via) in zip(entries, via) { context?.insert(LogRecord(entry, via: via)) }
@@ -659,7 +680,7 @@ final class AppModel {
                 .contains(folded)
         }
         let ownRefs = Set(own.map(\.id))
-        let cofid = (table?.search(words, limit: 40) ?? []).map(\.asFood).filter { !ownRefs.contains($0.id) }
+        let cofid = (table?.everydaySearch(words, limit: 40) ?? []).map(\.asFood).filter { !ownRefs.contains($0.id) }
         return own + cofid
     }
 

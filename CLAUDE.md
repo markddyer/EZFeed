@@ -8,7 +8,9 @@ a working engineer: ask him questions in plain words (global rules).
 **Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
 2026; the paid accuracy test passed (baseline `5f8ae55`, `docs/eval.md`); the phone checks are left. Step 5 (week
-plan and shopping list) built on 10 Dec 2026; its phone checks are left. History and progress: `docs/status.md`.
+plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo) built on
+10 Dec 2026, checked with recorded answers only; its phone checks are left. Next: step 7 (weekly recipe hunt; its
+spikes 0a and 0b come first). History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -45,7 +47,8 @@ plan and shopping list) built on 10 Dec 2026; its phone checks are left. History
 - `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
   cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
-  records), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+  records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Health/` (read only), `App/Me/`
+  (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
   field (add only, E26; a test checks it). `tools/`: doctor and show-screen. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).

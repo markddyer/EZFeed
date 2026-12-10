@@ -34,6 +34,7 @@ enum MealReminders {
         guard !model.launch.isSample, model.storeState == .open else { return }
         let enabled = (model.profile?.mealReminders ?? false) && !model.needsProfile
         let plan = enabled ? MealReminderPlan.due(now: model.now, entries: model.entries,
+                                                  typedAt: model.waitingMeals.map(\.eatenAt),
                                                   mealTimes: model.mealTimes, calendar: model.calendar) : []
         let calendar = model.calendar
         Task {

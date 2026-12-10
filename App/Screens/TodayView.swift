@@ -13,6 +13,7 @@ struct TodayView: View {
     @State private var scan = false
     @State private var sheet: CheckItem?
     @State private var weightSheet = false
+    @State private var mealSheet: MealSheet.Route?
 
     enum Shape: Equatable { case closed, open, laptop(CGRect) }
 
@@ -45,6 +46,7 @@ struct TodayView: View {
         .sheet(isPresented: $scan) { ScanView() }
         .sheet(item: $sheet) { CheckAndLogSheet(item: $0) }
         .sheet(isPresented: $weightSheet) { WeightSheet() }
+        .sheet(item: $mealSheet) { MealSheet(id: $0.id) }
         .sensoryFeedback(.success, trigger: model.banner?.text) { _, new in new?.hasPrefix("Logged") == true }
     }
 
@@ -62,6 +64,7 @@ struct TodayView: View {
                 notes
                 if let status = model.status { NumbersLine(status: status, targetsOn: model.targets != nil) }
                 NowCardView(part: .whole)
+                typedMeals
                 recent
                 TodayPlan()
             }
@@ -73,6 +76,7 @@ struct TodayView: View {
                     notes
                     if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
                     NowCardView(part: .whole)
+                    typedMeals
                     recent
                     NutrientsTodayCard(day: model.today)
                 }
@@ -93,6 +97,7 @@ struct TodayView: View {
                 column(top: 8) {
                     notes
                     NowCardView(part: .buttons)
+                    typedMeals
                     recent
                     TodayPlan()
                 }
@@ -145,6 +150,15 @@ struct TodayView: View {
         }
         if let line = model.expiryLine {
             Label(line, systemImage: "clock.badge.exclamationmark").textRole(.detail).foregroundStyle(Palette.ink)
+        }
+    }
+
+    /// N12: typed meals not logged yet, whatever day they are from, so none is forgotten.
+    @ViewBuilder private var typedMeals: some View {
+        if !model.waitingMeals.isEmpty {
+            RowList(items: model.waitingMeals) { meal in
+                Button { mealSheet = .init(id: meal.id) } label: { WaitingMealRow(meal: meal) }
+            }
         }
     }
 
@@ -327,22 +341,53 @@ struct NowCardView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var part: Part = .whole
+    @State private var fridge = false
 
     var body: some View {
         let card = model.card
+        // DR-26: targets off pauses the card and the fridge ideas.
         if card.state != .off {
             if part == .buttons {
-                content(card.state)
+                VStack(alignment: .leading, spacing: 10) {
+                    content(card.state)
+                    notRead(card.mealsNotRead)
+                    fridgeLink
+                }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("What do I eat now?", systemImage: "sparkle")
                         .textRole(.small)
                         .foregroundStyle(Palette.secondary)
                     content(card.state)
+                    if part == .whole {
+                        notRead(card.mealsNotRead)
+                        fridgeLink
+                    }
                 }
                 .surface()
             }
         }
+    }
+
+    /// E30: today's typed meals are not in the totals yet.
+    @ViewBuilder private func notRead(_ count: Int) -> some View {
+        if count > 0 {
+            Text(Words.mealsNotRead(count, allRead: model.waitingMeals(on: model.today).allSatisfy(\.isRead)))
+                .textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
+        }
+    }
+
+    /// Part 7: a text link under the card's buttons (shared part 1).
+    private var fridgeLink: some View {
+        Button(ScreenLines.fridgeIdeas, systemImage: "camera") { fridge = true }
+            .textRole(.detail)
+            .fontWeight(.semibold)
+            .foregroundStyle(Palette.action)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+            // The tap area keeps 44 points; the card's own edge gives part of that space.
+            .padding(.vertical, -6)
+            .sheet(isPresented: $fridge) { FridgeView() }
     }
 
     @ViewBuilder private func content(_ state: NowCard.State) -> some View {

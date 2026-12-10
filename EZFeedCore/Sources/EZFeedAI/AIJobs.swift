@@ -7,15 +7,22 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     case recipeMatch
     /// Type it, and the first-run kitchen list, which is read the same way (DR-11).
     case typedMeal
+    /// N2: the second half of a typed meal: a food for each item from its short list.
+    case mealPick
     case labelPhoto
     case packetMatch
     case fridgePhoto
+    /// The second half of a fridge photo, picked the same way as a typed meal's items.
+    case fridgePick
     case hunt
+
+    /// DR-28: the second request of one job. Its cost counts, but it is not another job done.
+    public var isSecondHalf: Bool { self == .mealPick || self == .fridgePick }
 
     /// N11: which model tier does the job. `AIModels.swift` in the app names the model for each tier.
     public var tier: AITier {
         switch self {
-        case .typedMeal, .packetMatch, .recipeMatch: .quick
+        case .typedMeal, .mealPick, .packetMatch, .recipeMatch, .fridgePick: .quick
         case .recipeCheck, .labelPhoto, .fridgePhoto, .hunt: .careful
         }
     }
@@ -24,9 +31,9 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     public var retry: AIRetry {
         switch self {
         case .recipeCheck, .recipeMatch: .whenSignalReturns(limit: 3, within: 24 * 60 * 60)
-        case .typedMeal, .labelPhoto: .whenSignalReturns(limit: nil, within: nil)
+        case .typedMeal, .mealPick, .labelPhoto: .whenSignalReturns(limit: nil, within: nil)
         case .packetMatch: .nextAppOpen
-        case .fridgePhoto: .never
+        case .fridgePhoto, .fridgePick: .never
         case .hunt: .nextWeek
         }
     }
@@ -35,8 +42,8 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
     public var useGroup: AIUseGroup {
         switch self {
         case .recipeCheck, .recipeMatch: .recipeChecks
-        case .typedMeal: .typedMeals
-        case .labelPhoto, .fridgePhoto: .photos
+        case .typedMeal, .mealPick: .typedMeals
+        case .labelPhoto, .fridgePhoto, .fridgePick: .photos
         case .packetMatch: .packetMatches
         case .hunt: .hunt
         }
@@ -48,9 +55,11 @@ public enum AIJob: String, CaseIterable, Sendable, Codable {
         case .recipeCheck: "recipe check"
         case .recipeMatch: "recipe match"
         case .typedMeal: "typed meal"
+        case .mealPick: "typed meal's foods"
         case .labelPhoto: "label photo"
         case .packetMatch: "packet match"
         case .fridgePhoto: "fridge photo"
+        case .fridgePick: "fridge photo's foods"
         case .hunt: "weekly hunt"
         }
     }
@@ -180,7 +189,7 @@ public struct AIUseSummary: Sendable, Equatable {
         for group in AIUseGroup.allCases {
             let entries = thisMonth.filter { $0.job.useGroup == group }
             // A job counts once it ran: failed tries that used no tokens cost nothing and are not jobs done.
-            let done = entries.filter { $0.failure == nil }
+            let done = entries.filter { $0.failure == nil && !$0.job.isSecondHalf }
             let cost = entries.reduce(0) { $0 + $1.cost }
             if !done.isEmpty || cost > 0 { lines.append(Line(group: group, count: done.count, cost: cost)) }
         }

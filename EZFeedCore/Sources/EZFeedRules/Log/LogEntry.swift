@@ -52,6 +52,16 @@ public enum LogWriter {
     /// N8: the quick amounts, as multiples of the default amount.
     public static let quickAmounts: [Double] = [0.25, 0.5, 1, 1.5, 2]
 
+    /// What several items add together. A value unknown for any of them is unknown for the total, never a low guess.
+    public static func total(_ entries: [LogEntry]) -> Nutrients {
+        guard let first = entries.first else { return Nutrients() }
+        var total = first.nutrients.values
+        for entry in entries.dropFirst() {
+            for (nutrient, amount) in total { total[nutrient] = entry.nutrients[nutrient].map { amount + $0 } }
+        }
+        return Nutrients(total)
+    }
+
     /// A changed amount: every nutrient scales with the grams; nothing is re-read from the library (E2).
     public static func changingGrams(of entry: LogEntry, to grams: Double) -> LogEntry {
         var changed = entry
