@@ -46,7 +46,7 @@ struct ClaudeTransport: AITransport {
             let response = try await session.respond(to: words.prompt, generating: TypedItemsShape.self,
                                                      options: Self.options(request.maximumResponseTokens))
             return exchange(.typedItems(response.content.raw), session, claude)
-        case .foodPick(let pick):
+        case .foodPick(let pick, _):
             let session = LanguageModelSession(model: model, instructions: FoodPickRequest.instructions)
             let response = try await session.respond(to: pick.prompt, generating: FoodPickShape.self,
                                                      options: Self.options(request.maximumResponseTokens))
@@ -66,6 +66,15 @@ struct ClaudeTransport: AITransport {
             let response = try await session.respond(to: pick.prompt, generating: LinePickShape.self,
                                                      options: Self.options(request.maximumResponseTokens))
             return exchange(.linePick(LinePickAnswer(lines: response.content.lines.map(\.raw))), session, claude)
+        case .fridge(let fridge, let photo):
+            let session = LanguageModelSession(model: model, instructions: FridgePhotoRequest.instructions)
+            let image = Self.cgImage(photo)
+            let response = try await session.respond(generating: FridgeShape.self,
+                                                     options: Self.options(request.maximumResponseTokens)) {
+                fridge.prompt
+                if let image { Attachment(image) }
+            }
+            return exchange(.fridge(response.content.raw), session, claude)
         }
     }
 
@@ -149,6 +158,19 @@ struct ClaudeTransport: AITransport {
     var raw: TypedItemsAnswer {
         TypedItemsAnswer(items: items.map { .init(words: $0.words, name: $0.name, grams: $0.grams) })
     }
+}
+
+@Generable struct FridgeShape {
+    @Generable struct SeenFood {
+        @Guide(description: "A plain food name to search a UK food table")
+        var name: String
+        @Guide(description: "The usual amount one adult eats at one time, in grams")
+        var grams: Double
+    }
+
+    var foods: [SeenFood]
+
+    var raw: FridgeAnswer { FridgeAnswer(foods: foods.map { .init(name: $0.name, grams: $0.grams) }) }
 }
 
 @Generable struct FoodPickShape {

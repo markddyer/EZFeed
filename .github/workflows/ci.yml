@@ -97,8 +97,9 @@ jobs:
       - name: App tests
         # A limit on the step, so a hang ends here and GitHub keeps the log: on 8 Dec 2026 a hang hit the
         # job's own limit and GitHub kept no log at all. Each test also has its own limit (2 minutes, 5 at most),
-        # so the log names the test that hung.
-        timeout-minutes: 25
+        # so the log names the test that hung. 35 minutes: on 11 Dec 2026 a good run took 21, and a run with one
+        # failed test hit the old limit of 25.
+        timeout-minutes: 35
         run: >-
           xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination "platform=iOS Simulator,id=$SIM"
           -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 120

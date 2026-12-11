@@ -2,6 +2,311 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: a tap while the week is being planned was lost
+
+GitHub's app tests failed once on pull request 1: after "Cook today" no "Undo" came. The fault was in the app, also on a
+phone. The app makes the week's plan at the first open after Sunday 18:00, and that takes up to 8 seconds. A dish added
+or swapped in that time lost its line and Undo, and its meal could get too many foods.
+
+Fixed: "Add to this week" and "Cook today" wait for the week's plan, then add the dish. A meal swapped meanwhile stays
+as it is, with its Undo. Three new tests in `AppTests/PlanFlowTests.swift` failed before the fix and pass after it.
+
+GitHub's time limit for the app tests is now 35 minutes, not 25: a good run takes 21.
+
+Checked on this Mac (simulator), full set on this code: core tests 188 + 66 pass; app tests 164 pass, 2 skipped on
+purpose; tap-through tests 23 pass, and the test that failed on GitHub passed 5 times in a row. The real app version
+(EZFeed) builds. Not yet on the owner's phone.
+
+## 11 December 2026: Design T16, the app compared with the approved pictures
+
+The 7 pictures the owner approved on 8 December 2026 were put beside the same 7 screens of the app (iPhone Duo
+simulator, made-up data): Today closed in light and dark, Today open, Food, a recipe, Week, and Today in the laptop pose.
+
+Fixed:
+- Rows showed beside and under "Type it" and "Scan". The buttons now stand on the page colour.
+- The Recent chips went under the tab bar and into the fold. The row now stops at the column's edge.
+- Laptop pose: the fold cut the card's second line. The top half is now shorter: one greeting line, and "Low today"
+  beside the rings.
+- Open and laptop: the fridge photo is a third button, "Fridge", in the card's row. With bigger text it goes under the
+  other two.
+- Open: "This week" is a box with 7 upright bars. A bar opens its day.
+- The first ring starts at the margin; before, it stuck out by 5 pt.
+- The Logged bar: smaller words, the food's short name, at most two lines, the amount always shown, and "Change amount"
+  on one line. The Deleted bar uses the short name too.
+- Recipe: a green tick on "Checked", and the sizes of the name and the section titles. The hunt preview has the same.
+- Search hints are darker. Week names are bolder, and a line never starts with a dot. "Low today" has only its first
+  words bold. The Shopping list button is as wide as its words. Groups are 12 pt apart on all four tabs.
+
+Different from the pictures on purpose (the owner looked at the app on the phone and asked for no change):
+- The big page titles and the line under them (the owner's choice, 9 December 2026). Because of them, the first plan row
+  on the closed phone needs a small scroll.
+- "Type it" has a keyboard picture; the approved picture and DR-6 have a microphone. A tap opens the keyboard.
+- Letters in place of food pictures; tab pictures with no words on the side bar, and Back in the side column (iOS).
+- The card's star is not in the button colour (DR-20: that colour means "tap here"). No "from Sunday's hunt" (DR-30).
+- The oily fish line (N16), all nutrients in the recipe's table, and the lazy score "of 10".
+
+Checked on this Mac (simulator), full set on the final code: core tests 188 + 66 pass; app tests 161 pass, 2 skipped
+(the paid accuracy test and the real-service check, on purpose); tap-through tests 23 pass. The real app version
+(EZFeed) builds. Looked at in the iPhone Duo simulator: all 7 screens again, the dark morning, the Logged bar in light
+and dark, and Today with extra large and the largest text. Two runs of Xcode tests must not share one simulator (the
+owner's other project was using "iPhone 18 Pro"), so this run had its own.
+
+On the owner's phone since 11 December 2026, 11:53 (EZFeed Dev): no secret keys in the app, it started, the store
+opened, no faults in its log. The owner looked at it there the same day: "Looks right".
+
+Not looked at: a recipe with a photo (the sample recipe has none). Older fault, left as it is: at the largest text on
+the closed phone "Type it" is taller than "Scan", because the two do not stack (DR-22).
+
+## 10 December 2026: build step 7 (weekly recipe hunt), Claude's part built
+
+The owner chose route C, "Anthropic's service + a password" (N13 route step 2), and said yes to two paid tests, at most
+US$1.00 each.
+
+Built (ENG-T18, Part 9):
+- The hunt on Anthropic's scheduled service: every Sunday at 16:00 UK time, 11 UK recipe sites, at most US$0.50 a run.
+  `tools/hunt/hunt.py` made it. It was made paused, so it cost nothing until the phone turned it on.
+- "New this week" in the Food tab and on the open Today: about 5 ideas, each with a short reason and "Copy". A recipe
+  already copied has "Open".
+- Me > Weekly hunt: the owner pastes a key and taps "Turn on". The key stays in this phone's Keychain.
+- The phone reads Sunday's ideas at the first open, hides links seen before and foods on the "never" list, and sends
+  the food rules back when they change.
+- New stored record `HuntRecord` (added only, E26). New parts: `App/Hunt/`, `EZFeedAI/Hunt.swift`,
+  `EZFeedAI/HuntWire.swift`, `tools/hunt/`.
+
+Choices made while building are in the plan, rule N13, "As built" (the owner can change any).
+
+Spikes: 0a fails by Anthropic's own pages (an App Attest token can only send messages and count tokens). 0b was not
+needed for this route and was not run.
+
+Checked on this Mac (simulator), full set on the final code: core tests 177 + 63 pass; app tests 139 pass, 2 skipped
+(the paid accuracy test and the real-service check, on purpose); tap-through tests 21 pass. The real app version
+(EZFeed) builds. Looked at and tapped in the iPhone Duo simulator: the Food tab closed (light, and dark with the largest
+text), the open Today, and Me > Weekly hunt.
+
+Checked on the real service:
+- **One real paid hunt** with made-up food rules: 10 good ideas, all on the hunt's sites, 10 searches, 18 seconds,
+  US$0.16 (N11 guessed US$0.31).
+- The app's own requests, in the simulator with the development key: reads that run, its cost and its ideas, and names
+  a wrong key as wrong. Free.
+
+The paid accuracy test (owner's yes, cap US$1.00): **PASS**, US$0.34, on `02b900e` plus step 7's changes
+(`docs/eval.md`). It also covers step 6's changes to the AI gateway. Both paid tests together: US$0.50.
+
+On the owner's Duo since 10 December 2026, 22:03 (EZFeed Dev, owner's yes): installed, starts and keeps running, `ai:
+attest ok`, no store error.
+
+Turned on by the owner on 11 December 2026 with a new key of its own (EZFeed workspace). `hunt.py status` then says
+active, next run Sunday 13 December 2026 at 16:00.
+
+11 December 2026, owner's choice "run it now": the phone now also reads a hunt started by hand on any day (it read only
+Sunday's before). Full set again: core tests 177 + 63 pass; app tests 143 pass, 2 skipped on purpose; tap-through tests
+21 pass; EZFeed builds. A second real paid hunt, with the owner's own food rules (cap US$0.50): 10 ideas, 14 seconds,
+US$0.15. `hunt.py run` now waits, puts the weekly budget back, and keeps no food rules on the Mac (N10). The new
+version is on the owner's Duo, and its hunt file shows that the phone read this hunt when the owner opened the app.
+
+The owner then tapped "Copy" on a real idea on the phone (11 December 2026): copied and checked with no fault. "Figures
+disagree · Salt weight?" was confusing, so a difference from the page is now in plain words (plan, N1): "More salt than
+the page says", "Recipe gives no exact amount of salt" (a tap opens the line), and a mark on each row that differs. A
+reason shows only when that line can explain the gap.
+
+Also on 11 December 2026, the owner's wish: Me > "Not keen on", foods the hunt leaves out as a main ingredient (plan,
+N13). New stored field `ProfileRecord.dislikedWords` (added only, E26). The hunt now also gives each idea's main
+ingredients; the service has the new instructions (agent version 3). Found on the way and fixed: "tomatoes" on the
+"never" list did not find "tomato" (D14).
+Full set on this code: core tests 183 + 64 pass; app tests 146 pass, 2 skipped on purpose; tap-through tests 22 pass;
+EZFeed builds. Looked at in the iPhone Duo simulator (closed, dark; the recipe page also with the largest text).
+
+This version is on the owner's Duo since 11 December 2026, 04:02: starts and keeps running, `ai: attest ok`, no store
+error.
+
+A third real paid hunt, with the new instructions and the owner's own "not keen on" list (owner's yes, cap US$0.50): 10
+ideas, 39 seconds, US$0.20. Checked against the 10 pages' own ingredient lists: none has a food on the list as a main
+ingredient; one has 1 tsp of one, "if you have", which is allowed. The hunt's list of main ingredients is not always
+complete: one chilli's left out its beans, although the page it read had them.
+
+So (owner's question, same day) the phone now reads each new idea's page for its real ingredients (plan, N13; no AI, no
+cost). Tried with the app's own code on real pages: 20 of 20 pages from the three hunts' other sites, and Waitrose,
+Slimming Eats and The Batch Lady, gave their ingredients. Tesco refused the app (403 on 3 of 4 pages; later that day 8 of 8 tries worked, see below), and Nigella and
+Pinch of Nom gave none (wrong for Pinch of Nom, see below), so these 3 sites left `Hunt.sites`; the service has the new list (agent version 4). Also fixed:
+a page that writes its type as "recipe" in small letters was not read (also for "Copy").
+
+Also on 11 December 2026, the owner's wish: a preview of an idea before "Copy" (plan, N13).
+
+Full set on this code: core tests 187 + 66 pass; app tests 153 pass, 2 skipped on purpose (the check on the real service
+was run on its own before the preview was added, and passes); tap-through tests 23 pass; EZFeed builds. The accuracy
+test was not run again: the reader's change only adds pages it could not read before. On the owner's Duo since 11
+December 2026, 06:32: starts and keeps running, `ai: attest ok`, no store error. **The preview's look was not checked on
+a screen** (only its tap-through test ran), nor with a real photo.
+
+**Sharing a Tesco page from Safari failed on the owner's Duo (11 December 2026); the cause is not proved.** The phone's
+AI job log has no recipe check, so no copy was made there. The same page, shared from Safari in the iPhone Duo
+simulator, arrives with the app closed and with it open behind Safari. Three real faults were found and fixed (E14):
+- A page that could not be read was deleted as broken. The app can wake while the phone is locked, when the page cannot
+  be read. Now it stays for the next open.
+- With Safari and EZFeed side by side, EZFeed never "opens" again, so it never looked. Now it watches the folder.
+- The note of a failed page was lost when the app started again. Now it stays until closed (`AI/copy-notes.json`, on the
+  phone only).
+
+The owner then pressed Copy in the app for the same Tesco page and it worked (`recipe check ok` at 06:40:03 UTC, on the
+version without these fixes). **Tesco refuses the app only at times:** 403 on 3 of 4 pages early on 11 December and on
+one at 06:41 UTC, then 8 of 8 tries of the same 4 pages worked with the app's own downloader on the Mac about 06:55 UTC.
+So the first failed Copy was most likely such a refusal. **Sharing from Safari then worked on the phone** (a second Tesco
+page; "Saved for EZFeed.", app opened 07:05:04 UTC, `recipe check ok` 07:05:13), also without these fixes. Why the first
+share failed is still not known.
+
+**The sites left out of the hunt, tried again with the app's own downloader and reader (11 December 2026, real links from
+each site's list page, no AI):**
+- Pinch of Nom: 5 of 5 recipes gave their ingredients. The earlier "no `Recipe` data" was wrong: it came from a page that
+  only names a cookbook's pages. Back in `Hunt.sites`; the service has the new list (agent version 5).
+- Sainsbury's magazine: 3 of 3 gave their ingredients.
+- Love Food Hate Waste: 1 of 1 has no `Recipe` data, but the text for the check holds the recipe (check not run).
+- Nigella: 0 of 3. **A fault in the app, not a block:** the whole recipe sits in `<div class="fixed-ad-container">`, and
+  `PageText` dropped it as an advert (word "ad"). **Fixed:** an advert element that holds the page's `<h1>` or a marked
+  ingredient is kept. Now 3 of 3 give the recipe's text. Not tried with the AI check: the page lists each ingredient
+  twice (metric and cups), so a copied Nigella recipe could count some twice. It has no `Recipe` data, so it stays out
+  of the hunt.
+- delicious.: refuses the app. Sharing from Safari does not need the app's download; not tried.
+
+EZFeedDev's log now has a `SHARED_...` line for each shared page (`kb=0`: Safari gave only the link). **On the owner's
+Duo since 11 December 2026, 08:02 UTC, with the three sharing fixes, the Nigella fix and Pinch of Nom in the hunt:** it
+starts, opens the store and keeps running; the `ai: attest ok` line was not read this time. Full set on this code: core
+tests 188 + 66 pass; app tests 156 pass, 2 skipped on purpose (the check on the real service was then run on its own and
+passes); tap-through tests 23 pass; EZFeed builds. The paid accuracy test was not run again: its paths changed
+(`PageText.swift`), but the old and the new reader give the same text on all 14 saved pages. The owner chose to skip it
+(11 December 2026). To see the shared folder on a phone, do not use `devicectl ... appGroupDataContainer`: it did not
+show the app's own data file there either.
+
+**New morning colours in dark mode (owner's wish, 11 December 2026):** the brown is gone. In the morning every screen is
+blue (page, boxes, small buttons), with wide, soft yellow light from above; its middle is off the screen (`DayColours`,
+`GlowBackground`, `followsTheDay` in `App/Design/Parts.swift`; DESIGN.md). The owner refused four tries: a thin sunrise at
+the top edge, a round sun, a soft glow with its middle on the screen, and a narrow light from above. The fifth went on the
+phone at 09:45 with only Today changed; the owner: "The home screen is the correct color, but all of the other screens
+have retained the old one." Now all of them follow: tabs, the pages they open, and sheets (half-height sheets are plain
+blue). It blends into the midday charcoal from 10:00 to 11:00, the yellow first. Light mode has the same light in cream.
+Looked at in the simulator: the pages and sheets closed, the four tabs open, light mode, 13:00, 20:00 and the
+change-over; not the Edit name sheet, the live camera, the laptop pose or the largest text. Full set on this code: core tests 188 + 66 pass; app
+tests 158 pass, 2 skipped on purpose; tap-through tests 23 pass; EZFeed builds. (A first run failed 18 tap-through tests:
+another project's tests used the same simulator and came to the front. They passed on a simulator of their own.) On the
+phone (EZFeed Dev) since 11 December 2026, 10:27; the owner has not yet judged the other screens there.
+
+**Not checked:** a run started by the Sunday timer; the new words on the phone.
+The accuracy test's paths changed (`RecipeFigures.swift`, `RecipeActions.swift`), but only the words and the reason for
+a difference, not a figure, so it was not run again (it costs money).
+
+Left:
+- After Sunday 13 December 2026, 16:10: the first hunt by the timer.
+
+## 10 December 2026: build step 6 (typed meals and the fridge photo), Claude's part built
+
+Built (ENG-T16 typed meals, Part 7). Checked with recorded answers only, so no AI cost:
+- "Type it" has "Read this meal": the AI splits the words into foods, then picks a food for each from a short list, own
+  foods first (E40). The owner checks, changes or removes each one, then "Log all", with one Undo. An item with "No
+  match" holds the meal back until a food is picked (E39).
+- A typed meal is saved before it is read (`MealRecord`, new, added only, E26). With no signal it waits on Today and on
+  its day's list, and is read when signal returns. "Pick foods" logs it by hand.
+- "Ideas from my fridge" on Today's card: one photo, the foods found, at most 3 ideas with "Ate it", and the shopping
+  lines the owner already has, ticked only on a tap.
+- Everyday UK words find the food table's words ("hummus", "gin", "jacket potato"), also in the owner's own search.
+- New parts: `App/Meals/`, `EZFeedAI/TypedMeal.swift`, `EZFeedAI/FridgePhoto.swift`, `EZFeedRules/ShoppingMatch.swift`,
+  `EZFeedRules/Log/EverydayWords.swift`.
+
+Choices made while building are in the plan, "Typed meals and the fridge photo, as built" (the owner can change any).
+
+Checked on this Mac (simulator), full set on the final code: core tests 177 + 51 pass; app tests 122 pass, 1 skipped
+(the paid accuracy test, on purpose); tap-through tests 19 pass. The real app version (EZFeed) builds. Looked at and
+tapped in the iPhone Duo simulator: closed (light, and dark with the largest text) and open; Today with a waiting meal
+also in the laptop pose.
+
+On the owner's Duo since 10 December 2026, 20:09 (EZFeed Dev, owner's yes): installed, starts and keeps running, `ai:
+attest ok`, no store error.
+
+**Not checked:** a real AI answer for a typed meal or a fridge photo; the new screens on the phone.
+
+Left:
+- On the phone: type a real meal, type one with no signal, take a real fridge photo.
+- The paid accuracy test was due again (DX13): the AI gateway, the transport, the job list and `project.yml` changed.
+  Done the same day with step 7: it passed.
+- Seen, not fixed: in the laptop pose the fold cuts the card's second line ("232 g · 264 kcal") until the top half is
+  scrolled.
+
+## 10 December 2026: a scanned food's name can be changed
+
+The owner asked for this: a packet's name often does not say what the food is.
+
+Built (no AI, so no cost):
+- A pencil beside the name, on the screen after a scan and on the food's page in the Food tab (`App/Screens/FoodName.swift`).
+  It opens "Edit name"; "Use pack name" takes the old name back.
+- New stored field `FoodRecord.ownName` (added only, E26). The pack's name stays in `name`, and the rules go on reading it.
+- Only scanned and photographed packets can be renamed. Meals logged before keep their name (E2).
+- The choices made are in the plan, "A scanned food's own name" (the owner can change any).
+- The `day` sample has one more made-up food, a scanned packet with a poor name.
+
+Checked on this Mac (simulator), full set on the final code: core tests 170 + 42 pass; app tests 107 pass, 1 skipped (the
+paid accuracy test, on purpose); tap-through tests 15 pass. The real app version (EZFeed) builds. Looked at and tapped in
+the iPhone Duo simulator: the food's page closed, open, and in dark mode with very large text; the screen after a scan,
+closed, in a test build that opened on it (the simulator has no camera).
+
+On the owner's Duo since 10 December 2026, 19:22 (EZFeed Dev, owner's yes): installed and starts, `ai: attest ok`, no
+store error.
+
+**Not checked:** a real scan, and the name edit, on the phone.
+
+Found, older than this change, not fixed: at the largest text size, the words typed in the Food tab's search box run over
+the clear button and the box edge, and "Usual amount" on a food's page breaks inside the words.
+
+## 10 December 2026: build step 5 (week plan and shopping list), Claude's part built
+
+The owner confirmed on 10 December 2026 that the camera is the right way up (Duo open).
+
+Built (ENG-T7, ENG-T12, Design T8 Week tab, Design T10; no AI, so no cost):
+- The Planner's rules (`EZFeedRules/Planner/`): plans each meal from the owner's own foods and recipes against the
+  targets. The "never give way" rules always hold. `Leftovers.swift` keeps the safe times of cooked food (N6, E1);
+  `ShoppingList.swift` makes the list by shop aisle (N14).
+- The plan on the phone (`App/Week/`): made by itself on Sunday at 18:00, or at the first open after it (E59). A log
+  that was not planned plans the rest of today again, with a line and Undo (DR-24). A later meal that now breaks a
+  limit is swapped, with a line and Undo (E54). New stored records: `PlanRecord`, `BatchRecord` (added only, E26).
+- Week tab (DR-3): "Meets 8 of 9 targets", what is low, "Shopping list (20)", Monday to Sunday with a bar and "Swap".
+  Open screen: the chosen day on the right.
+- Today: "Today's plan" with "Ate it", "Cooked it" and "Swap" on each row; what to freeze, move or bin.
+- Shopping list: tick a line, mark a staple, Share, "Add to Reminders" (only adds, to a list named "EZFeed").
+- Recipe page: "Add to this week" and "Cook today".
+- `-sampleData week` now holds 15 more made-up foods, so its plan is sensible.
+
+Choices made while building are in the plan, "Week plan, as built" (the owner can change any).
+
+Checked on this Mac (simulator), full set on the final code: core tests 169 + 42 pass; app tests 102 pass, 1 skipped
+(the paid accuracy test, on purpose); tap-through tests 13 pass. The real app version (EZFeed) builds. Looked at in
+pictures: Week (also dark), Today, a day, Swap, the shopping list and the recipe page; Week and Today also at very
+large text. The pictures led to three fixes: dry weights on the shopping list, no double food in Swap, whole words at very
+large text.
+
+After that full run, one look fix (owner, 10 December 2026): on a recipe line, the minus button is now the same size
+as the plus (`App/Recipes/RecipeLineSheet.swift`). Checked in pictures (dark, and very large text) and with the recipe
+and word tests only (25 pass), not the full set.
+
+Then looked at and tapped in the iPhone Duo simulator (owner's request, 10 December 2026), closed, open, half open and
+in the laptop pose: Week, Today and the shopping list fit in all four. Tapped: minus and plus on a recipe line (same
+size, 10 g steps), a tick on the shopping list, a day on the open Week, "Ate it" on Today's plan, Swap (rice to salmon)
+and its Undo. One fix: the shopping list's white boxes were wider than the buttons below them; the edges now line up
+(`App/Screens/ShoppingListView.swift`).
+
+After both look fixes the full set ran again: core tests 169 + 42 pass; app tests 102 pass, 1 skipped (the paid accuracy
+test, on purpose); tap-through tests 13 pass. The real app version (EZFeed) builds.
+
+On the owner's Duo since 10 December 2026, 16:07 (EZFeed Dev, owner's yes): installed, starts and keeps running, `ai:
+attest ok`, no store error. The app made no plan by itself: the first one starts with the owner's tap on "Make this
+week's plan" (or on Sunday at 18:00), from 10 foods.
+
+**Not checked:** the new screens on the real phone.
+
+Left:
+- On the phone: the Week tab (open and closed), Swap, the shopping list in Reminders, the Sunday 18:00 plan, the "Move to
+  fridge" notice, and how long a week's plan takes (ENG-T12; the app log's `WEEK_PLANNED` line has the time).
+- From step 4, not reported yet: "Search UK packets", sharing a page from Safari, a real recipe copy.
+- `project.yml` changed (Sunday background task, Reminders text). It is on the paid accuracy test's list, so the test
+  is due again by the letter of the rule (DX13). Nothing that the test measures changed.
+- E57 asked for 2 weeks of use before step 5. The owner had used the app for about a day and said to carry on.
+
 ## 9 December 2026: the owner's phone test, Thai foods, packet search
 
 The owner's phone test (EZFeed Dev on the Duo): barcode and label photo work. Three problems:

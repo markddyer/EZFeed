@@ -79,12 +79,19 @@ then rebuild `list.json` with the same file names. A page that has changed since
 
 ## Baselines
 
-Last baseline: `5f8ae55`. When a run passes, put its revision here in backticks.
+Last baseline: `02b900e` plus build step 7's changes to `AIJobs.swift` (the hunt's cost) and `project.yml` (the hunt's
+ID), not committed at the run. `--changed` lists those two files; they were in the run. When a run passes, put its
+revision here in backticks.
 
 | Date | Revision | Inputs | Spent | Figures | By eye |
 |------|----------|--------|-------|---------|--------|
 | 9 Dec 2026 | `3e3b30d` | `f887019c2f80d2d0` | US$0.36 (15 requests) | PASS | lines and steps match all 13 pages; no wrong fix; 6 "no change" salt notes; 1 extra "naan bread, to serve" line (not counted) |
 | 9 Dec 2026 | `5f8ae55` | `266098fed93c0e74` | US$0.35 (14 requests) | PASS | lines and steps the same as run 7 on all 14 pages; no wrong fix; 8 salt notes; 1 fat figure marked unclear (orange chicken: fat equals saturates); 1 extra "naan bread, to serve" line (not counted) |
+| 10 Dec 2026 | `02b900e+changes` | `266098fed93c0e74` | US$0.34 (14 requests) | PASS | names, lines and steps the same as run 8 on all 14 pages; no wrong figure or line from a fix; 1 page salt figure marked unclear (orange chicken: the page's data says sodium where the page prints salt) |
+
+Run 9 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 9 of 9 compared (3
+more outside it, each explained by `pageDiffers`; 2 Mob pages print none). The curried red lentil soup counted 500 g of
+sweet potato (run 8: 425 g), so 374.9 kcal against the page's 421.
 
 Run 8 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 8 of 8 compared
 (4 marked `pageDiffers`, 2 Mob pages print none). Close: the curried red lentil soup, 358.4 kcal against a bar of

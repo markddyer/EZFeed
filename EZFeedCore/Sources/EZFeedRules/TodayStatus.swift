@@ -51,7 +51,7 @@ public struct TodayStatus: Sendable, Equatable {
         let today = DayTotals(day: limits.todayDay, entries: limits.today, standIns: limits.standIns)
         let numbers = shown.map { Number(nutrient: $0, eaten: today.known[$0] ?? 0, target: NowCard.daily($0, targets)) }
 
-        // N7's gaps, nothing waiting to be read (step 2 has no typed meals).
+        // N7's gaps. A typed meal not logged yet counts in energy only (E30), and "Low today" never shows energy.
         let gaps = NowCard.gaps(targets: targets, today: today, mealsNotRead: 0, shareGone: shareGone)
         let low = gaps.filter { $0.key != .energyKcal && $0.value >= lowGap }
             .sorted { ($0.value, $1.key.rawValue) > ($1.value, $0.key.rawValue) }

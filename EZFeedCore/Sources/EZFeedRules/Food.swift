@@ -25,6 +25,7 @@ public struct FoodKind: OptionSet, Hashable, Codable, Sendable {
 /// A food in the library (Part 2): CoFID, a packet, an own grab food or a recipe portion.
 public struct Food: Hashable, Sendable, Identifiable {
     public var id: FoodRef
+    /// The name on screen: the owner's own name for a scanned food when there is one.
     public var name: String
     public var per100g: Nutrients
     /// The usual portion (N8). nil when unknown.
@@ -36,9 +37,15 @@ public struct Food: Hashable, Sendable, Identifiable {
     public var ingredientsKnown: Bool
     /// Ingredient words, for the "never" list (D14). CoFID foods use their name.
     public var ingredientsText: String
+    /// The pack's own name, when the owner gave the food another (owner, 10 December 2026); otherwise nil.
+    public var packName: String?
+
+    /// The name the rules read. A new name changes the words on screen, never what the food is.
+    public var ruleName: String { packName ?? name }
 
     public init(id: FoodRef, name: String, per100g: Nutrients, portionGrams: Double? = nil, group: String = "",
-                kind: FoodKind = [], ingredientsKnown: Bool = true, ingredientsText: String? = nil) {
+                kind: FoodKind = [], ingredientsKnown: Bool = true, ingredientsText: String? = nil,
+                packName: String? = nil) {
         self.id = id
         self.name = name
         self.per100g = per100g
@@ -47,6 +54,7 @@ public struct Food: Hashable, Sendable, Identifiable {
         self.kind = kind
         self.ingredientsKnown = ingredientsKnown
         self.ingredientsText = ingredientsText ?? name
+        self.packName = packName
     }
 }
 

@@ -24,7 +24,8 @@ struct StoreRoundTripTests {
     @Test func e50_aFoodComesBackEqualForEverySource() throws {
         for ref in Self.refs {
             let food = Food(id: ref, name: "Made-up oat bar", per100g: Self.every, portionGrams: 35, group: "AI",
-                            kind: [.drink, .liver], ingredientsKnown: false, ingredientsText: "oats, honey")
+                            kind: [.drink, .liver], ingredientsKnown: false, ingredientsText: "oats, honey",
+                            packName: "Made-up bar no. 7")
             context.insert(FoodRecord(food))
         }
         try context.save()
@@ -34,6 +35,7 @@ struct StoreRoundTripTests {
             #expect(food.per100g == Self.every)
             #expect(food.portionGrams == 35 && food.group == "AI" && food.kind == [.drink, .liver])
             #expect(food.ingredientsKnown == false && food.ingredientsText == "oats, honey")
+            #expect(food.name == "Made-up oat bar" && food.packName == "Made-up bar no. 7")
         }
     }
 
@@ -54,6 +56,7 @@ struct StoreRoundTripTests {
         let food = Food(id: .own(UUID()), name: "", per100g: Nutrients([:]))
         #expect(Set(Mirror(reflecting: food).children.compactMap(\.label)) == [
             "id", "name", "per100g", "portionGrams", "group", "kind", "ingredientsKnown", "ingredientsText",
+            "packName",
         ])
         let entry = LogWriter.entry(for: food, grams: 1, eatenAt: Date(), calendar: london)
         #expect(Set(Mirror(reflecting: entry).children.compactMap(\.label)) == [

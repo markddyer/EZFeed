@@ -40,7 +40,7 @@ struct ScanView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Palette.background.ignoresSafeArea())
+                .dayPage()
                 .navigationTitle("Scan")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -65,7 +65,7 @@ struct ScanView: View {
             case .looking, .reading:
                 VStack(spacing: 12) {
                     ProgressView()
-                    if step == .reading { Text(ScreenLines.reading).textRole(.body).foregroundStyle(Palette.secondary) }
+                    if step == .reading { Text(ScreenLines.reading).textRole(.body).foregroundStyle(.quiet) }
                 }
             case .notFound(let barcode):
                 choices(ScreenLines.notFound) {
@@ -117,7 +117,7 @@ struct ScanView: View {
             }
             Button(Words.labelWaiting, systemImage: "camera") { step = .nutritionPhoto(barcode: nil) }
                 .buttonStyle(OutlinedButtonStyle())
-                .background(Palette.background, in: .rect(cornerRadius: 14))
+                .background(.page, in: .rect(cornerRadius: 14))
                 .padding(16)
         }
     }
@@ -152,9 +152,9 @@ struct ScanView: View {
             }
             .textRole(.headline)
             VStack(alignment: .leading, spacing: 4) {
-                Text(food.name).textRole(.answer).foregroundStyle(Palette.ink)
+                FoodName(food: food, role: .answer)
                 if let record {
-                    Text(Words.source(record)).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(Words.source(record)).textRole(.detail).foregroundStyle(.quiet)
                 }
             }
             if !unclear.isEmpty { WarningLine(text: Words.unclear(unclear)) }
@@ -166,7 +166,7 @@ struct ScanView: View {
                     step = .scanning
                 }
                 .buttonStyle(OutlinedButtonStyle())
-                Button("Log it") { step = .check(food) }
+                Button("Log it") { step = .check(record?.food ?? food) }
                     .buttonStyle(OutlinedButtonStyle())
             }
             Spacer()
@@ -219,14 +219,14 @@ struct ScanLoopView: View {
                 HStack {
                     Text(Words.scanned(added)).textRole(.headline).foregroundStyle(Palette.ink)
                         .contentTransition(.numericText())
-                    if missed { Text(ScreenLines.notFound).textRole(.detail).foregroundStyle(Palette.secondary) }
+                    if missed { Text(ScreenLines.notFound).textRole(.detail).foregroundStyle(.quiet) }
                 }
                 Button("Done", action: done).buttonStyle(FilledButtonStyle())
             }
             .padding(16)
-            .background(Palette.background)
+            .background(.page)
         }
-        .background(Palette.background.ignoresSafeArea())
+        .dayPage()
         .task { camera = await CameraGate.ask() ? .allowed : .off }
     }
 

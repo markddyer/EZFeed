@@ -7,6 +7,8 @@ struct RecipeCopyView: View {
     @Environment(\.dismiss) private var dismiss
     /// A link to start with ("Try again" on a shared page's note).
     var link = ""
+    /// "Copy" on a weekly idea: that tap starts the copy (E19), so there is no second one.
+    var startNow = false
     /// Opens the copied (or existing) recipe.
     let opened: (UUID) -> Void
 
@@ -31,7 +33,7 @@ struct RecipeCopyView: View {
                         .textRole(.body)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 50)
-                        .background(Palette.surface, in: .rect(cornerRadius: 14))
+                        .background(.box, in: .rect(cornerRadius: 14))
                     // The system's Paste button reads the clipboard without the "Allow Paste" question.
                     PasteButton(payloadType: String.self) { strings in
                         if let first = strings.first { text = first }
@@ -52,7 +54,7 @@ struct RecipeCopyView: View {
                     .disabled(running || text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(16)
-            .background(Palette.background)
+            .dayPage()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") { dismiss() }
@@ -60,10 +62,11 @@ struct RecipeCopyView: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
         .onAppear {
             text = link
             typing = link.isEmpty
+            if startNow, step == nil, problem == nil { copy() }
         }
     }
 
@@ -83,7 +86,7 @@ struct RecipeCopyView: View {
                     }
                     .frame(width: 24)
                     Text(Words.copyStep(item)).textRole(.body)
-                        .foregroundStyle(item.rawValue <= (step?.rawValue ?? -1) ? Palette.ink : Palette.secondary)
+                        .foregroundStyle(.quiet(when: item.rawValue > (step?.rawValue ?? -1), else: Palette.ink))
                 }
                 .accessibilityElement(children: .combine)
             }

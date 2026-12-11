@@ -25,7 +25,7 @@ struct KitchenListView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Palette.background.ignoresSafeArea())
+                .dayPage()
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -67,7 +67,7 @@ struct KitchenListView: View {
         case .reading:
             VStack(spacing: 12) {
                 ProgressView()
-                Text(ScreenLines.reading).textRole(.body).foregroundStyle(Palette.secondary)
+                Text(ScreenLines.reading).textRole(.body).foregroundStyle(.quiet)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .waits:
@@ -103,12 +103,12 @@ struct KitchenListView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: unticked.contains(find.id) ? "circle" : "checkmark.circle.fill")
-                            .foregroundStyle(unticked.contains(find.id) ? Palette.secondary : Palette.action)
+                            .foregroundStyle(.quiet(when: unticked.contains(find.id), else: Palette.action))
                         FoodRow(food: find.food, detail: find.grams.map { Words.grams($0) })
                     }
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Palette.surface)
+                .boxRow()
             }
         }
         .scrollContentBackground(.hidden)
@@ -119,7 +119,7 @@ struct KitchenListView: View {
             }
             .buttonStyle(FilledButtonStyle())
             .padding(16)
-            .background(Palette.background)
+            .background(.page)
         }
     }
 

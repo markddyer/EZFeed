@@ -99,8 +99,8 @@ The app is for the owner's own iPhone Duo (Apple's folding iPhone). It is not fo
 - **Prices (Anthropic pricing page, 2026-12-08):** Claude Haiku 5.5 US$0.10 / US$0.50 per million tokens in / out;
   Claude Sonnet 5.5 US$2 / US$10; Claude Opus 5.5 US$4 / US$20. Web search US$10 per 1,000 searches plus tokens. Web
   fetch: tokens only. Managed Agents: tokens plus US$0.08 per session-hour of running time; no batch discount.
-- **Estimated AI cost of normal use: about US$2 (about £1.55) a month, about US$3.87 (£2.98) in a busy first month**
-  (estimate, not measured; the inputs are in rule N11).
+- **Estimated AI cost of normal use: about US$1.37 (about £1.05) a month, about US$3.22 (£2.48) in a busy first month**
+  (estimate; only the hunt is measured, by one run; the inputs are in rule N11).
 - **Reusable work from the owner's other app, Little Log** (`~/Feeding-Tracker`, native SwiftUI, iOS 27.1
   deployment target, XcodeGen `project.yml`, CloudKit sync, TestFlight, built for the iPhone Duo):
   - Anthropic's `ClaudeForFoundationModels` Swift package, pinned at 0.2.3, with **App Attest**: each genuine copy
@@ -127,6 +127,8 @@ The app is for the owner's own iPhone Duo (Apple's folding iPhone). It is not fo
   owner's MacBook Pro is only the build and test machine.
 - **D8c. Slow jobs:** the weekly recipe hunt runs on Anthropic's scheduled service (Claude Managed Agents scheduled
   deployments, a beta product). The name D8c stays because later rules refer to it; there is no D8a or D8b.
+  **Owner, 10 December 2026: choice C, "Anthropic's service + a password":** N13's route step 2, a key for the EZFeed
+  workspace that the owner makes and pastes into the phone.
 - **D9. Screens:** the rough sketch (below) is the starting layout; the app fills the full width of both Duo screens.
 - **D10. Outside design ideas:** left to the design review.
 - **D11. Look:** "Daylight" in light mode, "Evening Kitchen" colours in dark mode (see Look and colour, below).
@@ -162,7 +164,7 @@ The app is for the owner's own iPhone Duo (Apple's folding iPhone). It is not fo
    vitamins and minerals too. The page's own numbers are a cross-check (rule N1).
 6. **Private copies.** Copied recipes and photos stay on the phone and in the owner's iCloud, with a link back.
 7. **AI costs pennies; planning is free.** AI is used for recipe checks, typed meals, label and fridge photos,
-   matching packets to CoFID foods, and the recipe hunt: about US$2 a month (rule N11). The meal planner and "What do
+   matching packets to CoFID foods, and the recipe hunt: about US$1.40 a month (rule N11). The meal planner and "What do
    I eat now?" use plain maths on the phone, so they are free, fast and work with no signal.
 
 ## Approaches Considered
@@ -273,7 +275,11 @@ corrected value with its reason ("read as 1.03 g of salt"), which is shown, labe
 of the page's value from then on. A value it cannot correct is shown as "unclear", is left out of the comparison
 below, and can never replace a worked-out figure. If energy,
 protein, fat, saturates, carbohydrate, sugars, fibre or salt differ by more than 15% (the margin in the success
-criteria), the recipe shows "Figures disagree" with the AI check's likely cause in a few words ("Onion weight?").
+criteria), the recipe says so in plain words: "More salt than the page says", or "2 amounts differ from the page", with
+a mark on each row that differs. Under it, the likely reason, when one line is big enough to explain the gap: "Recipe
+gives no exact amount of salt" (a line with no amount), "300 g of onions is a guess" (a weight the page does not give),
+or "Page may use another kind of beef" (an exact weight). A tap on the reason opens that line. (Owner, 11 December 2026;
+before: "Figures disagree · Onion weight?", which was confusing.)
 The owner can then tap "Use page figures": those label values (only, and never an "unclear" one) then come from
 the page for that recipe, and vitamins and minerals stay worked out. The choice is saved on the recipe and can be undone. A difference counts only when it is over 15% and over a small amount: 50 kcal; 3 g of protein, fat, carbohydrate or sugars; 1 g of saturates or fibre; 0.3 g of salt (E35).
 
@@ -448,14 +454,15 @@ Photos are resized so the long edge is 1,200 pixels (about 1,440 tokens each).
 | Label photo (nutrition and ingredients, 2 photos) | Sonnet 5.5 | 3,700 / 700 | US$0.014 | 15 | US$0.22 |
 | Packet to CoFID match (N9) | Haiku 5.5 | 800 / 100 | US$0.0001 | 40 | US$0.01 |
 | Fridge photo | Sonnet 5.5 | 2,000 / 600 | US$0.010 | 8 | US$0.08 |
-| Weekly hunt (Managed Agents: 8 searches US$0.08, 80,000 / 6,000 tokens, 6 minutes at US$0.08 an hour) | Sonnet 5.5 | 80,000 / 6,000 | US$0.31 | 4.33 | US$1.34 |
-| **Total** | | | | | **about US$2.02 (£1.55)** |
+| Weekly hunt (Managed Agents; measured 10 Dec 2026, one run: 10 searches, no page read, 18 seconds) | Sonnet 5.5 | 25,958 / 1,358 | US$0.16 | 4.33 | US$0.69 |
+| **Total** | | | | | **about US$1.37 (£1.05)** |
 
 A busy first month (30 recipes, 60 label photos, 30 fridge photos, 120 typed meals, 100 packet matches) comes to
-about US$3.87 (£2.98). The EZFeed workspace's spend cap is **US$10 a month**. Little Log's cap is £10 (about US$13),
+about US$3.22 (£2.48). The EZFeed workspace's spend cap is **US$10 a month**. Little Log's cap is £10 (about US$13),
 so the two caps together (about US$23) sit well inside the US$200 of monthly credits. Each hunt run is limited to 10 searches,
-10 page reads and 150,000 input tokens; one real run is measured before build step 7 and the hunt row is updated with
-its basis (E43). Little Log's cap is to be confirmed in US dollars in the Console (R3-22).
+10 page reads and 150,000 input tokens (E43). As built: the instructions ask for at most 10 searches and 10 page
+reads, and the service stops a run at US$0.50, which takes the place of the token limit. The hunt row is one real run
+with made-up food rules; a run that reads pages costs more. Little Log's cap is to be confirmed in US dollars in the Console (R3-22).
 
 **N12. When an AI request fails** (no signal, App Attest failure, the EZFeed cap reached, or the shared credits used
 up). Tap logging, barcode lookups already cached, the Planner and "What do I eat now?" never need AI and keep working.
@@ -514,6 +521,39 @@ Each case has tests with recorded sample answers.
      part-way, the links found so far are kept and the hunt stops.
   4. If none of these work: no hunt. The Food tab (DR-4) offers "Search BBC Good Food" and other site buttons that open
      Safari, and the owner shares pages back through part 6.
+- **Route built: step 2 (owner's choice C, 10 December 2026).** Spike 0a fails: Anthropic's own pages say an App Attest
+  token can only send messages and count tokens, so it cannot read a deployment. Spike 0b was not needed and not run.
+- **As built (build step 7, 10 December 2026; Claude's choices, the owner can change any):**
+  - The hunt runs on Sunday at 16:00 UK time, before the plan at 18:00 (E59). The phone reads it at the first open from
+    16:10. It shows the first 5 new ideas; the ones not shown may come again.
+  - A hunt can also be started by hand on any day (`tools/hunt/hunt.py run`, with the owner's yes). The phone asks for
+    one at each open, if it started after the hunt was turned on (11 December 2026, owner's choice). A fault there is
+    not a failed week. Sunday's hunt still comes.
+  - It is off until the owner pastes the key in Me > Weekly hunt. The key is kept only if the service accepts it, in
+    the Keychain of this phone only: not in iCloud, a log or the app itself. A new phone needs a key again.
+  - "Turn off" stops the service first, then forgets the key. With no signal it stays on, because the service would go
+    on costing money. Targets off (DR-26) also stops it, and targets on starts it again.
+  - The phone sends the liked foods' names, the "never" words, the "not keen on" words and the newest 200 links already
+    suggested or copied (N10). It sends them only when they changed.
+  - **"Not keen on" (owner, 11 December 2026):** a second list in Me, softer than the "never" list (D14). The hunt leaves
+    out a recipe when a food on it is a main ingredient, also when the name does not show it; a small amount is fine.
+    The hunt gives each idea's main ingredients, and the phone checks them again, so a new word hides an idea at once.
+    Nothing else in the app uses this list. It matches whole words ("peas" never hides chickpeas).
+  - **The phone reads each new idea's page (owner, 11 December 2026):** the hunt's list of main ingredients missed the
+    beans in a chilli. So, when a hunt is read, the phone downloads each new idea's page (an ordinary download, N10,
+    E20; no AI, no cost; not a copy, E19) and checks both lists against the page's own ingredient lines. The "never"
+    list counts any amount. "Not keen on" counts a main amount: 10 g or more for each serving, or an amount the app
+    cannot work out. An idea whose page cannot be read is left out: its foods are unknown (E5), and "Copy" could not
+    read it either. No signal: all of it is asked again at the next open (N12).
+  - **Preview (owner, 11 December 2026):** a tap on an idea shows its photo, time, servings, the page's kcal,
+    ingredients and method, as the page gives them, with "Copy recipe" under them. The idea keeps its page (in
+    `ideasJSON`), so it opens with no download; an older idea's page is read at its first preview. The quick "Copy" in
+    the list stays. Nothing is copied and no AI is used before "Copy" (E19).
+  - Only links on the hunt's own sites count (E20, E61). A name or reason is cut to one short line.
+  - An answer that cannot be read is tried at 4 app opens, then "No new ideas this week." (E17). No signal is not a try.
+    A key that stops working says "Hunt key not accepted. See Me."; a new key then reads the same Sunday.
+  - "Copy" opens the recipe copy and starts it at once. A recipe already copied has "Open".
+  - A run's cost in "AI use" is the service's own figure.
 
 **N14. Shopping list without stock counting.** The app keeps no stock count, because keeping one would add the work
 the app exists to remove. The list holds everything the week's plan needs, grouped by shop aisle. Each line has
@@ -589,6 +629,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Nothing logged: "Nothing logged today." Numbers read 0.
   - A typed meal waiting for the AI: "1 meal not read yet." The "What do I eat now?" card stops
     suggesting until the meal is read (or the owner deletes it), because the totals are too low until then.
+    (Built with E30 instead, approved later: the card goes on, and counts the meal as a quarter of the day's energy.)
   - Energy target reached: "Target reached: 2,510 / 2,500 kcal." The card then follows rule N7 ("Calories done for today" and the lowest-energy choice). In "lose some weight", above the day ceiling (N5): "120 kcal over limit." in warning red.
   - A limit passed (salt, saturated fat, sugars, vitamin A, N3): the bar and its words turn warning red: "Salt 6.4 g: over limit." Warning red: #B3261E in light mode (6.0:1 on the background, 6.5:1 on white), #FF5C5C in
     dark mode (5.7:1 on #1C1A17). It is close to the calories coral, so a warning always carries its words and a
@@ -632,11 +673,71 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   Then one row per day, Monday to Sunday: the day's meals in short ("Oats · Tuna sandwich · Chilli"), a small bar
   for how close that day's plan is to its targets (as a percent, with the number beside it), and "Swap". A tap on a
   day opens it. Open screen: the days on the left half, the chosen day's meals and nutrients on the right half.
+- **Week plan, as built (build step 5, 10 December 2026; Claude's choices, the owner can change any):**
+  - The summary reads "Meets 8 of 9 targets" under the week's name ("This week · 7 to 13 December"). A day's percent
+    is the average of its targets' shares, each share capped at 100%. Days gone by show what was logged.
+  - "Swap" on a week row with more than one meal left opens a short menu of its meals first.
+  - A food or recipe the owner chose (Swap, "Add to this week", "Cook today") is kept when the app plans again. It
+    moves only for a "never give way" rule; Undo after a limit swap (E54) puts it back for good. A "never" word has
+    no Undo there: take the word off the list in Me.
+  - While the week is being planned (up to 8 seconds), "Add to this week" and "Cook today" wait for the new plan, then
+    add the dish. A meal swapped meanwhile stays as the owner left it, with its Undo (11 December 2026).
+  - The app plans a week by itself (E59) only after the owner has 10 own foods and not in the week of first use;
+    "Make this week's plan" does it at any time.
+  - The recipe page pins "Add to this week" (filled) and "Cook today" (outlined) when the recipe is checked and the
+    targets are on; "Log it" is then outlined, in the page.
+  - "Cooked when?" (E1) offers the planned day first when the meal was planned before yesterday.
+  - "Move it to the fridge" comes the evening before, but never more than 22 hours before the meal, so the 24 hours
+    of a defrosted portion (N6) cannot run out first.
+  - The shopping list shows what to buy: boiled rice, pasta and lentils as their dry weight (E55's yields), tins as
+    they are, meat, fish and porridge as "240 g cooked" (no yield figure for them). From 100 g, amounts go up to the
+    next 10 g.
+  - Swap never offers a food the same meal already has.
+  - "Add to Reminders" only adds lines to the owner's "EZFeed" list in Apple Reminders. It never changes or deletes
+    one, and skips a line that is already there.
 - **Food tab (DR-4; was "Recipes" in the D9 sketch):** the food library and the recipes in one tab. Top: an "Add"
   button (paste a link, scan, or type) and a search field for foods and recipes. Then "New this week" (the weekly
   hunt's ideas, about 5, each with its reason in a few words ("15 min, one pan") and a "Copy" button); "My foods" (grab foods and packets, liked first,
   with a count; a tap opens a food to change its usual portion, mark it liked or put it on the "never" list, D14); and
   "Recipes" (photo, hands-on minutes, lazy score). Recipes copied from Safari's Share button land here too.
+- **A scanned food's own name (owner, 10 December 2026: "I'd like to be able to edit the name of that food within the
+  app"):** a pencil beside the name, on the screen after a scan and on the food's own page, opens "Edit name". Built
+  as follows (Claude's choices, the owner can change any):
+  - Only scanned and photographed packets have the pencil. The UK food table's foods and recipes keep their names,
+    because other rules look them up by name (E55).
+  - The app keeps both names (`FoodRecord.ownName` beside `name`; added only, E26). The owner's name is the one on
+    screen: My foods, "What do I eat now?", Recent, the plan, the shopping list. The rules go on reading the pack's
+    name: liver (N3), the vitamins link (N9) and the meals a food fits (Part 3). So a new name never changes what a
+    food is.
+  - The "never" list checks both names (D14). "Never suggest" puts the pack's name on the list.
+  - Search finds a food by either name. "Use pack name" takes the old name back. A label read never changes the
+    owner's name (E3).
+  - Meals logged before keep their name (E2); a new log, also one from Recent, has the new name.
+  - The vitamins match sends Claude the pack's name, not the owner's. The owner's name can be one of the choices in a
+    recipe check or a typed list, as My foods' names already were (N10).
+- **Typed meals and the fridge photo, as built (build step 6, 10 December 2026; Claude's choices, the owner can change
+  any):**
+  - "Type it" keeps its search of the phone's own foods. "Read this meal", above the list, sends the words to the AI.
+    The keyboard's search key does the same only when the phone finds nothing.
+  - Two requests for one meal: split the words, then pick a food for each item from a short list of 8 (at most 3 own
+    foods first, E40). "AI use" counts the two as one typed meal. The log names the second `mealPick` or `fridgePick`.
+  - Cooked foods come before raw ones in a short list ("chicken breast" is cooked), because a typed meal was eaten.
+  - An own recipe, packet or food counts as one of its portions, unless the owner typed an amount ("half", "200 g").
+  - Everyday words find the table's words ("hummus": houmous, "gin": spirits, "jacket potato"). One list for the
+    owner's search and for typed meals (`EverydayWords`); recipe copy keeps its own list, so its accuracy is unchanged.
+  - The meal is saved before it is read (`MealRecord`, new, E26), so no signal loses nothing. It waits on Today and on
+    its day's list: "Waiting to read", then "Check and log". After 3 answers the checks refuse, only the owner's tap
+    tries again. "Pick foods" logs it by hand. Nothing is ever logged before "Log all" (E19).
+  - While a typed meal waits, the card goes on suggesting and counts it as a quarter of the day's energy (E30, approved
+    after DR-9's "stops suggesting"). The line is "1 meal not read yet.", then "1 meal to check.". Its meal time gets no
+    "not logged" reminder.
+  - Undo after "Log all" takes every item away. A meal opened from its row goes back to waiting; one typed just now does
+    not.
+  - "Ideas from my fridge" is off while targets are off (DR-26). Ideas are foods that can be eaten alone, at most 3,
+    ranked as the card ranks (N7). Raw ingredients are in the list of foods found, never an idea.
+  - The fridge's shopping lines are ticked on the fridge screen only; "Tick 3 on your list" saves them (E19, N14). A
+    line matches when the food is the same or the words match both ways, so "coconut milk" is not "milk".
+  - The fridge photo fails at once when the AI is busy (the owner is waiting), and is never tried again or kept (N12).
 - **Me tab (DR-5):** top: "Logged days: 9 of 10" (CEO-11) and the goal with its aim and range (for example "Aim
   1,550 kcal · range 1,400 to 1,550"), and the need it comes from ("Need 2,150 kcal: watch, 14-day average",
   CEO-13). Then "Your daily targets" (heading renamed 9 December 2026, owner option A; the weekly rows say "a
@@ -734,7 +835,25 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   fibre green 2.22:1; on the midday sky #BFDDFB secondary text is 4.35:1. **The owner's decision (DR-19): build the
   glow as designed, judge readability on the phone, and adjust colours or glow strength on the fly if anything is
   hard to read.** Starting values for the glow colours the plan had not set: evening #C9C2F5; dark mode morning
-  #3D2E24, midday #2B3138, evening #3A2F4A (ink and secondary text pass 6:1 or better on each dark glow).
+  #3D2E24, midday #2B3138, evening #3A2F4A (ink and secondary text pass 6:1 or better on each dark glow). **The dark
+  morning changed on 11 December 2026** (the owner: "that brown does not look like morning at all"; a dark apricot is
+  brown): the whole page is blue (page #17304C, glow #244970, boxes #1F3B59), with wide, soft yellow light from above
+  (#FFCC50 through rose #F8706C, then nothing). The middle of the light is off the screen, 140 pt above the top edge;
+  the light fills the width of the page and fades out behind the first box (the owner: "put the center of the glow off
+  the screen and just have the diffuse areas on it", "much wider", "not just a small strip of yellow at the top").
+  Refused before that: a thin sunrise at the top edge, a round sun, a soft glow with its middle on the screen, and a
+  narrow light from above. The rose is bright, as in a sunrise: yellow straight into blue turns green, and through a
+  dull rose, or over charcoal, it turns brown; so from 10:00 to 11:00 the yellow goes first, then the blue. Quiet text
+  is #E4E8ED in the boxes and white on the page, with a soft blue shade behind the greeting. Light mode has the same
+  light in cream. Measured on the closed Duo at 08:30, beside the words: title 3.0:1 or better (large text), greeting
+  line 4.2 to 6.2:1, the end of the longest date ("Wednesday 30 September") 3.8 to 5.1:1, other words on the page 4.9:1
+  or better; the calories bar is 2.6:1 (its number is above it). The owner on the phone: "The home screen is the correct
+  color"; the other screens had kept the charcoal, so **in the morning every screen has the same page, boxes and quiet
+  text** (`followsTheDay` in `RootView` sets them once; a screen uses `.dayPage()`, `.surface()` or `.box`, and
+  `.quiet`, never `Palette.background`, `surface` or `secondary`: a test checks it). Half-height sheets are plain blue:
+  the light comes from above the screen, not from its middle. A warning or a link on the light has a small blue plate
+  behind it (red and gold cannot be read on yellow). Small page titles ("Shopping list") are 4.0:1 or better. At
+  midday and in the evening only Today has a glow, as before.
 - **One surface, edge to edge (D12):** the background and glow run the full width of both screens, under the system's
   vertical bar and across the fold. Scrolling content stays inside the safe area (382 pt wide closed), so nothing sits
   under a button; this is Apple's "full-width background with inset content" pattern
@@ -790,7 +909,8 @@ offset shadow (y 2 pt, blur 8 pt, ink at 6%), so they stay distinct without rely
 | `fibre` | #2F9E44 | #8FD19B |
 | `warning` | #B3261E | #FF5C5C |
 | `caution` ("unclear", "Not checked yet"; from the approved mockups) | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
-| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 (DR-19: judged on the phone) | #3D2E24, #2B3138, #3A2F4A |
+| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 (DR-19: judged on the phone) | morning #244970 (owner, 11 December 2026), #2B3138, #3A2F4A |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
@@ -843,7 +963,8 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
    engineering review: (a) App Attest covers it (check the package source); (b) a key limited to the EZFeed
    workspace, kept in the phone's Keychain (acceptable for one personal device, but a key on a device). (Option (c) had
    no place in N13 and was removed, R3-19.) Spike 0a answers this; the full order of fallbacks is rule
-   N13. The owner chose the scheduled service (D8c), so a change goes back to the owner.
+   N13. The owner chose the scheduled service (D8c), so a change goes back to the owner. **Decided (10 December 2026):
+   App Attest does not cover it (0a fails), and the owner chose (b).**
 2. **Does `ClaudeForFoundationModels` 0.2.x accept images** (label and fridge photos, spike 0c) and server tools such
    as web search (spike 0b)? Check at the source before planning those parts. **Images: yes (spike 0c, 9 Dec
    2026).** A made-up label photo went from the owner's Duo through App Attest as a Foundation Models `Attachment`
@@ -857,7 +978,14 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
 5. **Open Food Facts UK coverage:** measure with 20 real packets from the owner's kitchen.
 6. **Ingredient matching accuracy:** the method is set (rule N2) and the margin by N1 (15%, with E35's small amounts);
    open is only whether a portion-weight source is needed if the 15% test fails (R3-20).
-7. **Which UK recipe sites** the hunt searches, and each site's terms for personal use.
+7. **Which UK recipe sites** the hunt searches, and each site's terms for personal use. **Sites set (10 December 2026,
+   Claude's choice; changed 11 December 2026):** Beat the Budget, Diabetes UK, Easy Peasy Foodie, Kitchen Sanctuary,
+   NHS, Pinch of Nom, Slimming Eats, The Batch Lady, Waitrose (`Hunt.sites`). The app's own code found the ingredients on each one's
+   pages. Taken out on 11 December 2026: Tesco Real Food (refuses the app at times, 403), Nigella (no
+   `Recipe` data, so the phone cannot check its ingredients without AI). Left out: BBC Good Food (Anthropic's search cannot read it); BBC Food, Jamie
+   Oliver, Olive, Mob and Good Housekeeping (their robots.txt names Claude or Anthropic); delicious. (refuses the
+   download); Love Food Hate Waste (no recipe data). The owner can still copy a page from any site. Each site's written
+   terms were not read.
 8. **The lazy score's exact rules** (hands-on minutes, pans, washing up, waiting time).
 9. **Model per job:** starting choices are in rule N11 (Claude Haiku 5.5 for typed meals and packet matching, Claude
    Sonnet 5.5 for recipe checks, photos and the hunt). Confirm by cost and quality tests.
@@ -895,8 +1023,9 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
    building starts. Spikes 0a and 0b block only step 7, the hunt (D8c, rule N13); a
    failure goes back to the owner before step 7 (E57).
    - **0a.** Can the phone, with App Attest and no stored key, read a scheduled deployment's latest results and update
-     its stored rules? (OQ1)
+     its stored rules? (OQ1) **No (10 December 2026, from Anthropic's own pages; not tried on the phone).**
    - **0b.** Does web search work through `ClaudeForFoundationModels` with App Attest? (OQ2, needed by fallback 3)
+     **Not run: the owner chose route step 2.**
    - **0c.** Do label and fridge photos (images) work through the package with App Attest? (OQ2)
    - **0d.** Download 5 UK recipe sites from the phone and read their `Recipe` data.
    - **0e.** Open Food Facts with 20 real packets (OQ5).
@@ -2105,11 +2234,14 @@ Effort ratios: features about 30x, tests about 50x, set-up about 100x (human tim
   - Files: to be determined (Settings; AI job log reader)
   - Verify: unit test: cost sums the job log by type; preview with AI paused shows the N12 words at the top;
     no badge or banner elsewhere
-- [ ] **T16 (P2, human: ~2h / CC: ~15min)** — Design QA — Compare the built screens with the approved mockups
+- [x] **T16 (P2, human: ~2h / CC: ~15min)** — Design QA — Compare the built screens with the approved mockups
   - Surfaced by: "Approved Mockups" (owner approved 7 panels)
   - Files: none (run `/design-review` on screenshots from the Duo)
   - Verify: every panel matches in order, words, colours and sizes, or the difference is agreed; where a panel shows
     longer words, DR-30's shorter words win
+  - As built (11 December 2026): all 7 panels compared in the iPhone Duo simulator with made-up data. The fixes and the
+    differences kept are in `docs/status.md`, "Design T16". The owner looked at it on the phone the same day
+    ("Looks right") and asked for no change. The recipe's photo was not compared (the sample recipe has none).
 - [ ] **T17 (P2, human: ~2h / CC: ~10min)** — Words — Test that screen text stays short
   - Surfaced by: DR-30 (the owner's rule, 8 December 2026)
   - Files: `App/Localizable.xcstrings` (Xcode fills it from the screens), `AppTests/ScreenWordsTests.swift`

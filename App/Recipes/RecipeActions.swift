@@ -9,12 +9,12 @@ enum CopyStep: Int, CaseIterable, Sendable {
 }
 
 /// E13, DR-10: why a copy made no recipe. Each has its own plain line.
-enum CopyProblem: Equatable {
+enum CopyProblem: String, Codable {
     case notALink, blocked, notFound, noRecipe, noSignal
 }
 
 /// E14: a shared page that made no recipe, with its message and "Try again".
-struct CopyNote: Identifiable, Equatable {
+struct CopyNote: Identifiable, Equatable, Codable {
     var id = UUID()
     var link: String
     var problem: CopyProblem
@@ -542,7 +542,16 @@ extension AppModel {
         return FigureCompare.disagreeing(worked: worked, page: record.correctedPageFigures)
     }
 
-    func likelyCause(_ record: RecipeRecord) -> String? {
+    /// "More salt than the page says", or nil when nothing differs.
+    func figuresDiffer(_ record: RecipeRecord) -> String? {
+        let differing = disagreeing(record)
+        guard let first = differing.first else { return nil }
+        let worked = totals(record).perServing(max(record.servings, 1))[first] ?? 0
+        let more = worked > (record.correctedPageFigures.perServing[first] ?? 0)
+        return Words.figuresDiffer(differing, more: more)
+    }
+
+    func likelyCause(_ record: RecipeRecord) -> FigureCause? {
         let worked = totals(record).perServing(max(record.servings, 1))
         return FigureCompare.likelyCause(disagreeing(record), worked: worked, page: record.correctedPageFigures,
                                          lines: record.lines) { [self] in food(choiceID: $0) }

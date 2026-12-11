@@ -21,6 +21,17 @@ enum Palette {
     static let cautionText = Color("cautionText")
     static let cautionFill = Color("cautionFill")
     static let glowMorning = Color("glowMorning")
+    /// Today's page and boxes in the morning: blue in dark mode (owner, 11 December 2026), as always in light mode.
+    static let pageMorning = Color("pageMorning")
+    static let boxMorning = Color("boxMorning")
+    /// Secondary text in the boxes, and on the page, where the yellow light is: lighter than `secondary` in dark mode.
+    static let quietMorning = Color("quietMorning")
+    static let skyQuietMorning = Color("skyQuietMorning")
+    /// The morning's soft yellow light, and the rose it fades through.
+    static let glowSun = Color("glowSun")
+    static let glowRose = Color("glowRose")
+    /// Letter tiles only.
+    static let glowBlush = Color("glowBlush")
     static let glowMidday = Color("glowMidday")
     static let glowEvening = Color("glowEvening")
 
@@ -29,7 +40,10 @@ enum Palette {
         ("background", background), ("surface", surface), ("ink", ink), ("secondary", secondary),
         ("edge", edge), ("action", action), ("onAction", onAction), ("calories", calories),
         ("protein", protein), ("fibre", fibre), ("warning", warning), ("cautionText", cautionText),
-        ("cautionFill", cautionFill), ("glowMorning", glowMorning), ("glowMidday", glowMidday),
+        ("cautionFill", cautionFill), ("glowMorning", glowMorning),
+        ("pageMorning", pageMorning), ("boxMorning", boxMorning), ("quietMorning", quietMorning),
+        ("skyQuietMorning", skyQuietMorning),
+        ("glowSun", glowSun), ("glowRose", glowRose), ("glowBlush", glowBlush), ("glowMidday", glowMidday),
         ("glowEvening", glowEvening),
     ]
 }
@@ -63,6 +77,7 @@ extension View {
 }
 
 private struct TextRoleModifier: ViewModifier {
+    @Environment(\.wordShade) private var wordShade
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let role: TextRole
 
@@ -72,6 +87,7 @@ private struct TextRoleModifier: ViewModifier {
             content.font(Font(Brand.font(size: 32, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()
         case .sectionTitle:
             content.font(Font(Brand.font(size: 20, weight: 700, style: .title3, dynamicTypeSize))).monospacedDigit()
+                .shadow(color: wordShade.opacity(0.45), radius: 8)  // on the page, the morning light may be behind it
         case .answer:
             content.font(Font(Brand.font(size: 22, weight: 700, style: .title2, dynamicTypeSize))).monospacedDigit()
         case .headline:

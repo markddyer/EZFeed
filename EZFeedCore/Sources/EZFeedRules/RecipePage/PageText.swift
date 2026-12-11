@@ -13,12 +13,16 @@ public enum PageText {
         "audio", "picture", "head",
     ]
 
-    /// Elements dropped when a word of their class or ID says what they are (E61: account areas, adverts, comments).
+    /// Elements dropped when a word of their class or ID says what they are (E61: account areas, comments, menus).
     static let droppedWords: Set<String> = [
         "account", "login", "signin", "signup", "register", "profile", "user", "newsletter", "subscribe", "cookie",
-        "cookies", "consent", "gdpr", "comment", "comments", "share", "social", "advert", "advertisement", "ad", "ads",
-        "promo", "popup", "modal", "menu", "breadcrumb", "breadcrumbs", "nav", "navigation", "sidebar", "footer",
+        "cookies", "consent", "gdpr", "comment", "comments", "share", "social", "popup", "modal", "menu", "breadcrumb",
+        "breadcrumbs", "nav", "navigation", "sidebar", "footer",
     ]
+
+    /// Adverts are dropped too, but not one that holds the page's heading or its ingredients: Nigella's site puts the
+    /// whole recipe inside "fixed-ad-container".
+    static let advertWords: Set<String> = ["advert", "advertisement", "ad", "ads", "promo"]
 
     static let blockElements: Set<String> = [
         "p", "div", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "br", "tr", "table", "section", "article",
@@ -40,7 +44,7 @@ public enum PageText {
         var out = ""
         var regionDepth = region == nil ? 1 : 0
         var skipping: (name: String, depth: Int)?
-        for token in tokens {
+        for (index, token) in tokens.enumerated() {
             switch token {
             case .open(let name, let attributes, let selfClosing):
                 if name == region { regionDepth += 1 }
@@ -50,7 +54,8 @@ public enum PageText {
                     skipping = skip
                     continue
                 }
-                if !selfClosing, !HTML.voidElements.contains(name), drops(name, attributes) {
+                if !selfClosing, !HTML.voidElements.contains(name),
+                   drops(name, attributes) || (isAdvert(attributes) && !holdsRecipe(tokens, from: index, name)) {
                     skipping = (name, 1)
                     continue
                 }
@@ -80,10 +85,36 @@ public enum PageText {
         if HTML.attribute("aria-hidden", in: attributes) == "true" || HTML.attribute("hidden", in: attributes) != nil {
             return true
         }
+        return words(attributes).contains(where: droppedWords.contains)
+    }
+
+    private static func isAdvert(_ attributes: String) -> Bool {
+        words(attributes).contains(where: advertWords.contains)
+    }
+
+    /// The words of an element's class, ID and role.
+    private static func words(_ attributes: String) -> [String] {
         let marks = [HTML.attribute("class", in: attributes), HTML.attribute("id", in: attributes),
                      HTML.attribute("role", in: attributes)].compactMap { $0 }.joined(separator: " ").lowercased()
-        let words = marks.split { !$0.isLetter }.map(String.init)
-        return words.contains(where: droppedWords.contains)
+        return marks.split { !$0.isLetter }.map(String.init)
+    }
+
+    /// Whether the element opened at `start` holds the page's main heading or a marked ingredient.
+    private static func holdsRecipe(_ tokens: [HTML.Token], from start: Int, _ element: String) -> Bool {
+        var depth = 0
+        for token in tokens[start...] {
+            switch token {
+            case .open(let name, let attributes, let selfClosing):
+                if name == "h1" || HTML.attribute("itemprop", in: attributes) == "recipeIngredient" { return true }
+                if name == element, !selfClosing { depth += 1 }
+            case .close(element):
+                depth -= 1
+                if depth == 0 { return false }
+            default:
+                continue
+            }
+        }
+        return false
     }
 
     /// E61: no email address leaves the phone, even one inside the main content.

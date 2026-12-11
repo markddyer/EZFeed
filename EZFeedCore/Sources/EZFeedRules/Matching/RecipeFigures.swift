@@ -97,7 +97,24 @@ public struct RecipeTotals: Sendable, Equatable {
     public func servingGrams(_ servings: Double) -> Double { servings > 0 ? batchGrams / servings : batchGrams }
 }
 
-/// N1, E35: "Figures disagree" only when a label value differs from the page's by more than 15% and by more than a
+/// N1: the line most likely behind a difference from the page's figures (words: `Words.figureCause`).
+public struct FigureCause: Sendable, Equatable {
+    public enum Why: Sendable, Equatable { case noAmount, guess, otherKind }
+
+    public var lineID: UUID
+    public var food: String
+    public var grams: Double
+    public var why: Why
+
+    public init(lineID: UUID, food: String, grams: Double, why: Why) {
+        self.lineID = lineID
+        self.food = food
+        self.grams = grams
+        self.why = why
+    }
+}
+
+/// N1, E35: the figures disagree only when a label value differs from the page's by more than 15% and by more than a
 /// small amount.
 public enum FigureCompare {
     public static let margin = 0.15
@@ -121,20 +138,35 @@ public enum FigureCompare {
         }
     }
 
-    /// N1's likely cause in a few words ("Onions weight?"): the line giving the most of the value that differs most.
+    /// N1's likely cause: the line giving the most of the value that differs most, and why its figure is not sure.
     /// Build step 4's choice: the phone names it from the worked-out figures, because the check runs before them.
+    /// Nil for a line the owner set (the owner already knows), and when no one line can explain the gap.
     public static func likelyCause(_ nutrients: [Nutrient], worked: Nutrients, page: PageFigures, lines: [RecipeLine],
-                                   food: (String) -> Food?) -> String? {
+                                   food: (String) -> Food?) -> FigureCause? {
         let worst = nutrients.max { first, second in
             relative(first, worked, page) < relative(second, worked, page)
         }
         guard let worst else { return nil }
-        let top = lines.filter(\.counts).max { first, second in
-            share(of: worst, first, food) < share(of: worst, second, food)
-        }
-        guard let top, let id = top.foodID, let item = food(id), share(of: worst, top, food) > 0 else { return nil }
-        let name = item.name.split(separator: ",").first.map(String.init) ?? item.name
-        return "\(name) weight?"
+        let counted = lines.filter(\.counts)
+        let top = counted.max { first, second in share(of: worst, first, food) < share(of: worst, second, food) }
+        let total = counted.reduce(0) { $0 + share(of: worst, $1, food) }
+        guard let top, top.setBy != .owner, let grams = top.grams, let item = top.foodID.flatMap(food), total > 0,
+              let workedValue = worked[worst], let pageValue = page.perServing[worst] else { return nil }
+        // The line must be big enough to explain the gap: with none of it, or twice as much, the gap is closed. Tinned
+        // tomatoes never explain a page with 1 g more salt.
+        guard workedValue * share(of: worst, top, food) / total >= abs(workedValue - pageValue) else { return nil }
+        return FigureCause(lineID: top.id, food: item.name, grams: grams, why: why(top.text))
+    }
+
+    /// "Salt and pepper (to taste)" has no amount; "2 onions" is a guessed weight; "500g beef mince" is exact, so the
+    /// page may mean another kind of the food.
+    static func why(_ text: String) -> FigureCause.Why {
+        let line = IngredientLine.parse(text)
+        let words = IngredientLine.normalise(text).lowercased()
+        let weighed = words.range(of: #"\d\s*(g|kg|gram|grams|oz|lb|ml|l)\b"#, options: .regularExpression) != nil
+        let measured = weighed || (line.unit != nil && line.unit != .pinch)
+        if measured, !words.contains("to taste") { return .otherKind }
+        return line.amount == nil ? .noAmount : .guess
     }
 
     private static func relative(_ nutrient: Nutrient, _ worked: Nutrients, _ page: PageFigures) -> Double {

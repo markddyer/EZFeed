@@ -53,7 +53,25 @@ light mode, #1C1A17 in dark mode: "white text" and "dark text"). Code: `App/Desi
   fibre green 2.22:1; on the midday sky #BFDDFB secondary text is 4.35:1. **The owner's decision (DR-19): build the
   glow as designed, judge readability on the phone, and adjust colours or glow strength on the fly if anything is
   hard to read.** Starting values for the glow colours the plan had not set: evening #C9C2F5; dark mode morning
-  #3D2E24, midday #2B3138, evening #3A2F4A (ink and secondary text pass 6:1 or better on each dark glow).
+  #3D2E24, midday #2B3138, evening #3A2F4A (ink and secondary text pass 6:1 or better on each dark glow). **The dark
+  morning changed on 11 December 2026** (the owner: "that brown does not look like morning at all"; a dark apricot is
+  brown): the whole page is blue (page #17304C, glow #244970, boxes #1F3B59), with wide, soft yellow light from above
+  (#FFCC50 through rose #F8706C, then nothing). The middle of the light is off the screen, 140 pt above the top edge;
+  the light fills the width of the page and fades out behind the first box (the owner: "put the center of the glow off
+  the screen and just have the diffuse areas on it", "much wider", "not just a small strip of yellow at the top").
+  Refused before that: a thin sunrise at the top edge, a round sun, a soft glow with its middle on the screen, and a
+  narrow light from above. The rose is bright, as in a sunrise: yellow straight into blue turns green, and through a
+  dull rose, or over charcoal, it turns brown; so from 10:00 to 11:00 the yellow goes first, then the blue. Quiet text
+  is #E4E8ED in the boxes and white on the page, with a soft blue shade behind the greeting. Light mode has the same
+  light in cream. Measured on the closed Duo at 08:30, beside the words: title 3.0:1 or better (large text), greeting
+  line 4.2 to 6.2:1, the end of the longest date ("Wednesday 30 September") 3.8 to 5.1:1, other words on the page 4.9:1
+  or better; the calories bar is 2.6:1 (its number is above it). The owner on the phone: "The home screen is the correct
+  color"; the other screens had kept the charcoal, so **in the morning every screen has the same page, boxes and quiet
+  text** (`followsTheDay` in `RootView` sets them once; a screen uses `.dayPage()`, `.surface()` or `.box`, and
+  `.quiet`, never `Palette.background`, `surface` or `secondary`: a test checks it). Half-height sheets are plain blue:
+  the light comes from above the screen, not from its middle. A warning or a link on the light has a small blue plate
+  behind it (red and gold cannot be read on yellow). Small page titles ("Shopping list") are 4.0:1 or better. At
+  midday and in the evening only Today has a glow, as before.
 - **One surface, edge to edge (D12):** the background and glow run the full width of both screens, under the system's
   vertical bar and across the fold. Scrolling content stays inside the safe area (382 pt wide closed), so nothing sits
   under a button; this is Apple's "full-width background with inset content" pattern
@@ -109,23 +127,34 @@ offset shadow (y 2 pt, blur 8 pt, ink at 6%), so they stay distinct without rely
 | `fibre` | #2F9E44 | #8FD19B |
 | `warning` | #B3261E | #FF5C5C |
 | `caution` ("unclear", "Not checked yet"; from the approved mockups) | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
-| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 (DR-19: judged on the phone) | #3D2E24, #2B3138, #3A2F4A |
+| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 (DR-19: judged on the phone) | morning #244970 (owner, 11 December 2026), #2B3138, #3A2F4A |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
 1. **Answer card:** a box; small heading "What do I eat now?"; the answer line; one detail line (minutes, washing up,
    what it adds); "Ate it" (filled, `action`) and "Something else" (outlined); "Ideas from my fridge" as a text link.
+   On the open screen and in the laptop pose the link is a third outlined button, "Fridge", in the same row (approved
+   panels 3 and 7); with text too big for three buttons it goes back under the other two.
 2. **List row:** 36 pt thumbnail, title, detail line, and at the trailing edge an outlined "Ate it" capsule (to eat)
    or a tick with secondary-colour text (eaten).
 3. **Recent chip:** capsule with a 28 pt thumbnail, name and amount; the row scrolls sideways.
 4. **Check and log sheet:** a half-height sheet (DR-7): name and source, amount buttons, what it adds, time, and a
    full-width "Log it" (or "Save" and "Delete", DR-13).
 5. **Logged bar:** a capsule above the bottom buttons, `ink` background in light mode and `surface` in dark, with
-   "Undo" and "Change amount"; 5 seconds.
+   "Undo" and "Change amount"; 5 seconds. 15 pt semibold; the food's short name ("Spinach 90 g"), at most two lines,
+   a long name cut in its middle so the amount always shows; the two buttons never wrap.
 6. **Ring (open screen):** 96 pt across, 10 pt stroke, its track the same colour at 15%, the number in the centre and
    the label with its target under it ("48 of 50 g protein", DR-27). Closed screen: the slim numbers line instead (DR-1).
+   In the laptop pose "Low today" and the warnings stand beside the rings, so the card stays whole above the fold.
 7. **Warning bar:** label, value ("6.4 g of 6 g") and bar, all in `warning` with a warning symbol once a limit passes
    (DR-9).
+8. **Week bars (open Today, approved panel 3):** a list surface with seven upright bars: the day's name (today in
+   `action`), the bar, the percent, or a dash for a day with nothing logged or planned. A bar opens its day. At the
+   accessibility sizes they are rows.
+9. **Bottom buttons ("Type it", "Scan"):** they stand on the page colour, 8 pt above and below, so no row shows
+   beside or under them. The Recent row is cut at the column's edge, never under the tab bar or in the fold.
+10. **Search field:** its hint is in `secondary` (`prompt: .quiet(...)`), not the system's paler grey.
 
 **Movement:** DR-17.
 

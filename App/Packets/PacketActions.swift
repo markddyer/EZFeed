@@ -276,40 +276,16 @@ extension AppModel {
 
     // MARK: Kitchen list (DR-11), read the same way as Type it
 
-    /// Two requests (N2, E39, E40): split the words into foods with usual amounts, then pick each food from a short
-    /// list with the owner's own foods first. Only foods with a pick come back; "none" drops the item.
+    /// Two requests (`readWords`). Only foods with a pick come back, each once; "none" drops the item.
     func readKitchenList(_ words: String) async -> Result<[KitchenFind], AIFailure> {
-        let split = await gateway.run(.typedWords(TypedWordsRequest(words: words))) { (reply: AIReply) -> Result<[CheckedTypedItem], AICheckFailure> in
-            guard case .typedItems(let answer) = reply else { return .failure(AICheckFailure(.badAnswer, "shape")) }
-            return TypedItemsCheck.check(answer, end: .complete)
-        }
-        guard case .success(let items) = split else {
-            if case .failure(let failure) = split { return .failure(failure) }
-            return .success([])
-        }
-        guard !items.isEmpty else { return .success([]) }
         let own = myFoods.map(\.food)
-        let lists = items.map { Shortlist.make(for: $0.name, own: own, table: table) }
-        let request = FoodPickRequest(items: zip(items, lists).map { item, list in
-            FoodPickRequest.Item(name: item.name, choices: list.map { AIChoice(id: $0.id.choiceID, name: $0.name) })
-        })
-        let picked = await gateway.run(.foodPick(request)) { (reply: AIReply) -> Result<[CheckedPick], AICheckFailure> in
-            guard case .foodPick(let answer) = reply else { return .failure(AICheckFailure(.badAnswer, "shape")) }
-            return FoodPickCheck.check(answer, request: request, end: .complete)
-        }
-        switch picked {
-        case .failure(let failure):
-            return .failure(failure)
-        case .success(let picks):
-            var finds: [KitchenFind] = []
+        let table = table
+        return await readWords(words) { Shortlist.make(for: $0.name, own: own, table: table) }.map { items in
             var seen = Set<FoodRef>()
-            for (index, pick) in picks.enumerated() {
-                guard let id = pick.choiceID, let food = lists[index].first(where: { $0.id.choiceID == id }),
-                      !seen.contains(food.id) else { continue }
-                seen.insert(food.id)
-                finds.append(KitchenFind(food: food, grams: items[index].grams))
+            return items.compactMap { item in
+                guard let food = food(of: item), seen.insert(food.id).inserted else { return nil }
+                return KitchenFind(food: food, grams: item.grams)
             }
-            return .success(finds)
         }
     }
 
@@ -328,12 +304,15 @@ extension AppModel {
         return !profile.kitchenStepDone
     }
 
-    /// N9 and N12 at each app open: link packets not yet linked, and read waiting labels again.
+    /// N9 and N12 at each app open: read waiting meals and labels again, and link packets not yet linked.
     func catchUpAI() async {
         guard storeState == .open else { return }
         // E14: pages shared from Safari wait in the shared folder until the app opens.
         await importSharedPages()
+        // N13: Sunday's recipe ideas. Its own key and service, so it does not wait for the gateway.
+        await huntIfDue()
         guard gateway.canCallAI else { return }
+        await retryWaitingMeals()
         await retryWaitingReads()
         await matchWaitingPackets()
         await retryWaitingRecipes()

@@ -46,6 +46,7 @@ struct ProfileSetupView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                .boxRow()
                 Section {
                     if HealthReader.isAvailable, !askedHealth {
                         Button("Use Apple Health", systemImage: "heart.fill") {
@@ -56,6 +57,7 @@ struct ProfileSetupView: View {
                     measure("Height", value: $heightCm, unit: "cm", fromHealth: model.health.heightCm)
                     measure("Weight", value: $weightKg, unit: "kg", fromHealth: model.health.weightKg)
                 }
+                .boxRow()
                 Section {
                     Picker("Activity", selection: $activity) {
                         ForEach(ActivityLevel.allCases, id: \.self) { Text(Words.activity($0)).tag($0) }
@@ -64,11 +66,12 @@ struct ProfileSetupView: View {
                         ForEach(Goal.allCases, id: \.self) { Text(Words.goal($0)).tag($0) }
                     }
                 }
+                .boxRow()
             }
             .textRole(.body)
             .tint(Palette.action)
             .scrollContentBackground(.hidden)
-            .background(Palette.background)
+            .dayPage()
             .navigationTitle("About you")
             .safeAreaInset(edge: .bottom) {
                 Button("Start", action: save)
@@ -86,14 +89,14 @@ struct ProfileSetupView: View {
             if let fromHealth {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(Words.number(fromHealth, digits: unit == "kg" ? 1 : 0)) \(unit)")
-                    Text("from Apple Health").textRole(.small).foregroundStyle(Palette.secondary)
+                    Text("from Apple Health").textRole(.small).foregroundStyle(.quiet)
                 }
             } else {
                 TextField(unit, value: value, format: .number.precision(.fractionLength(0...1)))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .fixedSize()
-                Text(unit).foregroundStyle(Palette.secondary)
+                Text(unit).foregroundStyle(.quiet)
             }
         }
     }

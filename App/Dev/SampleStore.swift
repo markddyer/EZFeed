@@ -15,6 +15,16 @@ enum SampleStore {
         ("chicken breast grilled", 120, false), ("peanut butter smooth", 20, false), ("nuts mixed", 30, false),
     ]
 
+    /// The made-up week also has foods for a whole plan (build step 5).
+    static let weekFoods: [(search: String, grams: Double, liked: Bool)] = [
+        ("porridge semi-skimmed milk", 250, true), ("eggs chicken whole boiled", 100, true), ("salmon grilled", 120, true),
+        ("potatoes old boiled", 180, false), ("broccoli green boiled", 90, true), ("baked beans canned", 200, true),
+        ("rice brown boiled", 180, false), ("peas frozen boiled", 80, false), ("orange juice", 150, false),
+        ("pasta wholewheat boiled", 200, false), ("milk semi-skimmed pasteurised average", 200, false),
+        ("kiwi fruit", 80, false), ("lentils green boiled", 150, false),
+        ("spinach boiled", 90, false), ("muesli swiss", 60, false),
+    ]
+
     @MainActor
     static func fill(_ context: ModelContext, with sample: SampleData, table: CoFIDTable, now: Date,
                      calendar: Calendar) {
@@ -32,7 +42,7 @@ enum SampleStore {
         guard sample != .empty, sample != .kitchen else { return }
 
         var library: [Food] = []
-        for item in foods {
+        for item in foods + (sample == .week ? weekFoods : []) {
             guard var food = table.search(item.search).first?.asFood else { continue }
             food.portionGrams = item.grams
             let record = FoodRecord(food)
@@ -41,6 +51,8 @@ enum SampleStore {
             library.append(food)
         }
         guard library.count >= 10 else { return }
+        // A scanned packet whose name says little, for "Edit name". Not in the week: its plan would change.
+        if sample == .day { context.insert(packet) }
 
         // Meals: (hour, minute, library index, grams); only those before `now` on today are logged.
         let meals: [(Int, Int, Int, Double)] = [
@@ -63,6 +75,24 @@ enum SampleStore {
             }
         }
         try? context.save()
+    }
+
+    @MainActor
+    static var packet: FoodRecord {
+        let record = FoodRecord()
+        record.refKind = "packet"
+        record.refValue = "5000000000093"
+        record.source = "barcode"
+        record.name = "Made-up Kitchen No. 7 400g"
+        record.labelJSON = NutrientsCoding.encode(Nutrients([
+            .energyKcal: 115, .fatG: 3.4, .saturatesG: 1.2, .carbohydrateG: 12.8, .sugarsG: 2.6, .fibreG: 1.4,
+            .proteinG: 7.6, .saltG: 0.6]))
+        record.per100gJSON = record.labelJSON
+        record.portionGrams = 400
+        record.packGrams = 400
+        record.ingredientsText = "Pasta, tomatoes, beef, milk, onions, salt"
+        record.vitaminsFrom = "none"
+        return record
     }
 
     /// Step 4's screens (`-sampleData week`, `-openScreen recipe`): three made-up recipes on example.com: one checked

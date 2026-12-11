@@ -22,11 +22,19 @@ public struct NeverList: Sendable, Equatable {
 
     public func verdict(for food: Food) -> Verdict {
         guard !words.isEmpty else { return .allowed }
-        let text = CoFIDTable.fold(food.name + " " + food.ingredientsText)
-        for word in words where text.contains(Self.stem(word)) {
+        // Both names count: a new name never hides what the pack says, and one that holds a "never" word is blocked too.
+        let names = [food.name, food.packName].compactMap { $0 }.joined(separator: " ")
+        let text = CoFIDTable.fold(names + " " + food.ingredientsText)
+        for word in words where Self.holds(text, word) {
             return .blocked(word)
         }
         return food.ingredientsKnown ? .allowed : .ingredientsUnknown
+    }
+
+    /// E5: does this text hold a word from the list? For a hunt idea, which has a name but no ingredients yet.
+    public func blocks(_ text: String) -> Bool {
+        let folded = CoFIDTable.fold(text)
+        return words.contains { Self.holds(folded, $0) }
     }
 
     public func allows(_ food: Food) -> Bool {
@@ -35,9 +43,17 @@ public struct NeverList: Sendable, Equatable {
 
     /// Cautious matching: any part of a word counts ("nut" also blocks nutmeg), and a plural on the list also finds
     /// the singular ("peanuts" finds "peanut butter"). Blocking too much is safer than too little.
-    static func stem(_ word: String) -> String {
+    private static func holds(_ folded: String, _ word: String) -> Bool {
+        stems(word).contains { folded.contains($0) }
+    }
+
+    /// "tomatoes" also finds "tomato", and "strawberries" finds "strawberry".
+    static func stems(_ word: String) -> [String] {
         let folded = CoFIDTable.fold(word)
-        if folded.count > 3, folded.hasSuffix("s") { return String(folded.dropLast()) }
-        return folded
+        guard folded.count > 3, folded.hasSuffix("s") else { return [folded] }
+        var stems = [String(folded.dropLast())]
+        if folded.hasSuffix("oes") { stems.append(String(folded.dropLast(2))) }
+        if folded.hasSuffix("ies") { stems.append(folded.dropLast(3) + "y") }
+        return stems
     }
 }

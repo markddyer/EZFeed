@@ -121,3 +121,68 @@ struct DuoShapeTests {
         #expect(TodayView.shape(size: CGSize(width: 669, height: 951), fold: laptop) == .laptop(laptop))
     }
 }
+
+/// DR-17, DR-19: the colours follow the time of day, on every screen.
+struct DayColoursTests {
+    private func colours(_ hour: Int, _ minute: Int = 0) throws -> DayColours {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/London"))
+        let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: hour, minute: minute)))
+        return .at(date, calendar: calendar)
+    }
+
+    @Test func dr19_morningIsBlueAndTheYellowLightGoesFirst() throws {
+        let morning = try colours(8, 30)
+        #expect(morning.page == Palette.pageMorning)
+        #expect(morning.sun == 1 && morning.dawn == 1)
+        // Dim yellow over charcoal is brown (owner, 11 December 2026): it is gone before the blue starts to go.
+        let late = try colours(10, 30)
+        #expect(late.sun == 0 && late.dawn == 1)
+        for hour in [12, 20] {
+            let later = try colours(hour)
+            #expect(later.page == Palette.background)
+            #expect(later.sun == 0 && later.dawn == 0)
+        }
+    }
+
+    /// Owner, 11 December 2026: only Today had the new morning colours; the other screens named the old ones. So no
+    /// screen names the page, box or quiet text colour itself.
+    @Test func dr19_noScreenNamesItsOwnPageOrBoxColour() throws {
+        let app = projectRoot.appending(path: "App")
+        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+            .compactMap { $0 as? URL }
+            .filter { $0.pathExtension == "swift" && !["Design", "Dev"].contains($0.deletingLastPathComponent().lastPathComponent) }
+        #expect(files.count > 40)
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for old in ["Palette.background", "Palette.surface", "foregroundStyle(Palette.secondary"] {
+                #expect(!text.contains(old), "\(file.lastPathComponent): \(old)")
+            }
+        }
+    }
+}
+
+/// Design T16: what the approved mockups (panels 3 and 7) need from the words.
+@MainActor
+struct MockupWordsTests {
+    @Test func dr1_lowTodayGivesTheNamesOnly() {
+        #expect(Words.low([]) == nil)
+        #expect(Words.low([.fibreG, .vitaminCMg]) == "fibre, vitamin C")
+    }
+
+    @Test func dr8_theWeekHasAShortName() {
+        let today = FoodDay(year: 2026, month: 12, day: 13)
+        #expect(Words.weekName(FoodDay(year: 2026, month: 12, day: 7), today: today) == "This week")
+        #expect(Words.weekName(FoodDay(year: 2026, month: 12, day: 14), today: today) == "Next week")
+    }
+
+    @Test func dr7_theLoggedBarUsesTheShortName() async throws {
+        let model = await sampleModel()
+        let long = try #require(model.myFoods.first { $0.food.name.contains(",") }?.food)
+        model.log(long, grams: 90, via: "card")
+        #expect(model.banner?.text.contains(",") == false)
+        #expect(model.banner?.text.hasSuffix(" 90 g") == true)
+        // The log itself keeps the whole name.
+        #expect(model.todayEntries.contains { $0.name == long.name && $0.grams == 90 })
+    }
+}

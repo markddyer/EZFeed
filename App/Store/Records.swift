@@ -31,6 +31,8 @@ import SwiftData
     var eveningMealEnds: Int = 20 * 60 + 30
     /// D14: the "never" list.
     var neverWords: [String] = []
+    /// Owner, 11 Dec 2026: foods the owner is "not keen on"; only the weekly hunt uses them.
+    var dislikedWords: [String] = []
     var mealReminders: Bool = true
     /// N5: "BMI already healthy." is shown once.
     var bmiNoteShown: Bool = false
@@ -38,6 +40,8 @@ import SwiftData
     var startedOn: String = ""
     /// DR-11: the first run's kitchen list and scan steps are done or skipped (build step 3).
     var kitchenStepDone: Bool = false
+    /// N14: shopping list foods marked "staple" once, then hidden (`ShoppingItem.id`; build step 5).
+    var stapleKeys: [String] = []
 
     init() {}
 }
@@ -85,6 +89,10 @@ import SwiftData
     @Attribute(.externalStorage) var labelPhoto: Data?
     @Attribute(.externalStorage) var ingredientsPhoto: Data?
 
+    /// Owner, 10 December 2026: the owner's own name for a scanned food; "" when there is none. `name` stays the
+    /// pack's, because rules read it (N3, N9, D14). Nothing but the owner's edit changes this (E3).
+    var ownName: String = ""
+
     init() {}
 }
 
@@ -105,7 +113,7 @@ import SwiftData
     var loggedAt: Date = Date()
     /// ENG-T21: seconds from starting to log to saving; -1 when not measured.
     var logSeconds: Double = -1
-    /// How it was logged: card, recent, sameAsYesterday, typeIt, food.
+    /// How it was logged: card, recent, sameAsYesterday, typeIt, fridge, food.
     var via: String = ""
 
     init() {}
@@ -166,9 +174,72 @@ import SwiftData
     init() {}
 }
 
+/// Part 3: one week's plan (build step 5). A new plan for the same week replaces its rows.
+@Model final class PlanRecord {
+    var id: UUID = UUID()
+    /// The week's Monday, "2026-12-14".
+    var weekStart: String = ""
+    var madeAt: Date = Date()
+    /// "sunday" (by itself, E59) or "owner".
+    var madeBy: String = ""
+    /// JSON of `[PlanRow]`.
+    var rowsJSON: Data = Data()
+    /// N15, E58: JSON of `[PlanNote]`.
+    var notesJSON: Data = Data()
+    /// N14: "Already got it" (`ShoppingItem.id`).
+    var gotKeys: [String] = []
+
+    init() {}
+}
+
+/// N6, E1: one cooked batch dish and where each portion is, from the owner's own taps.
+@Model final class BatchRecord {
+    var id: UUID = UUID()
+    /// The recipe's `FoodRef`.
+    var refKind: String = ""
+    var refValue: String = ""
+    var name: String = ""
+    var cookedAt: Date = Date()
+    var hasRice: Bool = false
+    var freezesWell: Bool = false
+    /// JSON of `[BatchPortion]`.
+    var portionsJSON: Data = Data()
+
+    init() {}
+}
+
+/// N12, E4: a typed meal not logged yet: the owner's words and the time, then what the AI read. It goes when the owner
+/// logs or deletes it (build step 6).
+@Model final class MealRecord {
+    var id: UUID = UUID()
+    var createdAt: Date = Date()
+    var words: String = ""
+    var eatenAt: Date = Date()
+    /// "waiting" (not read yet) or "read" (the owner confirms it).
+    var state: String = "waiting"
+    /// Answers the checks refused; automatic tries stop after 3. No signal does not count.
+    var tries: Int = 0
+    /// JSON of `[MealItem]`: what was read, with the owner's changes.
+    var itemsJSON: Data = Data()
+
+    init() {}
+}
+
+/// Part 9, N13: one weekly hunt's ideas (build step 7). Every link here counts as seen, so it is never suggested again.
+@Model final class HuntRecord {
+    /// The service's ID for the run, so two phones never keep one run twice.
+    var runID: String = ""
+    var startedAt: Date = Date()
+    /// JSON of `[HuntIdea]`.
+    var ideasJSON: Data = Data()
+
+    init() {}
+}
+
 enum StoreSchema {
     static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self,
-                                                     RecipeRecord.self]
+                                                     RecipeRecord.self, PlanRecord.self, BatchRecord.self,
+                                                     MealRecord.self, HuntRecord.self]
 }
 
 /// Nutrients as a JSON object of nutrient name to amount. Names a build does not know are skipped, so an older
@@ -211,10 +282,19 @@ extension FoodRef {
 }
 
 extension FoodRecord {
+    var ref: FoodRef { FoodRef(kind: refKind, value: refValue) }
+
+    /// The name on screen.
+    var shownName: String { ownName.isEmpty ? name : ownName }
+
+    /// Only a scanned or photographed packet: the UK food table's names and a recipe's are used elsewhere too.
+    var canRename: Bool { refKind == "packet" || refKind == "own" }
+
     var food: Food {
-        Food(id: FoodRef(kind: refKind, value: refValue), name: name, per100g: NutrientsCoding.decode(per100gJSON),
+        Food(id: ref, name: shownName, per100g: NutrientsCoding.decode(per100gJSON),
              portionGrams: portionGrams > 0 ? portionGrams : nil, group: group, kind: FoodKind(rawValue: kindRaw),
-             ingredientsKnown: ingredientsKnown, ingredientsText: ingredientsText)
+             ingredientsKnown: ingredientsKnown, ingredientsText: ingredientsText,
+             packName: ownName.isEmpty ? nil : name)
     }
 
     convenience init(_ food: Food) {
@@ -226,7 +306,8 @@ extension FoodRecord {
         let ref = food.id.stored
         refKind = ref.kind
         refValue = ref.value
-        name = food.name
+        name = food.ruleName
+        ownName = food.packName == nil ? "" : food.name
         per100gJSON = NutrientsCoding.encode(food.per100g)
         portionGrams = food.portionGrams ?? 0
         group = food.group

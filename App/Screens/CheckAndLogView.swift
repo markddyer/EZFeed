@@ -84,10 +84,10 @@ struct CheckAndLogView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                    Text(sourceLine).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(sourceLine).textRole(.detail).foregroundStyle(.quiet).onPage()
                 }
                 if case .new = item, let packet, packet.portionGrams <= 0 { packSize(packet) }
-                amount
+                AmountField(grams: $grams, portion: portion, typing: $typing)
                 Text(Words.adds(preview.nutrients))
                     .textRole(.body)
                     .foregroundStyle(Palette.ink)
@@ -103,36 +103,9 @@ struct CheckAndLogView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(Palette.background) }
-        .background(Palette.background)
+        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
+        .dayPage()
         .onAppear(perform: start)
-    }
-
-    private var amount: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)))
-                    .keyboardType(.decimalPad)
-                    .focused($typing)
-                    .textRole(.answer)
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize()
-                Text("g").textRole(.headline).foregroundStyle(Palette.secondary)
-            }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(LogWriter.quickAmounts, id: \.self) { share in
-                        let value = (portion * share).rounded()
-                        Button(Self.shareLabel(share) + " · " + Words.grams(value)) {
-                            typing = false
-                            grams = value
-                        }
-                        .buttonStyle(ChipButtonStyle(selected: abs(grams - value) < 0.5))
-                    }
-                }
-            }
-            .scrollIndicators(.hidden)
-        }
     }
 
     /// N8: a packet with no stated portion and no pack size asks once; the answer is saved against the barcode.
@@ -160,7 +133,7 @@ struct CheckAndLogView: View {
         let estimated = packet.estimatedNutrients.compactMap(Nutrient.init(rawValue:))
         let unclear = packet.unclearNutrients.compactMap(Nutrient.init(rawValue:))
         if !estimated.isEmpty {
-            Text(Words.estimated(estimated)).textRole(.detail).foregroundStyle(Palette.secondary)
+            Text(Words.estimated(estimated)).textRole(.detail).foregroundStyle(.quiet)
         }
         if !unclear.isEmpty { WarningLine(text: Words.unclear(unclear)) }
         if !packet.vitaminsFrom.isEmpty {
@@ -177,34 +150,9 @@ struct CheckAndLogView: View {
         }
     }
 
-    /// N8: "¼", "½", "1", "1½", "2".
-    static func shareLabel(_ share: Double) -> String {
-        switch share {
-        case 0.25: "¼"
-        case 0.5: "½"
-        case 1.5: "1½"
-        default: Words.number(share)
-        }
-    }
-
-    /// Limits this would pass (E49: logging is never blocked) and the never list (D14).
     private var lines: [String] {
         guard case .new(let food) = item else { return [] }
-        var lines: [String] = []
-        switch model.neverList.verdict(for: food) {
-        case .blocked(let word): lines.append("On your never list: \(word).")
-        case .ingredientsUnknown: lines.append("Ingredients unknown: check for \(model.neverList.words.joined(separator: ", ")).")
-        case .allowed: break
-        }
-        if grams > 0, let targets = model.targets {
-            let check = LimitCheck(targets: targets, standIns: model.standIns, today: preview.foodDay,
-                                   entries: model.entries, calendar: model.calendar)
-            let already = Set(check.breaches())
-            if let first = check.breaches(adding: [preview]).first(where: { !already.contains($0) }) {
-                lines.append(Words.overIfLogged(first))
-            }
-        }
-        return lines
+        return model.logWarnings([food], adding: grams > 0 ? [preview] : [])
     }
 
     @ViewBuilder private var buttons: some View {
@@ -249,6 +197,76 @@ struct CheckAndLogView: View {
     }
 }
 
+extension AppModel {
+    /// Limits these entries would pass (E49: logging is never blocked) and the never list (D14). One food's check and a
+    /// typed meal's use the same lines. The entries are for one day.
+    func logWarnings(_ foods: [Food], adding entries: [LogEntry]) -> [String] {
+        var lines: [String] = []
+        func add(_ line: String) { if !lines.contains(line) { lines.append(line) } }
+        for food in foods {
+            switch neverList.verdict(for: food) {
+            case .blocked(let word): add("On your never list: \(word).")
+            case .ingredientsUnknown: add("Ingredients unknown: check for \(neverList.words.joined(separator: ", ")).")
+            case .allowed: break
+            }
+        }
+        if let day = entries.first?.foodDay, let targets {
+            let check = LimitCheck(targets: targets, standIns: standIns, today: day, entries: self.entries,
+                                   calendar: calendar)
+            let already = Set(check.breaches())
+            if let first = check.breaches(adding: entries).first(where: { !already.contains($0) }) {
+                add(Words.overIfLogged(first))
+            }
+        }
+        return lines
+    }
+}
+
+/// N8: the amount in grams, with the quick buttons: shares of the usual portion.
+struct AmountField: View {
+    @Binding var grams: Double
+    let portion: Double
+    @FocusState.Binding var typing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // The "0" keeps the field as wide as its number, so "g" stands beside it.
+                TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)), prompt: Text("0"))
+                    .keyboardType(.decimalPad)
+                    .focused($typing)
+                    .textRole(.answer)
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize()
+                Text("g").textRole(.headline).foregroundStyle(.quiet)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(LogWriter.quickAmounts, id: \.self) { share in
+                        let value = (portion * share).rounded()
+                        Button(Self.shareLabel(share) + " · " + Words.grams(value)) {
+                            typing = false
+                            grams = value
+                        }
+                        .buttonStyle(ChipButtonStyle(selected: abs(grams - value) < 0.5))
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    /// N8: "¼", "½", "1", "1½", "2".
+    static func shareLabel(_ share: Double) -> String {
+        switch share {
+        case 0.25: "¼"
+        case 0.5: "½"
+        case 1.5: "1½"
+        default: Words.number(share)
+        }
+    }
+}
+
 /// A quick-amount chip: fully round (DESIGN.md "Corners").
 struct ChipButtonStyle: ButtonStyle {
     let selected: Bool
@@ -260,7 +278,7 @@ struct ChipButtonStyle: ButtonStyle {
             .foregroundStyle(selected ? Palette.onAction : Palette.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(selected ? Palette.action : Palette.surface, in: .capsule)
+            .background(.box(when: !selected, else: Palette.action), in: .capsule)
             .overlay(Capsule().strokeBorder(selected ? .clear : Palette.edge, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
@@ -281,6 +299,6 @@ struct CheckAndLogSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
     }
 }

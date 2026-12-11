@@ -262,6 +262,35 @@ struct RecipeFlowTests {
         #expect(record.correctedPageFigures.perServing[.saltG] == 0.4)
     }
 
+    /// Owner, 11 December 2026: "Figures disagree · Salt weight?" was confusing. Plain words, and the reason.
+    @Test func n1_aDifferenceIsSaidInPlainWords() async throws {
+        let model = await sampleModel(.week)
+        let salad = try #require(model.recipes.first { $0.name == "Made-up three bean salad" })
+        let salt = try #require(model.table?.search("salt").first?.asFood)
+        salad.lines = [RecipeLine(text: "Salt and pepper (to taste)", foodID: salt.id.choiceID, grams: 2, setBy: .ai)]
+        salad.pageFigures = PageFigures(perServing: Nutrients([.saltG: 0.6]))
+        salad.checkState = RecipeState.checked.rawValue
+        #expect(model.disagreeing(salad) == [.saltG])
+        #expect(model.figuresDiffer(salad) == "More salt than the page says")
+        let cause = try #require(model.likelyCause(salad))
+        #expect(cause.lineID == salad.lines.first?.id)
+        #expect(Words.figureCause(cause) == "Recipe gives no exact amount of salt")
+        // The page's figure is the higher one.
+        salad.pageFigures = PageFigures(perServing: Nutrients([.saltG: 1.9]))
+        #expect(model.figuresDiffer(salad) == "Less salt than the page says")
+    }
+
+    @Test func n1_theReasonFitsTheLine() {
+        func cause(_ food: String, _ grams: Double, _ why: FigureCause.Why) -> String {
+            Words.figureCause(FigureCause(lineID: UUID(), food: food, grams: grams, why: why))
+        }
+        #expect(cause("Onions, raw", 162, .guess) == "162 g of onions is a guess")
+        #expect(cause("Beef, mince, raw", 500, .otherKind) == "Page may use another kind of beef")
+        #expect(cause("Thai green curry paste (Australia)", 60, .guess) == "60 g is a guess")
+        #expect(Words.figuresDiffer([.energyKcal], more: false) == "Fewer calories than the page says")
+        #expect(Words.figuresDiffer([.fatG, .saltG], more: true) == "2 amounts differ from the page")
+    }
+
     @Test func n1_usePageFiguresIsSavedAndUndoable() async throws {
         let model = await model(RecordedTransport())
         let record = try #require(await copied(model))
@@ -314,6 +343,48 @@ struct RecipeFlowTests {
         #expect(model.copyNotes.map(\.problem) == [.noRecipe])
         #expect(model.copyNotes.first.map { Words.site($0.link) } == "example.com")
         #expect(SharedPage.waiting(in: folder).isEmpty)
+    }
+
+    /// The app can wake while the phone is locked: the page cannot be read then, and must still be there later.
+    @Test func e14_aPageThatCannotBeReadYetIsKept() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "shared-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try SharedPage.save(SharedPage(link: Self.link, html: Self.page, savedAt: at("2026-12-08T18:00")), in: folder)
+        let file = try #require(SharedPage.waiting(in: folder).first)
+        let model = await model(RecordedTransport())
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        await model.importSharedPages(in: folder)
+        #expect(model.recipes.isEmpty && model.copyNotes.isEmpty)
+        #expect(SharedPage.waiting(in: folder).count == 1)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        await model.importSharedPages(in: folder)
+        #expect(model.recipes.count == 1 && SharedPage.waiting(in: folder).isEmpty)
+    }
+
+    /// Side by side on the open Duo the app never leaves the screen: the folder tells it.
+    @Test func e14_aPageThatArrivesWhileTheAppIsOpenIsNoticed() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "shared-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let model = await model(RecordedTransport())
+        let watch = try #require(SharedFolderWatch(folder) { Task { await model.importSharedPages(in: folder) } })
+        try SharedPage.save(SharedPage(link: Self.link, html: Self.page, savedAt: at("2026-12-08T18:00")), in: folder)
+        for _ in 0..<100 where model.recipes.first?.state != .checked { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(model.recipes.first?.state == .checked)
+        withExtendedLifetime(watch) {}
+    }
+
+    /// A failed page's note is still there after the app starts again.
+    @Test func e14_aNoteIsKeptUntilItIsClosed() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "notes-\(UUID().uuidString)/notes.json")
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let notes = [CopyNote(link: "https://example.com/a", problem: .blocked),
+                     CopyNote(link: "https://example.com/b", problem: .noRecipe)]
+        AppModel.saveCopyNotes(notes, to: file)
+        #expect(AppModel.loadCopyNotes(file) == notes)
+        AppModel.saveCopyNotes([], to: file)
+        #expect(AppModel.loadCopyNotes(file).isEmpty)
     }
 
     @Test func e14_sampleModeReadsNoSharedFolder() async {

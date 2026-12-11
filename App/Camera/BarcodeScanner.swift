@@ -43,7 +43,7 @@ struct LabelCamera: View {
                 Button(back) { taken(nil) }
                     .buttonStyle(OutlinedButtonStyle())
                     .fixedSize()
-                    .background(Palette.background, in: .rect(cornerRadius: 14))
+                    .background(.page, in: .rect(cornerRadius: 14))
                 Spacer()
                 Button {
                     handle.takePhoto()

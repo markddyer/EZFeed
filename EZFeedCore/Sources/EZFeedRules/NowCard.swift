@@ -106,6 +106,27 @@ public struct NowCard: Sendable, Equatable {
         return gaps
     }
 
+    /// N7's score: the gap filled, then small adjustments. "Swap" ranks its choices with it too (DR-24).
+    static func score(_ candidate: NowCandidate, gaps: [Nutrient: Double], targets: DayTargets, eatenEnergy: Double,
+                      eatenInLastDay: Set<FoodRef>) -> Double {
+        var total = 0.0
+        for (nutrient, weight) in chased {
+            guard let gap = gaps[nutrient], let target = daily(nutrient, targets), target > 0 else { continue }
+            let share = candidate.food.per100g[nutrient].map { $0 * candidate.grams / 100 / target } ?? 0
+            total += weight * min(gap, share)
+        }
+        // The score drops once the day passes 100% of the energy target.
+        let energy = candidate.food.per100g[.energyKcal].map { $0 * candidate.grams / 100 } ?? .infinity
+        let over = eatenEnergy + energy - targets.energyKcal
+        if over > 0 { total -= over / targets.energyKcal }
+        total += 0.02 * candidate.lazyScore / 10
+        if candidate.liked { total += 0.02 }
+        if candidate.mustEatSoon { total += 0.05 }
+        if candidate.onPlanOrGot { total += 0.02 }
+        if eatenInLastDay.contains(candidate.food.id) { total -= 0.02 }
+        return total
+    }
+
     public static func make(targets: DayTargets, limits: LimitCheck, candidates: [NowCandidate], never: NeverList,
                             eatenInLastDay: Set<FoodRef>, mealsNotRead: Int, window: EatingWindow, now: Date,
                             calendar: Calendar) -> NowCard {
@@ -196,24 +217,10 @@ public struct NowCard: Sendable, Equatable {
             return NowCard(state: .limitReached(kind, offer: offer), mealsNotRead: mealsNotRead)
         }
 
-        // N7's score: the gap filled, then small adjustments.
+        let eatenEnergy = (today.forLimits[.energyKcal] ?? 0) + Double(mealsNotRead) * targets.energyKcal / 4
         func score(_ candidate: NowCandidate) -> Double {
-            var total = 0.0
-            for (nutrient, weight) in chased {
-                guard let gap = gaps[nutrient], let target = daily(nutrient, targets), target > 0 else { continue }
-                let share = candidate.food.per100g[nutrient].map { $0 * candidate.grams / 100 / target } ?? 0
-                total += weight * min(gap, share)
-            }
-            // The score drops once the day passes 100% of the energy target.
-            let eatenEnergy = (today.forLimits[.energyKcal] ?? 0) + Double(mealsNotRead) * targets.energyKcal / 4
-            let over = eatenEnergy + energy(candidate) - targets.energyKcal
-            if over > 0 { total -= over / targets.energyKcal }
-            total += 0.02 * candidate.lazyScore / 10
-            if candidate.liked { total += 0.02 }
-            if candidate.mustEatSoon { total += 0.05 }
-            if candidate.onPlanOrGot { total += 0.02 }
-            if eatenInLastDay.contains(candidate.food.id) { total -= 0.02 }
-            return total
+            Self.score(candidate, gaps: gaps, targets: targets, eatenEnergy: eatenEnergy,
+                       eatenInLastDay: eatenInLastDay)
         }
         let ranked = fits.map { ($0, score($0)) }.sorted {
             ($1.1, energy($0.0), $0.0.food.name) < ($0.1, energy($1.0), $1.0.food.name)

@@ -12,7 +12,7 @@ struct LoggingFlowTests {
         let food = try #require(model.myFoods.first?.food)
         model.log(food, grams: 50, via: "card")
         #expect(model.todayEntries.count == before + 1)
-        #expect(model.banner?.text == "Logged: \(food.name) 50 g")
+        #expect(model.banner?.text == "Logged: \(Words.short(food.name)) 50 g")
         #expect(model.banner?.changeID != nil)
         model.undoBanner()
         #expect(model.todayEntries.count == before)
@@ -30,7 +30,7 @@ struct LoggingFlowTests {
         let count = model.todayEntries.count
         model.deleteWithUndo(entry.id)
         #expect(model.todayEntries.count == count - 1)
-        #expect(model.banner?.text == "Deleted: \(entry.name)")
+        #expect(model.banner?.text == "Deleted: \(Words.short(entry.name))")
         model.undoBanner()
         #expect(model.todayEntries.count == count)
         #expect(model.entry(entry.id)?.grams == entry.grams * 2)

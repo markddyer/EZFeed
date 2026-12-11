@@ -268,8 +268,68 @@ func log(_ food: Food, _ grams: Double = 100, _ time: String) -> LogEntry {
         #expect(NeverList(["shellfish"]).verdict(for: chilli) == .allowed)
     }
 
+    /// "tomatoes" did not find "tomato" before 11 December 2026.
+    @Test(arguments: [("tomatoes", "Tomato soup"), ("strawberries", "Strawberry jam"), ("anchovies", "Anchovy paste"),
+                      ("eggs", "Egg mayonnaise"), ("olives", "Olives, green"), ("cookies", "Cookie dough")])
+    func d14_aPluralOnTheListFindsTheSingular(word: String, name: String) {
+        #expect(NeverList([word]).verdict(for: food(name, [:])) == .blocked(word))
+        #expect(NeverList([word]).blocks(name))
+    }
+
+    @Test func d14_aPluralDoesNotBlockAnotherWord() {
+        #expect(!NeverList(["cookies"]).blocks("Chicken, cooked"))
+    }
+
     @Test func d14_emptyListChangesNothing() {
         #expect(NeverList(["", "  "]).isEmpty)
         #expect(NeverList().allows(food("Anything", [:], ingredientsKnown: false)))
+    }
+}
+
+/// Owner, 11 December 2026: "Not keen on", softer than the "never" list.
+@Suite struct DislikeListTests {
+    @Test(arguments: [("aubergine", "Aubergines, roasted"), ("Aubergines", "Lamb and aubergine traybake"),
+                      ("butternut squash", "Easy butternut squash soup"), ("potatoes", "Potato cakes"),
+                      ("radish", "radishes"), ("blueberries", "Blueberry oats")])
+    func n13_findsTheFoodInAnyNumber(word: String, text: String) {
+        #expect(DislikeList([word]).names(["One pot", text]))
+    }
+
+    @Test(arguments: [("peas", "Chickpea curry"), ("ham", "Hamburger"), ("butternut squash", "Butternut soup"),
+                      ("egg", "Eggplant dip")])
+    func n13_neverFindsAnotherFood(word: String, text: String) {
+        #expect(!DislikeList([word]).names([text]))
+    }
+
+    @Test func n13_twoTextsAreNotOne() {
+        #expect(!DislikeList(["butternut squash"]).names(["butternut", "squash"]))
+        #expect(!DislikeList(["", " - "]).names(["Anything"]))
+    }
+
+    /// Owner, 11 December 2026: the page's own lines for 4 people.
+    @Test(arguments: [("aubergine", "2 large aubergines, cubed"), ("aubergine", "400g aubergine"),
+                      ("kidney beans", "400g tin kidney beans, drained"), ("aubergine", "About 500g aubergines"),
+                      ("aubergine", "One aubergine"), ("olives", "50g pitted olives"), ("onions", "1 onion, chopped"),
+                      ("peppers", "2 red peppers, sliced"), ("coconut", "400ml coconut milk"),
+                      ("peanut", "4 tbsp peanut butter"), ("chicken", "4 chicken thighs")])
+    func n13_aMainIngredientOnThePage(word: String, line: String) {
+        #expect(DislikeList([word]).isMain(in: ["200g rice", line], servings: 4))
+    }
+
+    @Test(arguments: [("garlic", "3 garlic cloves, crushed"), ("garlic", "1 tsp garlic powder (if you have)"),
+                      ("olives", "2 tbsp olive oil"), ("olives", "Olive oil"), ("chicken", "500ml chicken stock"),
+                      ("beef", "1 beef stock cube"), ("peppers", "Salt and freshly ground black pepper"),
+                      ("peppers", "Salt and pepper, to taste"), ("tomatoes", "2 tbsp tomato purée"),
+                      ("aubergine", "Aubergine wedges, to serve"), ("parsley", "handful of parsley"),
+                      ("peas", "400g tin chickpeas")])
+    func n13_aSmallAmountIsNotMain(word: String, line: String) {
+        #expect(!DislikeList([word]).isMain(in: ["200g rice", line], servings: 4))
+    }
+
+    /// 2 tbsp of peanut butter is a lot for one person, and little for 6. Servings not given: 2.
+    @Test func n13_mainDependsOnTheServings() {
+        let list = DislikeList(["peanut butter"]), line = ["2 tbsp peanut butter"]
+        #expect(list.isMain(in: line, servings: 1) && list.isMain(in: line, servings: nil))
+        #expect(!list.isMain(in: line, servings: 6))
     }
 }

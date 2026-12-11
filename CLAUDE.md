@@ -5,10 +5,14 @@ targets and limits, plans the day and week, answers "What do I eat now?", copies
 check, and runs a weekly AI recipe hunt. SwiftUI, Swift 6, iOS 27.1, SwiftData with iCloud sync. The owner is not
 a working engineer: ask him questions in plain words (global rules).
 
-**Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
+**Current step:** build steps 1 and 2 done; the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
-2026; the paid accuracy test passed (baseline `5f8ae55`, `docs/eval.md`); the phone checks are left. History and
-progress: `docs/status.md`.
+2026; the paid accuracy test passed, last on 10 Dec 2026 (baseline in `docs/eval.md`); the phone checks are left. Step
+5 (week plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo)
+built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
+on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
+the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
+History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -42,10 +46,13 @@ progress: `docs/status.md`.
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run; `Words.swift` holds the screen words),
-  `App/Store/` (SwiftData records), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
+  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
+  cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
+  records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Hunt/` (the weekly
+  hunt's key, requests, reader and screens), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
-  field (add only, E26; a test checks it). `tools/`: doctor and show-screen. `Config/`: build settings.
+  field (add only, E26; a test checks it). `tools/`: doctor, show-screen, hunt and eval. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
 - Two versions (E24): EZFeed (real data, TestFlight; `com.tracker.ezfeed`) and EZFeedDev (testing;
   `com.tracker.ezfeed.dev`, "EZFeed Dev"), side by side. Only EZFeedDev has sample data and launch flags.
@@ -66,6 +73,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - App tests: `xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/dd DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual`
   runs the app tests and the UI tests (one suite: add `-only-testing:EZFeedAppTests/SampleLaunchTests`; UI tests
   only: `-only-testing:EZFeedUITests`).
+- A test build says a new `EZFeedRules` name does not exist, but `swift test` passes: an old module from a generic
+  build is in the way. Delete `build/dd/Build/Products/Debug-iphonesimulator/EZFeedRules.swiftmodule` and build again.
 - Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse|recipe> [flags]`. Flags:
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
@@ -98,6 +107,13 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - Paths: `App/AI/` and `EZFeedCore/Sources/EZFeedAI/` (from step 3: the gateway, prompts, request shapes, checks).
 - Phones use App Attest with `CLAUDE_CLIENT_ID` (no key in the app; started at launch, E53). The simulator uses
   `CLAUDE_DEV_API_KEY` from `Config/Local.xcconfig`. Sample mode never calls AI.
+- The weekly hunt (ENG-T18, N13 route 2, owner's choice C): an agent on Anthropic's scheduled service (Managed Agents),
+  not through `ClaudeForFoundationModels`. `tools/hunt/hunt.py` sets it up (`create`, `update`, `status`, `result`: free;
+  `run` costs money and needs the owner's yes in `Private/hunt/yes`; the phone shows its ideas on any
+  day). After a change to `tools/hunt/prompt.txt` or `Hunt.sites`, run `update`. The app reads `HUNT_DEPLOYMENT_ID` from
+  `Config/Local.xcconfig`; without it the hunt has no row in Me. The owner's key is in the phone's Keychain only: never
+  in the app, the repository or a message. The phone pauses and starts the service; a run stops at US$0.50. Free check of the app's own requests on the real
+  service: `TEST_RUNNER_EZFEED_HUNT_LIVE=1` with `-only-testing:EZFeedAppTests/HuntFlowTests`.
 - The accuracy test (ENG-T20, DX-T7; `docs/eval.md`) costs money (about US$0.60): run it only after the owner's
   yes, with the owner's cap written to `Private/eval/yes` (`cap 1.00`), then `tools/eval/run.sh`. The yes is used
   once. Run it again after any change to the paths in `tools/eval/paths.txt` (recipe reader, matching, food table,

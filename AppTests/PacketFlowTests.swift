@@ -158,4 +158,80 @@ struct PacketFlowTests {
         let unknown = PacketHit(barcode: "5000000000086", name: "Made-up Paste", brand: "", energyKcal: 90)
         #expect(await model.addSearchedPacket(unknown) == nil)
     }
+
+    static let readyMeal = PacketInfo(
+        barcode: "5000000000093", name: "Made-up Smoked Liver Pate 7", per100g: Nutrients([.energyKcal: 300]),
+        portionGrams: 40, packGrams: 160, ingredients: "Pork, milk", foodType: "pates", isDrink: false)
+
+    /// Owner, 10 December 2026: "I'd like to be able to edit the name". The new name shows everywhere a food is named;
+    /// the pack's name stays for the rules, and the food is still found, limited (N3) and blocked (D14) by it.
+    @Test func owner_aScannedFoodCanHaveANewName() async {
+        let model = await model(.empty, transport: ScriptedTransport([]))
+        let record = model.addPacket(Self.readyMeal)
+        model.rename(record, to: "  Toast   topping ")
+        #expect(record.food.name == "Toast topping")
+        #expect(record.name == "Made-up Smoked Liver Pate 7")
+        #expect(model.search("topping").first?.id == record.ref)
+        #expect(model.search("smoked liver pate 7").first?.name == "Toast topping")
+
+        // The rules still read the pack's name, also after the app open's own pass.
+        model.refreshPacketFigures()
+        #expect(record.food.kind.contains(.liver))
+        #expect(NeverList(["liver"]).verdict(for: record.food) == .blocked("liver"))
+
+        // A second scan finds the new name.
+        let again = ScanView.step(after: await model.findPacket(barcode: "5000000000093"), barcode: "5000000000093",
+                                  model: model)
+        guard case .saved(let food, already: true) = again else {
+            Issue.record("expected Already in My foods")
+            return
+        }
+        #expect(food.name == "Toast topping")
+
+        // An empty name, or the pack's own, gives the pack's name back.
+        model.rename(record, to: " ")
+        #expect(record.food.name == "Made-up Smoked Liver Pate 7" && record.food.packName == nil)
+        model.rename(record, to: "Made-up Smoked Liver Pate 7")
+        #expect(record.ownName.isEmpty)
+        model.rename(record, to: String(repeating: "long ", count: 40))
+        #expect(record.ownName.count <= 60)
+    }
+
+    /// E2: a meal logged before keeps its name. A new log from Recent has the new one.
+    @Test func e2_aNewNameIsForNewLogsOnly() async throws {
+        let model = await model(.empty, transport: ScriptedTransport([]))
+        let record = model.addPacket(Self.readyMeal)
+        let old = model.log(record.food, grams: 40, at: at("2026-12-08T07:30"), via: "check")
+        model.rename(record, to: "Toast topping")
+        #expect(model.entry(old.id)?.name == "Made-up Smoked Liver Pate 7")
+        let recent = try #require(model.recent.first)
+        #expect(recent.name == "Toast topping")
+        model.logAgain([recent], via: "recent")
+        #expect(model.entries.map(\.name).sorted() == ["Made-up Smoked Liver Pate 7", "Toast topping"])
+        #expect(model.entry(old.id)?.nutrients == old.nutrients)
+    }
+
+    /// E3: reading a label photo again never overwrites the owner's name.
+    @Test func e3_aLabelReadKeepsTheOwnersName() async {
+        let transport = ScriptedTransport([.fail(URLError(.notConnectedToInternet)), .answer(.label(RecordedAI.oatBar))])
+        let model = await model(.empty, transport: transport)
+        guard case .later(let record) = await model.readLabel(barcode: nil, photo: Data([1]), ingredients: nil) else {
+            Issue.record("expected Reading later")
+            return
+        }
+        model.rename(record, to: "Breakfast bar")
+        await model.retryWaitingReads()
+        #expect(!record.readingLater)
+        #expect(record.name == "Made-up Oat Bar")
+        #expect(record.food.name == "Breakfast bar")
+    }
+
+    /// The UK food table's foods and recipes keep their names: other rules look them up by name (E55).
+    @Test func owner_onlyAScannedFoodCanBeRenamed() async throws {
+        let model = await model(.day, transport: ScriptedTransport([]))
+        let table = try #require(model.myFoods.first { $0.refKind == "cofid" })
+        let name = table.food.name
+        model.rename(table, to: "Something else")
+        #expect(table.food.name == name)
+    }
 }

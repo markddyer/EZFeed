@@ -36,10 +36,10 @@ struct RecipeRow: View {
                     .lineLimit(2)
                 Text(detail)
                     .textRole(.detail)
-                    .foregroundStyle(record.state == .checked ? Palette.secondary : Palette.cautionText)
+                    .foregroundStyle(.quiet(when: record.state == .checked, else: Palette.cautionText))
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(.rect)
@@ -72,6 +72,7 @@ struct RecipeView: View {
     @State private var logging = false
     @State private var confirmDelete = false
     @State private var retrying = false
+    @State private var adding = false
 
     var body: some View {
         Group {
@@ -81,21 +82,14 @@ struct RecipeView: View {
                 Color.clear
             }
         }
-        .background(Palette.background)
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func content(_ record: RecipeRecord) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let data = record.photo, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220)
-                        .clipShape(.rect(cornerRadius: 22))
-                        .accessibilityHidden(true)
-                }
+                if let data = record.photo { RecipeBanner(data: data) }
                 header(record)
                 chips(record)
                 checkLine(record)
@@ -103,12 +97,12 @@ struct RecipeView: View {
                 figures(record)
                 ingredients(record)
                 method(record)
-                if model.savedFood(for: record.ref) != nil {
-                    Button("Log it") { logging = true }
-                        .buttonStyle(FilledButtonStyle())
-                }
+                logIt(record)
             }
             .padding(16)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if plannable(record) { planButtons(record) }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -133,11 +127,53 @@ struct RecipeView: View {
         }
     }
 
+    /// The main button, until the recipe can go in the plan.
+    @ViewBuilder private func logIt(_ record: RecipeRecord) -> some View {
+        if model.savedFood(for: record.ref) != nil {
+            if plannable(record) {
+                Button("Log it") { logging = true }.buttonStyle(OutlinedButtonStyle())
+            } else {
+                Button("Log it") { logging = true }.buttonStyle(FilledButtonStyle())
+            }
+        }
+    }
+
+    /// N2, E29: only a checked, complete recipe goes in the plan; DR-26: not while the targets are off.
+    private func plannable(_ record: RecipeRecord) -> Bool { model.planOn && model.isUsable(record) }
+
+    /// Mockup panel 5: "Add to this week" and "Cook today", pinned; then the line with the day, and Undo.
+    private func planButtons(_ record: RecipeRecord) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PlanLines()
+            if let banner = model.banner {
+                LoggedBar(text: banner.text, undo: model.bannerUndo, changeAmount: nil)
+            }
+            AdaptiveStack(spacing: 10) {
+                Button(ScreenLines.addToWeek) { add(record, todayOnly: false) }.buttonStyle(FilledButtonStyle())
+                Button(ScreenLines.cookToday) { add(record, todayOnly: true) }.buttonStyle(OutlinedButtonStyle())
+            }
+            .disabled(adding)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.page)
+        .smoothChange(model.banner)
+    }
+
+    private func add(_ record: RecipeRecord, todayOnly: Bool) {
+        adding = true
+        Task {
+            await model.addToPlan(record, todayOnly: todayOnly)
+            adding = false
+        }
+    }
+
     private func header(_ record: RecipeRecord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(record.name.isEmpty ? Words.site(record.link) : record.name)
-                .textRole(.sectionTitle)
+                .textRole(.answer)
                 .foregroundStyle(Palette.ink)
+                .onPage()
                 .accessibilityAddTraits(.isHeader)
             if let url = URL(string: record.link) {
                 Link(destination: url) {
@@ -146,6 +182,7 @@ struct RecipeView: View {
                 }
                 .textRole(.detail)
                 .foregroundStyle(Palette.action)
+                .colouredOnPage()
             }
         }
     }
@@ -178,15 +215,18 @@ struct RecipeView: View {
                     showingFixes = true
                 } label: {
                     HStack {
-                        Label(Words.checked(fixes: record.appliedFixes.count), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Palette.ink)
+                        Label {
+                            Text(Words.checked(fixes: record.appliedFixes.count)).foregroundStyle(Palette.ink)
+                        } icon: {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
+                        }
                         Spacer()
                         if !record.fixes.isEmpty {
                             Text("See fixes").foregroundStyle(Palette.action)
                             Image(systemName: "chevron.right").foregroundStyle(Palette.action)
                         }
                     }
-                    .textRole(.body)
+                    .textRole(.headline)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
                 }
@@ -249,7 +289,7 @@ struct RecipeView: View {
         let page = record.correctedPageFigures
         if checked || !page.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.perServing).textRole(.headline).foregroundStyle(Palette.ink)
+                Text(ScreenLines.perServing).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 if checked {
                     let totals = model.totals(record)
                     if let line = Words.missing(totals.missing) { CautionBadge(text: line) }
@@ -257,7 +297,7 @@ struct RecipeView: View {
                     workedTable(record, page: page)
                     disagreement(record)
                 } else {
-                    Text(ScreenLines.fromPage).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(ScreenLines.fromPage).textRole(.detail).foregroundStyle(.quiet)
                     pageTable(page, fixes: record.appliedFixes)
                 }
             }
@@ -269,6 +309,7 @@ struct RecipeView: View {
         let showPage = !page.isEmpty
         let pageCounts = record.usePageFigures
         let corrected = Set(record.appliedFixes.compactMap { $0.kind == .figure ? $0.nutrient : nil })
+        let differing = model.disagreeing(record)
         return VStack(spacing: 0) {
             HStack {
                 Spacer()
@@ -276,24 +317,32 @@ struct RecipeView: View {
                 if showPage { Text(ScreenLines.pageSays).frame(width: 92, alignment: .trailing) }
             }
             .textRole(.small)
-            .foregroundStyle(Palette.secondary)
+            .foregroundStyle(.quiet)
             .padding(.bottom, 6)
             ForEach(Nutrient.label, id: \.self) { nutrient in
                 let pageValue = page.perServing[nutrient]
                 let pageUsed = pageCounts && pageValue != nil
                 HStack {
-                    Text(Words.name(nutrient)).foregroundStyle(Palette.ink)
+                    AdaptiveStack {
+                        Text(Words.name(nutrient)).foregroundStyle(Palette.ink)
+                        // N1: the rows that differ from the page.
+                        if differing.contains(nutrient) {
+                            Image(systemName: "exclamationmark.circle")
+                                .foregroundStyle(Palette.cautionText)
+                                .accessibilityLabel("differs")
+                        }
+                    }
                     Spacer()
                     Text(worked[nutrient].map { Words.amount($0, nutrient) } ?? "unknown")
                         .fontWeight(pageUsed ? .regular : .semibold)
-                        .foregroundStyle(pageUsed ? Palette.secondary : Self.colour(nutrient))
+                        .foregroundStyle(.quiet(when: pageUsed, else: Self.colour(nutrient)))
                         .frame(width: 92, alignment: .trailing)
                     if showPage {
                         VStack(alignment: .trailing, spacing: 0) {
                             Text(pageValue.map { Words.amount($0, nutrient) }
                                  ?? (page.unclear.contains(nutrient) ? ScreenLines.unclear.lowercased() : "–"))
                                 .fontWeight(pageUsed ? .semibold : .regular)
-                                .foregroundStyle(pageUsed ? Self.colour(nutrient) : Palette.secondary)
+                                .foregroundStyle(.quiet(when: !pageUsed, else: Self.colour(nutrient)))
                             if corrected.contains(nutrient), pageValue != nil {
                                 Text(ScreenLines.corrected).textRole(.small).foregroundStyle(Palette.cautionText)
                             }
@@ -318,7 +367,7 @@ struct RecipeView: View {
                     Spacer()
                     Text(page.perServing[nutrient].map { Words.amount($0, nutrient) }
                          ?? (page.unclear.contains(nutrient) ? ScreenLines.unclear.lowercased() : "unknown"))
-                        .foregroundStyle(page.perServing[nutrient] == nil ? Palette.secondary : Palette.ink)
+                        .foregroundStyle(.quiet(when: page.perServing[nutrient] == nil, else: Palette.ink))
                     if corrected.contains(nutrient) {
                         Text(ScreenLines.corrected).textRole(.small).foregroundStyle(Palette.cautionText)
                     }
@@ -331,14 +380,30 @@ struct RecipeView: View {
         .surface(padding: 14)
     }
 
-    /// N1, E35: "Figures disagree" with the likely cause, and "Use page figures" (saved, and undoable).
+    /// N1, E35: what differs from the page, the likely cause (a tap opens its line), and "Use page figures" (saved, and
+    /// undoable).
     @ViewBuilder private func disagreement(_ record: RecipeRecord) -> some View {
-        let disagreeing = model.disagreeing(record)
-        if !disagreeing.isEmpty || record.usePageFigures {
+        let differ = model.figuresDiffer(record)
+        if differ != nil || record.usePageFigures {
             VStack(alignment: .leading, spacing: 8) {
-                if !disagreeing.isEmpty {
-                    let cause = model.likelyCause(record)
-                    CautionBadge(text: ScreenLines.figuresDisagree + (cause.map { " · " + $0 } ?? ""))
+                if let differ {
+                    CautionBadge(text: differ)
+                    if let cause = model.likelyCause(record) {
+                        Button {
+                            editing = record.lines.first { $0.id == cause.lineID }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(Words.figureCause(cause))
+                                Image(systemName: "chevron.right").foregroundStyle(.quiet)
+                            }
+                            .textRole(.detail)
+                            .foregroundStyle(Palette.ink)
+                            .multilineTextAlignment(.leading)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 Button(record.usePageFigures ? ScreenLines.useWorkedOut : ScreenLines.usePageFigures) {
                     model.setUsePageFigures(record, !record.usePageFigures)
@@ -364,7 +429,7 @@ struct RecipeView: View {
         let lines = record.lines
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.ingredients).textRole(.headline).foregroundStyle(Palette.ink)
+                Text(ScreenLines.ingredients).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 RowList(items: lines) { line in
                     Button {
                         editing = line
@@ -378,20 +443,7 @@ struct RecipeView: View {
     }
 
     @ViewBuilder private func method(_ record: RecipeRecord) -> some View {
-        if !record.method.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.method).textRole(.headline).foregroundStyle(Palette.ink)
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(Array(record.method.enumerated()), id: \.offset) { index, step in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text("\(index + 1)").textRole(.headline).foregroundStyle(Palette.secondary)
-                            Text(step).textRole(.body).foregroundStyle(Palette.ink)
-                        }
-                    }
-                }
-                .surface(padding: 14)
-            }
-        }
+        if !record.method.isEmpty { RecipeMethod(steps: record.method) }
     }
 
     private func retry(_ record: RecipeRecord) {
@@ -416,11 +468,11 @@ struct IngredientRow: View {
                 if checked || line.setBy == .owner || line.toServe {
                     Text(detail)
                         .textRole(.detail)
-                        .foregroundStyle(line.missing || line.waits ? Palette.cautionText : Palette.secondary)
+                        .foregroundStyle(.quiet(when: !(line.missing || line.waits), else: Palette.cautionText))
                 }
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .contentShape(.rect)
@@ -440,6 +492,42 @@ struct IngredientRow: View {
 }
 
 /// A fact chip (mockup panel 5): round, on the surface colour.
+/// The photo across the top of a recipe.
+struct RecipeBanner: View {
+    let data: Data
+
+    var body: some View {
+        if let image = UIImage(data: data) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220)
+                .clipShape(.rect(cornerRadius: 22))
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// The method's steps, numbered.
+struct RecipeMethod: View {
+    let steps: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(ScreenLines.method).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("\(index + 1)").textRole(.headline).foregroundStyle(.quiet)
+                        Text(step).textRole(.body).foregroundStyle(Palette.ink)
+                    }
+                }
+            }
+            .surface(padding: 14)
+        }
+    }
+}
+
 struct Chip: View {
     let text: String
     var tappable = false
@@ -450,12 +538,13 @@ struct Chip: View {
             .foregroundStyle(tappable ? Palette.action : Palette.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: 32)
-            .background(Palette.surface, in: .capsule)
+            .background(.box, in: .capsule)
             .overlay { Capsule().strokeBorder(Palette.edge, lineWidth: 1) }
     }
 }
 
-/// DESIGN.md `caution`: "Not checked yet", "unclear": amber words on a pale amber fill, with a symbol.
+/// DESIGN.md `caution`: "Not checked yet", "unclear": amber words on a pale amber fill, with a symbol. Round ends on
+/// one line; at large text sizes the corners never cut into the words.
 struct CautionBadge: View {
     let text: String
 
@@ -466,7 +555,7 @@ struct CautionBadge: View {
             .foregroundStyle(Palette.cautionText)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Palette.cautionFill, in: .capsule)
+            .background(Palette.cautionFill, in: .rect(cornerRadius: 16))
     }
 }
 
@@ -479,7 +568,7 @@ struct CautionBadgeStyle: ButtonStyle {
             .foregroundStyle(Palette.cautionText)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(Palette.cautionFill, in: .capsule)
+            .background(Palette.cautionFill, in: .rect(cornerRadius: 16))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }

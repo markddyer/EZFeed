@@ -19,6 +19,13 @@ import Testing
         #expect(result.map(\.meal) == [.lunch, .eveningMeal])
     }
 
+    /// N12: a typed lunch that is not read yet is not forgotten, so "No lunch logged." would be wrong.
+    @Test func n12_aTypedMealNotLoggedYetHasNoReminder() {
+        let result = MealReminderPlan.due(now: at("2026-12-08T13:00"), entries: [], typedAt: [at("2026-12-08T12:40")],
+                                          mealTimes: MealTimes(), calendar: london, days: 1)
+        #expect(result.map(\.meal) == [.eveningMeal])
+    }
+
     @Test func dr12_endedMealsAreNotRemindedAgain() {
         #expect(due([], now: "2026-12-08T15:00").map(\.meal) == [.eveningMeal])
     }

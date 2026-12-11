@@ -19,6 +19,7 @@ struct RecipeLineSheet: View {
     @State private var packets: PacketSearch?
     @State private var searching = false
     @State private var adding: String?
+    @ScaledMetric(relativeTo: .subheadline) private var iconSize = 16.0
 
     var body: some View {
         NavigationStack {
@@ -26,7 +27,7 @@ struct RecipeLineSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(line.text).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                     if !line.reason.isEmpty {
-                        Text(line.reason).textRole(.detail).foregroundStyle(Palette.secondary)
+                        Text(line.reason).textRole(.detail).foregroundStyle(.quiet).onPage()
                     }
                     Toggle(ScreenLines.negligible, isOn: $negligible)
                         .textRole(.body)
@@ -42,13 +43,13 @@ struct RecipeLineSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Palette.background)
+            .dayPage()
             .safeAreaInset(edge: .bottom) {
                 Button("Save", action: save)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!negligible && (foodID == nil || grams <= 0))
                     .padding(16)
-                    .background(Palette.background)
+                    .background(.page)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -57,7 +58,7 @@ struct RecipeLineSheet: View {
             }
         }
         .presentationDetents([.large])
-        .presentationBackground(Palette.background)
+        .presentationBackground(.page)
         .onAppear {
             foodID = line.foodID
             grams = line.grams ?? Measures.grams(IngredientLine.parse(line.text)) ?? 100
@@ -68,23 +69,28 @@ struct RecipeLineSheet: View {
     /// N2: grams with minus and plus; small steps for small amounts.
     private var amount: some View {
         HStack(spacing: 12) {
-            Button("Less", systemImage: "minus") { grams = max(1, grams - step) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(CapsuleButtonStyle())
+            stepButton("Less", symbol: "minus") { grams = max(1, grams - step) }
             TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
                 .textRole(.headline)
                 .frame(minWidth: 60)
                 .fixedSize()
-            Text("g").textRole(.body).foregroundStyle(Palette.secondary)
-            Button("More", systemImage: "plus") { grams += step }
-                .labelStyle(.iconOnly)
-                .buttonStyle(CapsuleButtonStyle())
+            Text("g").textRole(.body).foregroundStyle(.quiet)
+            stepButton("More", symbol: "plus") { grams += step }
             Spacer()
         }
         .frame(minHeight: 50)
         .surface(padding: 14)
+    }
+
+    /// Minus and plus are the same size (owner, 10 December 2026): the minus icon alone is much shorter than the plus.
+    private func stepButton(_ name: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: iconSize, height: iconSize)
+        }
+        .buttonStyle(CapsuleButtonStyle())
+        .accessibilityLabel(name)
     }
 
     private var step: Double { grams < 20 ? 1 : grams < 100 ? 5 : 10 }
@@ -97,14 +103,14 @@ struct RecipeLineSheet: View {
         let listed = (chosen.map { food in shortlist.contains { $0.id == food.id } ? [] : [food] } ?? []) + shortlist
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Palette.secondary)
-                TextField("Foods", text: $search)
+                Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
+                TextField("Foods", text: $search, prompt: .quiet("Foods"))
                     .submitLabel(.search)
                     .textRole(.body)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 50)
-            .background(Palette.surface, in: .rect(cornerRadius: 14))
+            .background(.box, in: .rect(cornerRadius: 14))
             let found = search.trimmingCharacters(in: .whitespaces).isEmpty
                 ? listed
                 : model.search(search).filter { if case .recipe = $0.id { false } else { true } }
@@ -152,7 +158,7 @@ struct RecipeLineSheet: View {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(hit.name).textRole(.body).foregroundStyle(Palette.ink)
-                                    Text(Words.packetHit(hit)).textRole(.detail).foregroundStyle(Palette.secondary)
+                                    Text(Words.packetHit(hit)).textRole(.detail).foregroundStyle(.quiet)
                                 }
                                 Spacer(minLength: 8)
                                 if adding == hit.barcode { ProgressView() }
@@ -201,7 +207,7 @@ struct RecipeLineSheet: View {
             changed.foodID = foodID
             changed.grams = grams
             if let id = foodID, let food = model.food(choiceID: id) {
-                changed.state = Yields.state(ofFoodNamed: food.name)
+                changed.state = Yields.state(ofFoodNamed: food.ruleName)
             }
         }
         changed.reason = ""
