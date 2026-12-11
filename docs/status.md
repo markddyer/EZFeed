@@ -26,6 +26,12 @@ the arrow again while the cards still slid.
 
 Left: the owner looks at it on the phone. The made-up ideas have drawn photos; real ideas load theirs from the web.
 
+Fixed after GitHub's tests failed twice (its test phone is set to the USA, and it is slower):
+- A tap test looked for "08:00"; a US phone writes "8:00 AM". Only the test was wrong.
+- A real fault: a meal logged while the week's first plan was being made (about a second, longer on a slow phone)
+  was planned too, so Plan offered "Swap lunch" for a lunch already eaten. Now that meal is left out. A new test
+  (`dr24_aMealEatenWhileTheWeekIsPlannedIsNotPlanned`) failed before the fix and passes after it.
+
 ## 11 December 2026: five tabs, one job each, a colour for each (DR-31)
 
 The owner: the screens are too busy, hard to tell apart, and not colourful enough. I drew three ways; the owner picked A

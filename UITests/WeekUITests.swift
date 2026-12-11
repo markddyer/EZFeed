@@ -67,17 +67,20 @@ final class WeekUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 10))
     }
 
-    /// DR-31: Eat shows the plan's meal, one tap logs it, and Plan ticks it.
+    /// DR-31: Eat shows the plan's meal, one tap logs it, and Plan ticks it. The made-up week plans itself as it opens,
+    /// which takes a while on GitHub's machines: lunch must be planned before Eat can show it.
     func test_dr31_eatShowsThePlannedMealAndPlanTicksIt() {
-        open("eat", clock: "2026-12-09T12:30")
-        XCTAssertTrue(app.staticTexts["Lunch"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.buttons["Ate it"].waitForExistence(timeout: 30))
+        open("plan", clock: "2026-12-09T12:30")
+        XCTAssertTrue(app.buttons["Swap lunch"].waitForExistence(timeout: 30))
+        app.tabBars.buttons["Eat"].tap()
+        XCTAssertTrue(app.staticTexts["Lunch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Ate it"].waitForExistence(timeout: 5))
         app.buttons["Ate it"].tap()
         XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Plan"].tap()
         XCTAssertTrue(button(startingWith: "Lunch").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Swap dinner"].exists)
-        XCTAssertFalse(app.buttons["Swap lunch"].exists)
+        XCTAssertTrue(app.buttons["Swap lunch"].waitForNonExistence(timeout: 5))
     }
 
     func test_n14_theShoppingListTicksALine() {

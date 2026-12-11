@@ -114,6 +114,26 @@ struct PlanFlowTests {
         try breaksNothing(model)
     }
 
+    /// CI, 11 December 2026: lunch logged as something else while the week's first plan was made was planned too,
+    /// so Plan offered "Swap lunch" for a meal already eaten.
+    @Test func dr24_aMealEatenWhileTheWeekIsPlannedIsNotPlanned() async throws {
+        let model = await sampleModel(.week, clock: "2026-12-09T12:30")
+        #expect(model.plan.rows.isEmpty)
+        let week = Task { await model.planIfDue() }
+        while !model.plan.isPlanning { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(30))  // the search runs now, off the main thread (about 1 s)
+        #expect(model.plan.isPlanning)
+        let food = try #require(model.myFoods.map(\.food)
+            .max { ($0.per100g[.energyKcal] ?? 0) < ($1.per100g[.energyKcal] ?? 0) })
+        let kcal = try #require(food.per100g[.energyKcal])
+        model.log(food, grams: (60_000 / kcal).rounded(), via: "card") // about 600 kcal: a meal, not a bite
+        await week.value
+        await model.planSettled()
+        #expect(model.hasWeekPlan)
+        #expect(!model.rows(on: model.today).contains { $0.slot == .lunch })
+        #expect(model.rows(on: model.today).contains { $0.slot == .eveningMeal })
+    }
+
     // MARK: Swap and re-planning (DR-24, E54)
 
     /// Owner, 10 December 2026: a scanned food's new name shows on the plan and the shopping list too, and nothing

@@ -157,7 +157,10 @@ extension AppModel {
         let keep = plan.rows.filter { row in
             isEaten(row) || row.pinned || !asked.contains(PlanMeal(day: row.day, slot: row.slot)) || stays(row)
         }
-        let fresh = outcome.rows.filter { !stays($0) }
+        // DR-24 (CI, 11 December 2026): a meal of today eaten as something else meanwhile is not planned now. It
+        // was open when the search began, and the first plan of a week has no rows for the log to change.
+        let goneNow = replacedToday
+        let fresh = outcome.rows.filter { !stays($0) && !($0.day == today && goneNow.contains($0.slot)) }
         plan.changes.removeAll { oldLines.contains($0.id) }
         setPlanRows(keep + fresh, made: (week, maker, outcome.notes))
         if changed { planChanged(.init(mustReplan: true, mustRecheck: true)) }
