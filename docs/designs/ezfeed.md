@@ -680,6 +680,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - A food or recipe the owner chose (Swap, "Add to this week", "Cook today") is kept when the app plans again. It
     moves only for a "never give way" rule; Undo after a limit swap (E54) puts it back for good. A "never" word has
     no Undo there: take the word off the list in Me.
+  - While the week is being planned (up to 8 seconds), "Add to this week" and "Cook today" wait for the new plan, then
+    add the dish. A meal swapped meanwhile stays as the owner left it, with its Undo (11 December 2026).
   - The app plans a week by itself (E59) only after the owner has 10 own foods and not in the week of first use;
     "Make this week's plan" does it at any time.
   - The recipe page pins "Add to this week" (filled) and "Cook today" (outlined) when the recipe is checked and the

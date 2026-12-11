@@ -121,7 +121,15 @@ extension AppModel {
     func makeWeekPlan(by maker: PlanMaker) async {
         guard planOn, !plan.isPlanning else { return }
         plan.isPlanning = true
-        defer { plan.isPlanning = false }
+        let task = Task {
+            await searchWeek(by: maker)
+            plan.isPlanning = false
+        }
+        weekTask = task
+        await task.value
+    }
+
+    private func searchWeek(by maker: PlanMaker) async {
         await planSettled()
         let week = planWeek
         let meals = openMeals(planDays.filter { $0 >= today })
@@ -130,6 +138,7 @@ extension AppModel {
         let goingIDs = Set(going.map(\.id))
         guard let context = planContext(rows: upcoming.filter { !goingIDs.contains($0.id) }) else { return }
         let version = plan.version
+        let before = Set(plan.rows.map(\.id)), oldLines = Set(plan.changes.map(\.id))
         // "Try again" looks in another way; made-up data always gives the same plan (DX5).
         let seed: UInt64 = launch.isSample ? 1 : UInt64(max(1, Date().timeIntervalSince1970))
         let started = Date()
@@ -139,12 +148,17 @@ extension AppModel {
                                     .days: Set(meals.map(\.day)).count])
         // Something changed meanwhile: today stays as it is now, and the checks below run on the new facts.
         let changed = plan.version != version
-        let keep = plan.rows.filter { row in
-            isEaten(row) || row.pinned || !asked.contains(PlanMeal(day: row.day, slot: row.slot))
-                || (changed && row.day == today)
+        // DR-24: so does a meal the owner chose a food for meanwhile, with its line and Undo.
+        let chosen = Set(plan.rows.filter { $0.pinned && !before.contains($0.id) }
+            .map { PlanMeal(day: $0.day, slot: $0.slot) })
+        func stays(_ row: PlanRow) -> Bool {
+            (changed && row.day == today) || chosen.contains(PlanMeal(day: row.day, slot: row.slot))
         }
-        let fresh = changed ? outcome.rows.filter { $0.day > today } : outcome.rows
-        plan.changes = []
+        let keep = plan.rows.filter { row in
+            isEaten(row) || row.pinned || !asked.contains(PlanMeal(day: row.day, slot: row.slot)) || stays(row)
+        }
+        let fresh = outcome.rows.filter { !stays($0) }
+        plan.changes.removeAll { oldLines.contains($0.id) }
         setPlanRows(keep + fresh, made: (week, maker, outcome.notes))
         if changed { planChanged(.init(mustReplan: true, mustRecheck: true)) }
         await planSettled()
@@ -531,6 +545,9 @@ extension AppModel {
     /// "Cook today". With a made plan, the days from there on plan themselves around it.
     func addToPlan(_ recipe: RecipeRecord, todayOnly: Bool) async {
         guard let food = planFoods.first(where: { $0.food.id == recipe.ref }) else { return }
+        // The week's own plan comes first (E59): its search, up to 8 seconds, would overwrite this dish's line and Undo.
+        await planIfDue()
+        await weekTask?.value
         await planSettled()
         let later = planDays.filter { $0 > today }
         // "Add to this week" starts tomorrow: today's food is in the house already.

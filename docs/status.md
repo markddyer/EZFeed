@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: a tap while the week is being planned was lost
+
+GitHub's app tests failed once on pull request 1: after "Cook today" no "Undo" came. The fault was in the app, also on a
+phone. The app makes the week's plan at the first open after Sunday 18:00, and that takes up to 8 seconds. A dish added
+or swapped in that time lost its line and Undo, and its meal could get too many foods.
+
+Fixed: "Add to this week" and "Cook today" wait for the week's plan, then add the dish. A meal swapped meanwhile stays
+as it is, with its Undo. Three new tests in `AppTests/PlanFlowTests.swift` failed before the fix and pass after it.
+
+GitHub's time limit for the app tests is now 35 minutes, not 25: a good run takes 21.
+
+Checked on this Mac (simulator), full set on this code: core tests 188 + 66 pass; app tests 164 pass, 2 skipped on
+purpose; tap-through tests 23 pass, and the test that failed on GitHub passed 5 times in a row. The real app version
+(EZFeed) builds. Not yet on the owner's phone.
+
 ## 11 December 2026: Design T16, the app compared with the approved pictures
 
 The 7 pictures the owner approved on 8 December 2026 were put beside the same 7 screens of the app (iPhone Duo

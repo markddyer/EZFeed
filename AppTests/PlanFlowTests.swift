@@ -63,6 +63,57 @@ struct PlanFlowTests {
         #expect(model.plan.rows.isEmpty && model.shopping.isEmpty)
     }
 
+    // MARK: A tap while the week is being planned (CI, 11 December 2026: "Cook today" lost its Undo)
+
+    /// Tonight is the owner's dish (a side may stand beside it, at most 3 foods), with its Undo; the rest of the week
+    /// is planned around it.
+    private func cooksToday(_ model: AppModel, _ recipe: RecipeRecord) throws {
+        let dinner = model.rows(on: model.today).filter { $0.slot == .eveningMeal }
+        #expect(dinner.filter(\.pinned).map(\.food) == [recipe.ref])
+        #expect(dinner.count <= 3)
+        #expect(model.planLines.last?.canUndo == true)
+        #expect(model.hasWeekPlan)
+        try breaksNothing(model)
+    }
+
+    @Test func dr24_cookTodayWhileTheWeekIsPlannedKeepsTheDishAndItsUndo() async throws {
+        let model = await sampleModel(.week, clock: "2026-12-09T17:00")
+        let recipe = try soup(model)
+        let week = Task { await model.planIfDue() }
+        while !model.plan.isPlanning { await Task.yield() }
+        await model.addToPlan(recipe, todayOnly: true)
+        await week.value
+        await model.planSettled()
+        try cooksToday(model, recipe)
+    }
+
+    @Test func dr24_cookTodayJustBeforeTheWeekIsPlannedKeepsTheDishAndItsUndo() async throws {
+        let model = await sampleModel(.week, clock: "2026-12-09T17:00")
+        let recipe = try soup(model)
+        await model.addToPlan(recipe, todayOnly: true)
+        await model.planIfDue()
+        await model.planSettled()
+        try cooksToday(model, recipe)
+    }
+
+    @Test func dr24_aSwapWhileTheWeekIsPlannedAgainKeepsItsMealAndItsUndo() async throws {
+        let model = await plannedWeek()
+        let row = try #require(model.upcoming.first { $0.day > model.today && $0.slot == .eveningMeal })
+        let choice = try #require(model.swapChoices(for: row).first)
+        let beside = model.rows(on: row.day).filter { $0.slot == row.slot && $0.id != row.id }.map(\.food)
+        let week = Task { await model.makeWeekPlan(by: .owner) }
+        while !model.plan.isPlanning { await Task.yield() }
+        for _ in 0..<20 { await Task.yield() }  // the search runs now
+        #expect(model.plan.isPlanning)
+        model.swap(row, to: choice)
+        await week.value
+        await model.planSettled()
+        let dinner = model.rows(on: row.day).filter { $0.slot == row.slot }
+        #expect(Set(dinner.map(\.food)) == Set(beside + [choice.food.id]) && dinner.count == beside.count + 1)
+        #expect(model.planLines.contains { $0.canUndo })
+        try breaksNothing(model)
+    }
+
     // MARK: Swap and re-planning (DR-24, E54)
 
     /// Owner, 10 December 2026: a scanned food's new name shows on the plan and the shopping list too, and nothing

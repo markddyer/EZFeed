@@ -86,6 +86,8 @@ final class AppModel {
     @ObservationIgnored var busyBarcodes: Set<String> = []
     /// DR-24, E54: the plan's work after a change, one at a time.
     @ObservationIgnored var planTask: Task<Void, Never>?
+    /// The week's plan being made, so "Cook today" can wait for it.
+    @ObservationIgnored var weekTask: Task<Void, Never>?
     /// E14: one pass over the shared pages at a time (an open and returning signal can both start one).
     @ObservationIgnored var importingShared = false
     @ObservationIgnored var sharedWatch: SharedFolderWatch?
