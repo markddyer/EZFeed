@@ -33,7 +33,7 @@ struct SwapSheet: View {
                 }
                 .padding(16)
             }
-            .placePage()
+            .dayPage()
             .navigationTitle(ScreenLines.swap)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -119,7 +119,7 @@ struct SwapFromMineView: View {
             }
             .padding(16)
         }
-        .placePage()
+        .dayPage()
         .navigationTitle(ScreenLines.pickFromMine)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $text)

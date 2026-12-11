@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The five tabs (DR-31), after the store opens and the profile is set. Each has one job and its own colour, which runs
-/// edge to edge under both screens (D12).
+/// The five tabs (DR-31), after the store opens and the profile is set. Each has one job. The time-of-day colours run
+/// edge to edge under both screens (D11, D12).
 struct RootView: View {
     let launch: AppLaunch
     @Environment(AppModel.self) private var model
@@ -25,8 +25,7 @@ struct RootView: View {
             main
             #endif
         }
-        // The first run and the store's message have no tab: they are in Eat's blue.
-        .place(.eat)
+        .followsTheDay()
         .task {
             model.activeSince = Date()
             await model.start()
@@ -58,13 +57,13 @@ struct RootView: View {
     @ViewBuilder private var main: some View {
         switch model.storeState {
         case .loading:
-            PlaceBackground().ignoresSafeArea()
+            GlowBackground().ignoresSafeArea()
         case .failed:
             StoreFailedView()
         case .open:
             if !model.healthChecked {
                 // A moment while Health is read, so the first-run screen never flashes (owner, 9 Dec 2026).
-                PlaceBackground().ignoresSafeArea()
+                GlowBackground().ignoresSafeArea()
             } else if model.needsProfile {
                 ProfileSetupView()
             } else if model.needsKitchenStep {
@@ -87,14 +86,13 @@ struct RootView: View {
                 RecipesView().inTab(.recipes)
             }
         }
-        // The chosen tab's picture.
-        .tint(tab.colours.accent)
+        .tint(Palette.action)
     }
 }
 
 private extension View {
-    /// The tab's own colours, and the app's "tap here" colour for its controls, not the tab bar's.
-    func inTab(_ place: Place) -> some View { self.place(place).tint(Palette.link) }
+    /// The app's "tap here" colour for the tab's controls, not the tab bar's.
+    func inTab(_ place: Place) -> some View { tint(Palette.link) }
 }
 
 /// DX-T5, DR-10: the store would not open. Nothing is deleted or reset (DX15); "Try again" opens it again.
@@ -110,6 +108,6 @@ struct StoreFailedView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .placePage()
+        .dayPage()
     }
 }

@@ -4,8 +4,8 @@ import SwiftUI
 // The shared parts from DESIGN.md ("Shared parts", "Depth", "Corners", DR-15, DR-17, DR-22).
 
 extension View {
-    /// A box or list surface (DR-15): white with a 1 pt edge and a soft shadow in light mode; a light veil over the
-    /// page's colour in dark mode (DR-31). Corners 22 pt.
+    /// A box or list surface (DR-15): white with a 1 pt edge and a soft shadow in light mode; #28241F with no shadow in
+    /// dark mode, blue in the morning. Corners 22 pt.
     func surface(padding: CGFloat = 16) -> some View {
         modifier(SurfaceModifier(padding: padding))
     }
@@ -18,11 +18,12 @@ extension View {
 
 private struct SurfaceModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dayColours) private var dayColours
     let padding: CGFloat
 
     func body(content: Content) -> some View {
         content
-            .environment(\.wordShade, .clear)
+            .inBox(dayColours)
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.box, in: .rect(cornerRadius: 22))
@@ -215,9 +216,13 @@ extension View {
     }
 }
 
-/// A tab's page: one column; on the open Duo two halves, split round the fold (DR-21). `first(true)`: there is a second
-/// half beside it.
+/// A tab's page: one column; on the open Duo two halves, split round the fold (DR-21). `first(true)`: the phone is open
+/// (with `wide`, one column across the whole screen; else a second half beside it).
 struct TabPage<First: View, Second: View>: View {
+    /// Eat and Today keep the glow after the morning (DR-19).
+    var allDay = false
+    /// DR-33: one column across the open screen, which places its own two columns with `FoldColumns`.
+    var wide = false
     @ViewBuilder let first: (_ open: Bool) -> First
     @ViewBuilder let second: () -> Second
 
@@ -225,7 +230,10 @@ struct TabPage<First: View, Second: View>: View {
         GeometryReader { proxy in
             let shape = DuoShape.of(proxy)
             Group {
-                if shape == .open {
+                if shape == .open, wide {
+                    PageColumn(top: PageTitle.topUnderBar) { first(true) }
+                        .environment(\.fold, proxy.reservedRegions(kind: .division, options: .includeInactive).first?.frame)
+                } else if shape == .open {
                     ArrangementView {
                         PageColumn(top: PageTitle.topUnderBar) { first(true) }
                     } secondary: {
@@ -238,7 +246,28 @@ struct TabPage<First: View, Second: View>: View {
             }
             .smoothChange(shape)
         }
-        .placePage()
+        .dayPage(allDay: allDay)
+    }
+}
+
+extension EnvironmentValues {
+    /// DR-33: where the fold is on a wide tab page, in the page's own points (open flat it is there, but inactive).
+    @Entry var fold: CGRect?
+}
+
+/// DR-33: two columns on a wide page, one each side of the fold, so no words sit on it (Apple: lists do not move
+/// round the fold by themselves). With no fold known, two equal columns.
+struct FoldColumns<Left: View, Right: View>: View {
+    @Environment(\.fold) private var fold
+    @ViewBuilder let left: () -> Left
+    @ViewBuilder let right: () -> Right
+
+    var body: some View {
+        HStack(alignment: .top, spacing: fold?.width ?? 40) {
+            // The page column starts 16 points in.
+            if let fold { left().frame(width: max(fold.minX - 16, 0)) } else { left().frame(maxWidth: .infinity) }
+            right().frame(maxWidth: .infinity)
+        }
     }
 }
 
@@ -253,7 +282,7 @@ struct SubPage<Content: View>: View {
             PageTitle(title: title, line: line)
             content()
         }
-        .placePage()
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -319,7 +348,7 @@ extension Text {
 struct LoggedBar: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.place) private var place
+    @Environment(\.dayColours) private var dayColours
     let text: String
     /// nil: a message only.
     let undo: (() -> Void)?
@@ -340,7 +369,7 @@ struct LoggedBar: View {
         .environment(\.colorScheme, .dark)
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .background(scheme == .dark ? place.page.mix(with: .white, by: 0.24) : Palette.ink, in: .capsule)
+        .background(scheme == .dark ? dayColours.box.mix(with: .white, by: 0.12) : Palette.ink, in: .capsule)
     }
 
     private func button(_ words: String, _ action: @escaping () -> Void) -> some View {

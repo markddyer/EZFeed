@@ -43,7 +43,7 @@ struct RecipeLineSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .placePage()
+            .dayPage()
             .safeAreaInset(edge: .bottom) {
                 Button("Save", action: save)
                     .buttonStyle(FilledButtonStyle())

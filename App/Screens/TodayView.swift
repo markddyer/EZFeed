@@ -13,7 +13,7 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPage { open in
+            TabPage(allDay: true) { open in
                 PageTitle(title: ScreenLines.today, line: Words.date(model.today.start(calendar: model.calendar)))
                 DayNumbers()
                 if !open { EatenList() }
@@ -33,11 +33,11 @@ struct TodayView: View {
             .navigationDestination(for: TodayRoute.self) { route in
                 switch route {
                 case .vitamins: VitaminsView()
-                case .me: MeView().place(.me)
+                case .me: MeView()
                 }
             }
-            .navigationDestination(for: MeRoute.self) { $0.page.place(.me) }
-            .navigationDestination(for: Food.self) { FoodDetailView(food: $0).place(.me) }
+            .navigationDestination(for: MeRoute.self) { $0.page }
+            .navigationDestination(for: Food.self) { FoodDetailView(food: $0) }
         }
         .onAppear {
             // EZFeedDev: `-openScreen me` and `aiUse` open straight on their page.

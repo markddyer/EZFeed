@@ -218,7 +218,7 @@ struct PlanMealSheet: View {
                 }
             }
         }
-        .placePage()
+        .dayPage()
         .presentationDetents([.medium, .large])
         .halfSheet()
     }

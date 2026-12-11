@@ -40,7 +40,7 @@ struct ScanView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .placePage()
+                .dayPage()
                 .navigationTitle("Scan")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -226,7 +226,7 @@ struct ScanLoopView: View {
             .padding(16)
             .background(.page)
         }
-        .placePage()
+        .dayPage()
         .task { camera = await CameraGate.ask() ? .allowed : .off }
     }
 

@@ -2,6 +2,30 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
+
+The owner, on the phone: a colour for every tab "went a bit overboard"; the new recipes showed made pictures, not their
+own photos; Eat's card split its picture into three; and "New this week" cut off half a card.
+
+Built:
+- The five tabs stay. The colours follow the time of day again: blue mornings, then the day and evening colours, the
+  same on every screen. Eat and Today keep the glow all day.
+- Eat's card has one picture across its top: the recipe's own photo, else the food's picture.
+- A new recipe's card loads the photo from the recipe's page. The phone keeps it in its cache folder (not iCloud).
+- "New this week" shows only whole cards: one on the closed phone (the owner's pick: A, with arrows and dots), two in
+  the laptop pose, four across the open phone. Open, the page is one column: the cards across the top, "My recipes"
+  under them in two columns, one each side of the fold.
+- No stored field changed (`Schema/` is the same).
+
+Checked on this Mac (simulator). Full set after the colours and photos: core tests 189 + 66 pass; app tests 178 pass,
+2 skipped on purpose; tap-through tests 26 pass; the real app version (EZFeed) builds. The card change came after that
+run, so the full set ran again before the push (see the pull request). Looked at in the iPhone Duo simulator: morning,
+midday and evening, light and dark; closed, open, book and laptop poses; the largest text. A test checks every colour
+pair for 4.5 to 1. Fixed after looking: a thin strip of the next card at the page's edge, and a tap test that tapped
+the arrow again while the cards still slid.
+
+Left: the owner looks at it on the phone. The made-up ideas have drawn photos; real ideas load theirs from the web.
+
 ## 11 December 2026: five tabs, one job each, a colour for each (DR-31)
 
 The owner: the screens are too busy, hard to tell apart, and not colourful enough. I drew three ways; the owner picked A

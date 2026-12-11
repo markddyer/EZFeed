@@ -16,7 +16,7 @@ struct EatView: View {
                 layout(shape)
                     .smoothChange(shape)
             }
-            .placePage()
+            .dayPage(allDay: true)
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(item: $sheet) { sheet in
@@ -148,7 +148,8 @@ struct BannerBar: View {
     }
 }
 
-/// The one card on Eat (DR-31, shared part 1; N7, E1, E33, E34, DR-11, DR-26): pictures, the food, what it gives, then
+/// The one card on Eat (DR-31, shared part 1; N7, E1, E33, E34, DR-11, DR-26): one wide picture, the food, what it gives,
+/// then
 /// "Ate it" and "Something else".
 struct EatCard: View {
     /// Laptop pose: the food reads above the fold, its buttons sit below it.
@@ -164,14 +165,24 @@ struct EatCard: View {
         Group {
             switch part {
             case .whole:
-                VStack(spacing: 22) {
-                    food(answer)
-                    buttons(answer)
+                VStack(spacing: 0) {
+                    picture(answer, height: 150)
+                    VStack(spacing: 22) {
+                        food(answer)
+                        buttons(answer)
+                    }
+                    .padding(20)
                 }
-                .padding(.top, 10)
-                .surface(padding: 20)
+                .clipShape(.rect(cornerRadius: 22))
+                .surface(padding: 0)
             case .food:
-                food(answer).surface(padding: 20)
+                // Laptop pose: the top half is short.
+                VStack(spacing: 0) {
+                    picture(answer, height: 96)
+                    food(answer).padding(20)
+                }
+                .clipShape(.rect(cornerRadius: 22))
+                .surface(padding: 0)
             case .buttons:
                 buttons(answer)
             }
@@ -183,8 +194,21 @@ struct EatCard: View {
 
     private struct Pictured { let name: String, food: FoodRef, group: String }
 
+    /// The one picture across the top of the card: a recipe's own photo when the meal has one.
+    @ViewBuilder private func picture(_ answer: Answer, height: CGFloat) -> some View {
+        if let picture = answer.picture {
+            let photo: UIImage? = if case .recipe(let id) = picture.food,
+                                     let data = model.recipes.first(where: { $0.id == id })?.photo {
+                PhotoTiles.image(id, data: data, pixels: 1200)
+            } else { nil }
+            WidePicture(photo: photo, name: picture.name, group: picture.group, height: height)
+                .id(picture.food)
+                .transition(.opacity)
+        }
+    }
+
     private struct Answer {
-        var pictures: [Pictured] = []
+        var picture: Pictured?
         var title: String
         var lines: [String] = []
         /// Targets off: where the NHS says more.
@@ -211,10 +235,12 @@ struct EatCard: View {
         lines.append(Words.gives(grams: rows.count == 1 ? main.grams : nil, kcal: model.nutrient(.energyKcal, in: rows),
                                  protein: model.nutrient(.proteinG, in: rows)))
         let cook = model.toCook(rows)
+        // A dish with its own photo gives the picture, else the meal's main food.
+        let shown = rows.first { row in
+            if case .recipe(let id) = row.food { model.recipes.first { $0.id == id }?.photo != nil } else { false }
+        } ?? main
         return Answer(
-            pictures: rows.prefix(3).map {
-                Pictured(name: $0.name, food: $0.food, group: model.savedFood(for: $0.food)?.food.group ?? "")
-            },
+            picture: Pictured(name: shown.name, food: shown.food, group: model.savedFood(for: shown.food)?.food.group ?? ""),
             title: Words.short(main.name), lines: lines.compactMap { $0 },
             main: cook.map { row in (ScreenLines.cookedIt, { model.cooked(row, at: model.now) }) }
                 ?? ("Ate it", { model.eat(rows) }),
@@ -246,7 +272,7 @@ struct EatCard: View {
 
     private func offer(_ pick: NowCandidate?, title: String, line: String?) -> Answer {
         guard let pick else { return Answer(title: title, other: Self.other) }
-        return Answer(pictures: [Pictured(name: pick.food.name, food: pick.food.id, group: pick.food.group)], title: title,
+        return Answer(picture: Pictured(name: pick.food.name, food: pick.food.id, group: pick.food.group), title: title,
                       lines: [line, Words.gives(pick)].compactMap { $0 },
                       main: ("Ate it", { model.log(pick.food, grams: pick.grams, via: "card") }), other: Self.other)
     }
@@ -255,14 +281,6 @@ struct EatCard: View {
 
     private func food(_ answer: Answer) -> some View {
         VStack(spacing: 6) {
-            if !answer.pictures.isEmpty {
-                HStack(spacing: 10) {
-                    ForEach(Array(answer.pictures.enumerated()), id: \.offset) { _, picture in
-                        FoodThumb(name: picture.name, food: picture.food, group: picture.group, size: 92)
-                    }
-                }
-                .padding(.bottom, 12)
-            }
             Text(answer.title).textRole(.foodName).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             ForEach(answer.lines, id: \.self) { line in
@@ -348,7 +366,7 @@ struct LogFoodSheet: View {
             if model.banner != nil { BannerBar { sheet = .edit($0) }.pinnedBottom() }
         }
         .smoothChange(model.banner)
-        .placePage()
+        .dayPage()
         .presentationDetents([.fraction(0.84), .large])
         .halfSheet()
     }
@@ -384,7 +402,7 @@ struct SomethingElseSheet: View {
             Button(ScreenLines.fridgeIdeas, systemImage: "camera.fill") { sheet = .fridge }
                 .buttonStyle(BigTileStyle(colour: TileColour.fridge))
         }
-        .placePage()
+        .dayPage()
         .presentationDetents([.fraction(0.7), .large])
         .halfSheet()
     }
@@ -456,7 +474,7 @@ struct WeightSheet: View {
                 .disabled(!(kilograms.map(HealthRanges.weightKg.contains) ?? false))
             }
             .padding(16)
-            .placePage()
+            .dayPage()
             .navigationTitle("Weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -74,7 +74,7 @@ struct RecipeView: View {
                 Color.clear
             }
         }
-        .placePage()
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
     }
 

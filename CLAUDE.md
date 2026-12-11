@@ -12,7 +12,8 @@ Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left.
 built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
 on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
 the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
-Five tabs with a colour each (DR-31, the owner's choice A) built on 11 Dec 2026; on the owner's phone since 18:54.
+Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
+recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
 History and progress: `docs/status.md`.
 
 ## Read first
@@ -47,9 +48,9 @@ History and progress: `docs/status.md`.
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today. A tab's colour is set once
-  (`.place(...)`, `App/Design/Place.swift`); a screen never names a page or box colour. Food pictures:
-  `App/Design/FoodPicture.swift`.
+- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today. The colours follow the time
+  of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a screen never names a page or box colour.
+  Food pictures: `App/Design/FoodPicture.swift`.
 - `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
   holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;

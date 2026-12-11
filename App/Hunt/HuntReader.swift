@@ -300,7 +300,20 @@ extension AppModel {
         }
     }
 
-    /// The page's photo for the preview: shown, not stored.
+    /// Owner, 11 December 2026: a new idea shows its own photo from its page, not a made picture. Read once, then kept
+    /// in the phone's cache folder (`IdeaPhotos`): not in iCloud, and iOS may clear it. Nil when the page has no photo.
+    func ideaPhoto(_ idea: HuntIdea) async -> Data? {
+        if let kept = IdeaPhotos.kept(idea.link) { return kept }
+        #if EZFEED_DEV
+        if launch.isSample { return SamplePhotos.dish(idea.link) }
+        #endif
+        guard !launch.isSample, case .success(let page) = await preview(idea), let data = await previewPhoto(page),
+              let small = RecipePhoto.resized(data, longEdge: IdeaPhotos.longEdge) else { return nil }
+        IdeaPhotos.keep(small, for: idea.link)
+        return small
+    }
+
+    /// The page's photo for the preview.
     func previewPhoto(_ page: PageRecipe) async -> Data? {
         guard !launch.isSample, let link = page.imageLinks.first.flatMap(URL.init(string:)),
               case .success(let data) = await Downloader.photo(link) else { return nil }
@@ -360,5 +373,25 @@ extension AppModel {
 
     static func digest(_ message: String) -> String {
         SHA256.hash(data: Data(message.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// The new ideas' photos, kept on the phone only: the cache folder, never iCloud (E26) or the store. iOS may clear it;
+/// a photo is then read again.
+enum IdeaPhotos {
+    /// Enough for a card across the open phone's half.
+    static let longEdge = 900
+    static var folder: URL { URL.cachesDirectory.appending(path: "IdeaPhotos") }
+
+    static func kept(_ link: String) -> Data? { try? Data(contentsOf: file(link)) }
+
+    static func keep(_ data: Data, for link: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: file(link), options: .atomic)
+    }
+
+    private static func file(_ link: String) -> URL {
+        let name = SHA256.hash(data: Data(link.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: name + ".jpg")
     }
 }

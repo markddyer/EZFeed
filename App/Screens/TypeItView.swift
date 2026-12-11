@@ -49,7 +49,7 @@ struct TypeItView: View {
             }
             .contentMargins(.top, 12, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .placePage()
+            .dayPage()
             .navigationTitle(purpose == .log ? "Type it" : "Add")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: purpose == .log ? ScreenLines.whatDidYouEat : "Food")

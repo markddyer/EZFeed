@@ -4,8 +4,9 @@ import SwiftUI
 /// Opens the search page from Recipes.
 struct SearchRoute: Hashable {}
 
-/// Recipes (DR-4, DR-31): "What new thing can I cook?" New this week, then the owner's own recipes. "+" pastes a link;
-/// the glass searches foods and recipes. Open: new ones on the left, own ones on the right.
+/// Recipes (DR-4, DR-31, DR-33): "What new thing can I cook?" New this week, then the owner's own recipes. "+" pastes a
+/// link; the glass searches foods and recipes. Open: the new ones across the whole screen, the owner's own under them
+/// in two columns, one each side of the fold.
 struct RecipesView: View {
     @Environment(AppModel.self) private var model
     /// Part 6: "Paste a link", with the link to start from ("Try again" on a shared page's note).
@@ -15,14 +16,13 @@ struct RecipesView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            TabPage { open in
+            TabPage(wide: true) { open in
                 PageTitle(title: ScreenLines.recipes, line: model.recipes.isEmpty ? nil : Words.recipesSaved(model.recipes.count))
                 copyNotes
                 NewThisWeekSection { path.append(RecipeRoute(id: $0)) }
-                // With no hunt the left half would be empty, so the recipes stay there.
-                if !open || model.newThisWeek == nil { mine }
+                mine(open: open)
             } second: {
-                if model.newThisWeek != nil { mine.padding(.top, 8) }
+                EmptyView()
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -47,18 +47,32 @@ struct RecipesView: View {
     }
 
     /// Part 6: copied recipes, newest first: photo, hands-on minutes and lazy score, or the check's state (N12).
-    private var mine: some View {
+    private func mine(open: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(ScreenLines.myRecipes).textRole(.sectionTitle).foregroundStyle(Palette.ink)
             if model.recipes.isEmpty {
                 StateLine(text: ScreenLines.noRecipes)
                 Button { copying = CopyStart(link: "") } label: { Label(ScreenLines.pasteLink, systemImage: "link") }
                     .buttonStyle(OutlinedButtonStyle())
-            } else {
-                RowList(items: model.recipes) { record in
-                    NavigationLink(value: RecipeRoute(id: record.id)) { RecipeRow(record: record) }
+                    .frame(maxWidth: open ? 400 : nil)
+            } else if open {
+                // DR-33: newest first, down the left column, then down the right.
+                let half = (model.recipes.count + 1) / 2
+                let rest = Array(model.recipes.dropFirst(half))
+                FoldColumns {
+                    recipeList(Array(model.recipes.prefix(half)))
+                } right: {
+                    if !rest.isEmpty { recipeList(rest) }
                 }
+            } else {
+                recipeList(model.recipes)
             }
+        }
+    }
+
+    private func recipeList(_ records: [RecipeRecord]) -> some View {
+        RowList(items: records) { record in
+            NavigationLink(value: RecipeRoute(id: record.id)) { RecipeRow(record: record) }
         }
     }
 

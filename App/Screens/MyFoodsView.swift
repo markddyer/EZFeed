@@ -31,7 +31,7 @@ struct MyFoodsView: View {
                 }
             }
         }
-        .placePage()
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $adding) { TypeItView(purpose: .add) }
         .sheet(isPresented: $scanning) { ScanView() }
@@ -79,7 +79,7 @@ struct FoodDetailView: View {
             }
             .padding(16)
         }
-        .placePage()
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $logging) { CheckAndLogSheet(item: .new(record?.food ?? food)) }
         .onAppear { portion = record.map { $0.portionGrams > 0 ? $0.portionGrams : 100 } }

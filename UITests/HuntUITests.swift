@@ -12,14 +12,19 @@ final class HuntUITests: XCTestCase {
         app.launch()
     }
 
-    /// The ideas' cards scroll sideways (DR-31): drags them until this one is on the screen.
+    /// The ideas' cards move sideways, one whole card at a time on a phone (DR-33): taps the arrow until this one shows.
     private func reach(_ card: XCUIElement, back: Bool = false) {
         XCTAssertTrue(card.waitForExistence(timeout: 5))
-        let cards = app.staticTexts["New this week"].firstMatch
-        for _ in 0..<8 where !(24...app.frame.width - 24).contains(card.frame.midX) {
-            let start = cards.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: back ? 40 : 290, dy: 110))
-            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: back ? 250 : -250, dy: 0)))
+        let arrow = app.buttons[back ? "Previous idea" : "Next idea"]
+        func shows() -> Bool { (24...app.frame.width - 24).contains(card.frame.midX) }
+        for _ in 0..<8 where !shows() {
+            XCTAssertTrue(arrow.isEnabled)
+            arrow.tap()
+            // The cards slide for about half a second: look again once they stop, or the next tap goes one too far.
+            let end = Date.now.addingTimeInterval(1.5)
+            while !shows(), Date.now < end { RunLoop.current.run(until: .now.addingTimeInterval(0.1)) }
         }
+        XCTAssertTrue(card.isHittable)
     }
 
     /// Opens Me from Today, then one of its rows.

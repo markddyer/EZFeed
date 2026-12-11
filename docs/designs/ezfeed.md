@@ -616,7 +616,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   ... hard to know exactly what I'm looking at ... more focused on a single job ... I don't mind having less on the
   screen and more tabs ... grouped according to how the app would be used day to day ... not really colourful enough".
   This replaces the four tabs (DR-4), the contents of Today (DR-1, DR-8), Me as a tab (DR-5) and the two add buttons on
-  Today (DR-6). No feature went away. Pictures: `build/screens/redesign/A-*.png` (on the owner's Mac only).
+  Today (DR-6). No feature went away. Pictures: `build/screens/redesign/A-*.png` (on the owner's Mac only). The same
+  day the owner kept the tabs but took back the colour for each tab: the time-of-day colours stay (DR-32).
 
   | Tab | Its one question | On it | Behind a tap |
   |---|---|---|---|
@@ -703,8 +704,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - "Not keen on" (the hunt's list) is on the "Weekly recipes" page; the "never" list is in Settings.
   - Open phone: Shopping has its aisles in two halves of about the same length; Recipes has the new ones on the left and
     "My recipes" on the right.
-  - The approved pictures' dark colours are up to 8% deeper and the quiet words stronger, because a test of every colour
-    pair found words under 4.5 to 1 in a box at the top of the page.
+  - A new recipe's card loads the photo from its page once, then keeps it in the phone's cache folder (not iCloud;
+    iOS may clear it). A copied recipe uses its own saved photo.
 - **Week plan, as built (build step 5, 10 December 2026; Claude's choices, the owner can change any):**
   - The week's targets page reads "Meets 8 of 9 targets" (DR-31: behind "…"). A day's percent
     is the average of its targets' shares, each share capped at 100%. Days gone by show what was logged.
@@ -727,10 +728,17 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Swap never offers a food the same meal already has.
   - "Add to Reminders" only adds lines to the owner's "EZFeed" list in Apple Reminders. It never changes or deletes
     one, and skips a line that is already there.
-- **Recipes tab (DR-4, DR-31; was "Food"):** "New this week" (the weekly hunt's ideas, about 5, as big cards that
-  scroll sideways, each with its reason in a few words ("15 min, one pan") and "Save", which copies the recipe), then "My
-  recipes" (picture, hands-on minutes, lazy score). Two buttons: "+" (paste a link) and search, for foods and recipes.
-  Recipes copied from Safari's Share button land here too.
+- **Recipes tab (DR-4, DR-31, DR-33; was "Food"):** "New this week" (the weekly hunt's ideas, about 5, as big cards
+  that move sideways, each with the recipe's own photo from its page (DR-32), its reason in a few words ("15 min, one
+  pan") and "Save", which copies the recipe), then "My recipes" (picture, hands-on minutes, lazy score). Two buttons:
+  "+" (paste a link) and search, for foods and recipes. Recipes copied from Safari's Share button land here too.
+  - **Only whole cards (DR-33):** one card across the closed phone, two in the laptop pose, four across the open phone
+    (an even number, so the fold falls between the columns of the page). Under the cards: a round arrow each side and
+    a dot for each place; an arrow is faded at the end. A swipe moves one card on the closed phone. At the
+    accessibility text sizes the cards stand one under the other, with no arrows.
+  - **Open phone (DR-33):** one column across the whole inner screen: the cards across the top, "My recipes" under
+    them in two columns, one each side of the fold (newest first, down the left, then down the right). Scrolling cards
+    may cross the fold (Apple's Duo design talk); a list may not.
 - **My foods (DR-31: now in Me):** the food library, liked first, with "Add" (scan or type) at the top. A tap opens a
   food to change its usual portion, mark it liked or put it on the "never" list (D14).
 - **A scanned food's own name (owner, 10 December 2026: "I'd like to be able to edit the name of that food within the
@@ -821,28 +829,25 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 
 ### Look and colour (D11, D12)
 
-- **A colour for every tab (DR-31, the owner, 11 December 2026, choice A: "not really colourful enough ... everything
-  else is very similar").** Each tab has its own strong colour, so one look says where you are: Eat blue, Today violet,
-  Plan teal, Shopping green, Recipes pink, Me slate. The colour runs down the page from bright to deep, and every page
-  and sheet opened from a tab keeps that tab's colour. It replaces the two plain looks (light "Daylight" #F4F5FA, dark
-  "Evening Kitchen" charcoal) and the time-of-day page on every screen.
-
-  | Place | Dark: top, then page | Light: top, then page |
-  |---|---|---|
-  | Eat | #2263A0, #143A66 | #8CCBFA, #E3F1FD |
-  | Today | #6440CF, #2B1B66 | #BBA8FF, #EEE9FF |
-  | Plan | #096971, #0A3E4A | #7ADCE0, #DDF4F4 |
-  | Shopping | #196E3A, #10432A | #8FE0A8, #E0F5E6 |
-  | Recipes | #B42364, #571241 | #FF9FCA, #FFE6F0 |
-  | Me | #4B5B81, #222C45 | #B5C3E4, #E9EDF6 |
-
-- **The morning light stays on Eat only.** Wide, soft yellow light from above (#FFCC50 through rose #F8706C, then
-  nothing; in light mode the same light in cream), its middle off the screen, 140 pt above the top edge (the owner, 11
-  December 2026: "put the center of the glow off the screen and just have the diffuse areas on it", "much wider"). It
-  shows from 04:00, fades from 16:00 to 17:00, and the evening is plain blue. Half-height sheets are one plain colour: the
-  light comes from above the screen, not from a sheet's middle.
+- **Colours follow the time of day (D11, DR-19, DR-32).** Every tab and every screen has the same look; the time of day
+  sets it. The owner, 11 December 2026, after a strong colour for each tab (DR-31): "a bit overboard ... go back to
+  the colour system we were previously using with morning, daytime and evening". The five tabs stay.
+  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
+    with white text. A soft glow at the top follows the time of day: apricot in the morning (#FFC48A), sky blue at
+    midday (#BFDDFB), indigo in the evening (#C9C2F5).
+  - **Dark mode, "Evening Kitchen":** warm charcoal #1C1A17, boxes #28241F, ink #F5F1EA, secondary #BDB4A6, main
+    button saffron #F2B441 with dark text. Glows: midday #2B3138, evening #3A2F4A.
+  - **The morning (04:00 to 11:00) is the same on every screen.** In dark mode the whole page is blue (page #17304C,
+    glow #244970, boxes #1F3B59), with wide, soft yellow light from above (#FFCC50 through rose #F8706C, then
+    nothing), its middle off the screen, 140 pt above the top edge (the owner, 11 December 2026: "put the center of the
+    glow off the screen and just have the diffuse areas on it", "much wider"). Light mode has the same light in cream.
+    From 10:00 to 11:00 the yellow goes first, then the blue: dim yellow over charcoal is brown.
+  - **At midday and in the evening only Eat and Today have the glow** (they were the old Today). Each time of day
+    blends into the next over an hour, never with a jump. Half-height sheets are one plain colour.
 - **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
-  the food's name, else from its group in the UK food table. A recipe with its own photo shows the photo.
+  the food's name, else from its group in the UK food table. A recipe with its own photo shows the photo. Eat's card
+  and the new recipes' cards have one picture across their width (the owner, 11 December 2026: "just the one image
+  stretched across the width of the card"): the recipe's own photo from its page, else the food's picture.
 - **Fonts (DR-16):** **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a font file), bold, only
   for page titles, section titles and the food's name on Eat's card; Apple's **SF Pro** for everything else, with
   fixed-width digits (`.monospacedDigit()`) for every number. Every size scales with Dynamic Type (`relativeTo:` a text
@@ -871,15 +876,15 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Lists, not stacked boxes (DR-15):** rows of the same kind (Eaten, a day's meals, My foods, My recipes, the shopping
   list) sit in one shared surface as a list with thin dividers, not one box per row. Only Eat's card and the new recipes'
   big cards get their own box.
-- **Each nutrient keeps one colour family in both modes:** calories coral (#E0522D light, #FF8F6E dark), protein
-  blue (#1F6FC5, #8CC4FF; DR-20, was indigo), fibre leaf green (#2F9E44, #8FE39B). One colour means "tap here" only
-  (DR-20, DR-31): indigo #4A3AB8 in light mode, yellow #FFC94D in dark mode (the chosen tab too;
-  in light mode it has its own tab's deep colour). Colour never carries meaning alone: every ring
-  and bar also has a label and a number.
-- **Contrast:** words on a page or in a box pass WCAG 4.5:1, big words and graphics 3:1, in both modes, measured on real
-  screenshots (DR-31). Warning red cannot be read on the strong colours, so a warning stands on its own plate
-  (`warningFill`), as "unclear" does (`cautionFill`). A screen never names a page or box colour itself: it uses
-  `.placePage()`, `.surface()` or `.box`, and `.quiet`; `.place(...)` on the tab sets them once (a test checks it).
+- **Each nutrient keeps one colour family in both modes:** calories coral (#E0522D light, #F4876A dark), protein
+  blue (#1F6FC5, #8DB6FF; DR-20, was indigo), fibre leaf green (#2F9E44, #8FD19B). Indigo #4A3AB8 (saffron #F2B441 in
+  dark mode) means "tap here" only: main buttons, "Ate it" and the chosen tab (DR-20). Colour never carries meaning
+  alone: every ring and bar also has a label and a number.
+- **Contrast:** words on the page and in a box pass WCAG 4.5:1, big words and graphics 3:1, in both modes, at every
+  time of day; a test checks every pair (`AppTests/PlaceTests.swift`). On the morning light a warning or a link has a
+  small plate behind it. The glow's readability was judged on the phone (DR-19). `followsTheDay` in `RootView` sets
+  the colours once; a screen uses `.dayPage()`, `.surface()` or `.box`, and `.quiet`, never `Palette.background`,
+  `surface` or `secondary` (a test checks it).
 - **One surface, edge to edge (D12):** the page colour runs the full width of both screens, under the system's
   vertical bar and across the fold. Scrolling content stays inside the safe area (382 pt wide closed), so nothing sits
   under a button; this is Apple's "full-width background with inset content" pattern
@@ -918,33 +923,36 @@ list rows at least 56 pt tall.
 pictures a third of their size;
 sheets use the system's shape.
 
-**Depth:** light mode: boxes are white with a 1 pt edge in #E3E5EE and a soft offset shadow (y 2 pt, blur 8 pt, ink at
-6%), so they stay distinct without relying on the shadow alone. Dark mode: a box is white at 12% over the page colour,
-no shadow. No other shadows, glows or blur, except the system's own glass on the tab bubble.
+**Depth:** light mode: boxes and list surfaces are white with a 1 pt edge in #E3E5EE and a soft offset shadow (y 2 pt,
+blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode: #28241F on #1C1A17 (blue
+in the morning), no shadow. No other shadows or blur, except the system's own glass on the tab bubble.
 
-**Colour tokens** (DR-31; each tab's own colours are in "Look and colour")
+**Colour tokens** (values from D11, DR-9; DR-32)
 
-| Token | Light | Dark |
+| Token | Light (Daylight) | Dark (Evening Kitchen) |
 |---|---|---|
-| `surface` (boxes, list surfaces) | #FFFFFF | white at 12% |
-| `ink` | #1B1E2B | #FFFFFF |
-| `secondary` | #3F4558 | white at 95% |
-| `edge` (thin lines) | #E3E5EE | white at 18% |
-| `action` (filled buttons, the chosen day) | #4A3AB8 | #FFC94D |
-| `onAction` (words on it) | #FFFFFF | #1E1A10 |
-| `link` (words to tap: "Swap", "Ate it") | #4A3AB8 | #FFDD85 |
-| `pill` (behind those words) | #F1EFF9 | black at 26% |
+| `background` | #F4F5FA | #1C1A17 |
+| `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
+| `ink` | #1B1E2B | #F5F1EA |
+| `secondary` | #5C6178 | #BDB4A6 |
+| `edge` | #E3E5EE | none |
+| `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
+| `link` (words to tap: "Swap", "Save") | #4A3AB8 | #F2B441 |
+| `pill` (behind those words) | #F1EFF9 | white at 8% |
 | `track` (the empty part of a ring or bar) | ink at 10% | white at 18% |
-| `calories` | #E0522D | #FF8F6E |
-| `protein` | #1F6FC5 (DR-20) | #8CC4FF |
-| `fibre` | #2F9E44 | #8FE39B |
-| `warning` on `warningFill` | #B3261E on #FDE7E5 | #FFB4AB on #4A1212 |
+| `calories` | #E0522D | #F4876A |
+| `protein` | #1F6FC5 (DR-20) | #8DB6FF (DR-20) |
+| `fibre` | #2F9E44 | #8FD19B |
+| `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
+| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
-1. **Eat's card (DR-31):** a box in the middle of the page: one or two food pictures 92 pt, the food's name, a quiet line
-   for what goes with it, "459 kcal · 23 g protein"; "Ate it" (filled) and "Something else" (outlined).
+1. **Eat's card (DR-31, DR-32):** a box in the middle of the page: one picture across its top (150 pt high), the food's
+   name, a quiet line for what goes with it, "459 kcal · 23 g protein"; "Ate it" (filled) and "Something else"
+   (outlined).
 2. **List row:** 42 pt food picture, title, detail line, and at the trailing edge a capsule ("Swap", "Ate it") or a green
    tick (eaten).
 3. **Big tile (DR-31):** 104 pt high, a strong colour with a white picture and one or two white words ("Type it", "Scan",
@@ -2057,6 +2065,8 @@ question "A) Check all 7 areas"). Prior learnings applied: no-monochrome-mockups
 | DR-29 | 7F: Where "AI is paused" shows | C) Only in Settings: top of the "AI use" page; AI badges say "Waits" with no reason on screen | N12; Screens, "AI cost, hidden in Settings"; Sections 2, 8 and 11 |
 | DR-30 | Owner's instruction after the reviews (8 December 2026): too much explaining | "all explainer text throughout the app is kept to a minimum ... explain it in as few words as possible" | Design rules, "Words"; every message in Parts, N1-N15 and Screens shortened; Design T1, T16, T17 |
 | DR-31 | Owner, 11 December 2026: the screens are too busy, hard to tell apart and not colourful enough | A) Five tabs, strong colour (B: four tabs with softer colour, C: today's tabs with fewer parts were not chosen) | Screens (five tabs, Eat, Today, Plan, Shopping, Recipes, Me), Duo poses, Look and colour, Design rules. Replaces DR-1, DR-4, DR-5, DR-6, DR-8 and the time-of-day page on every screen |
+| DR-32 | Owner, 11 December 2026, on the phone after DR-31: the recipes show made pictures, not their own photos; Eat's card splits its picture into three; a colour for every tab "went a bit overboard" | Keep the five tabs. The time-of-day colours come back (morning, midday, evening; D11, DR-19). The new recipes' cards load the photo from the recipe's page. Eat's card has one picture across its width: the recipe's own photo, else the food's picture | Look and colour; Eat's card (shared part 1); Recipes tab |
+| DR-33 | Owner, 11 December 2026: "New this week" cuts off half a card. Open: the cards across the whole inner screen, "My recipes" under them. Closed: options asked | Closed: one whole card at a time, with dots (option A of A to D), and the owner's own change: left and right arrows, so it is clear the cards move. Open, as the owner asked; "My recipes" in two columns round the fold (Claude's choice: no words on the fold). Laptop pose: two cards | Recipes tab |
 
 ### Pass 1: Information architecture (4/10 -> 9/10)
 

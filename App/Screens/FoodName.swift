@@ -71,7 +71,7 @@ struct EditNameSheet: View {
                 .padding(16)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .placePage()
+            .dayPage()
             .navigationTitle(ScreenLines.editName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -32,7 +32,7 @@ struct MealFlowView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .placePage()
+        .dayPage()
         .toolbar {
             if let back, canGoBack {
                 ToolbarItem(placement: .cancellationAction) {
@@ -255,7 +255,7 @@ struct MealItemView: View {
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .placePage()
+        .dayPage()
         .navigationTitle(isNew ? ScreenLines.addFood : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

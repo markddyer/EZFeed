@@ -104,7 +104,7 @@ struct CheckAndLogView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
-        .placePage()
+        .dayPage()
         .onAppear(perform: start)
     }
 

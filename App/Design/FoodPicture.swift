@@ -205,23 +205,51 @@ struct FoodThumb: View {
     }
 }
 
-/// Small copies of the recipes' photos, so a list never draws the full ones.
+/// Smaller copies of the photos, so a list never draws the full ones. `pixels`: the long edge.
 @MainActor
 enum PhotoTiles {
     private static let cache = NSCache<NSString, UIImage>()
 
-    static func image(_ id: UUID, data: Data) -> UIImage? {
-        let key = "\(id)-\(data.count)" as NSString
+    static func image(_ id: some CustomStringConvertible, data: Data, pixels: Int = 400) -> UIImage? {
+        let key = "\(id)-\(data.count)-\(pixels)" as NSString
         if let kept = cache.object(forKey: key) { return kept }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let small = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                   kCGImageSourceCreateThumbnailFromImageAlways: true,
                   kCGImageSourceCreateThumbnailWithTransform: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 400,
+                  kCGImageSourceThumbnailMaxPixelSize: pixels,
               ] as CFDictionary)
         else { return nil }
         let image = UIImage(cgImage: small)
         cache.setObject(image, forKey: key)
         return image
+    }
+}
+
+/// One picture across the width of a card (owner, 11 December 2026: "just the one image stretched across the width of
+/// the card"): the recipe's own photo from its page, else the food's picture on its tint.
+struct WidePicture: View {
+    let photo: UIImage?
+    let name: String
+    var group = ""
+    var height: CGFloat = 150
+
+    var body: some View {
+        Group {
+            if let photo {
+                // The photo fills the frame and is cut to it; it never makes the card wider.
+                Color.clear.overlay { Image(uiImage: photo).resizable().scaledToFill() }
+            } else {
+                let picture = FoodPicture.of(name, group: group)
+                Text(verbatim: picture.emoji).font(.system(size: height * 0.55))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(picture.tint.gradient)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+        // A picture, not words: VoiceOver reads the name under it.
+        .accessibilityHidden(true)
     }
 }

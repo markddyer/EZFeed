@@ -14,9 +14,10 @@ final class LoggingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Eat now"].waitForExistence(timeout: 15))
     }
 
-    /// The rows of Today's "Eaten" list: each ends in its grams.
+    /// The rows of Today's "Eaten" list: each ends in its time and grams. The time follows the phone's own setting:
+    /// "08:00" on a UK phone, "8:00 AM" on GitHub's US one.
     private var eaten: XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*\\d\\d:\\d\\d · [\\d,]+ g"))
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*\\d:\\d\\d.* · [\\d,]+ g"))
     }
 
     private func button(_ words: String) -> XCUIElement {

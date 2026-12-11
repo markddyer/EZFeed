@@ -32,7 +32,7 @@ struct StylesPage: View {
             }
             .padding(16)
         }
-        .background(PlaceBackground().ignoresSafeArea())
+        .background(GlowBackground(allDay: true).ignoresSafeArea())
     }
 
     private func sample(_ role: TextRole) -> String {
