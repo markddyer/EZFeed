@@ -13,7 +13,9 @@ final class MealUITests: XCTestCase {
     }
 
     private func type(_ words: String) {
-        XCTAssertTrue(app.buttons["Type it"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Log food"].waitForExistence(timeout: 15))
+        app.buttons["Log food"].tap()
+        XCTAssertTrue(app.buttons["Type it"].waitForExistence(timeout: 5))
         app.buttons["Type it"].tap()
         let box = app.searchFields.firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5))
@@ -67,25 +69,31 @@ final class MealUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Log all"].isEnabled)
     }
 
-    /// N12, E30: with no AI the meal waits on Today, and the card says it is not counted.
+    /// N12, E30: with no AI the meal waits on Today's list, and the card on Eat says it is not counted.
     func test_n12_aMealWithNoSignalWaitsOnToday() {
         launch(recorded: false)
         type("tuna sandwich")
         XCTAssertTrue(app.buttons["Pick foods"].waitForExistence(timeout: 10))
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["1 meal not read yet."].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(button("Tuna sandwich").waitForExistence(timeout: 5))
         button("Tuna sandwich").tap()
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
         app.buttons["Delete"].tap()
-        XCTAssertTrue(app.staticTexts["1 meal not read yet."].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(button("Tuna sandwich").waitForNonExistence(timeout: 5))
         app.buttons["Undo"].tap()
+        XCTAssertTrue(button("Tuna sandwich").waitForExistence(timeout: 5))
+        app.tabBars.buttons["Eat"].tap()
         XCTAssertTrue(app.staticTexts["1 meal not read yet."].waitForExistence(timeout: 5))
     }
 
     func test_part7_theFridgeGivesIdeasToLog() {
         launch()
+        XCTAssertTrue(app.buttons["Something else"].waitForExistence(timeout: 15))
+        app.buttons["Something else"].tap()
         let link = app.buttons["Ideas from my fridge"]
-        XCTAssertTrue(link.waitForExistence(timeout: 15))
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
         link.tap()
         XCTAssertTrue(app.staticTexts["8 foods found"].waitForExistence(timeout: 10))
         XCTAssertTrue(button("Ate it:").waitForExistence(timeout: 5))

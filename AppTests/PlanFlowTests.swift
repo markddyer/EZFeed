@@ -183,7 +183,7 @@ struct PlanFlowTests {
         let model = await plannedWeek()
         let row = try #require(model.upcoming.first { $0.day == model.today })
         let count = model.plan.rows.count
-        model.eat(row)
+        model.eat([row])
         await model.planSettled()
         let ticked = try #require(model.plan.rows.first { $0.id == row.id })
         #expect(model.isEaten(ticked))
@@ -243,7 +243,7 @@ struct PlanFlowTests {
         #expect(batch.cookedAt == model.now && batch.portions.count == 4 && batch.freezesWell)
         #expect(model.source(row) == .fridge(portion: 1, of: 4, batch: batch.id))
 
-        model.eat(try #require(model.plan.rows.first { $0.id == row.id }))
+        model.eat([try #require(model.plan.rows.first { $0.id == row.id })])
         await model.planSettled()
         #expect(model.stock[0].portions.map(\.place) == [.eaten, .fridge, .fridge, .fridge])
         #expect(model.cookedQuestions.isEmpty)

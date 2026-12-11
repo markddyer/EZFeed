@@ -20,7 +20,7 @@ struct RecipeFixesView: View {
                 }
                 .padding(16)
             }
-            .dayPage()
+            .placePage()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

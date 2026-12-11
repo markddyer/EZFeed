@@ -5,7 +5,7 @@ import Foundation
 ///
 ///     -sampleData day|week|empty|kitchen   made-up data in memory, with iCloud and AI off (kitchen: first run)
 ///     -aiRecorded                  recorded AI answers instead of Claude (tests; no cost)
-///     -openScreen today|week|food|me|styles|aiUse|recipe
+///     -openScreen eat|today|plan|shopping|recipes|me|styles|aiUse|recipe
 ///     -clock 2026-12-08T08:30      a fixed local time
 ///
 /// Any one flag turns sample mode on; `-sampleData day` is the default. In zsh pass the flags as
@@ -55,8 +55,9 @@ enum SampleLaunch {
         }
 
         guard seen else { return .success(nil) }
-        // `-openScreen recipe` alone opens the made-up week, which has the made-up recipes.
-        return .success(AppLaunch(sample: sample ?? (screen == .recipe ? .week : .day), screen: screen ?? .today,
+        // These alone open the made-up week, which has the plan and the made-up recipes.
+        let needsWeek: [AppScreen?] = [.plan, .shopping, .recipes, .recipe]
+        return .success(AppLaunch(sample: sample ?? (needsWeek.contains(screen) ? .week : .day), screen: screen ?? .eat,
                                   clock: clock))
     }
 
@@ -77,7 +78,7 @@ enum SampleLaunch {
     private static func example(_ flag: String) -> String {
         switch flag {
         case "-sampleData": return "-sampleData day"
-        case "-openScreen": return "-openScreen today"
+        case "-openScreen": return "-openScreen eat"
         default: return "-clock 2026-12-08T08:30"
         }
     }

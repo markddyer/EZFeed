@@ -71,7 +71,7 @@ struct ProfileSetupView: View {
             .textRole(.body)
             .tint(Palette.action)
             .scrollContentBackground(.hidden)
-            .dayPage()
+            .placePage()
             .navigationTitle("About you")
             .safeAreaInset(edge: .bottom) {
                 Button("Start", action: save)

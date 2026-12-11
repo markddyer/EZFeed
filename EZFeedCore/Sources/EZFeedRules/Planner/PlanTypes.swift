@@ -20,6 +20,17 @@ public enum PlanSlot: String, Codable, Sendable, CaseIterable, Comparable {
 }
 
 public extension MealTimes {
+    /// DR-31: the meal the Eat tab is about. Breakfast until it ends, lunch until it ends, then the snack, then dinner
+    /// until the food day is over. The snack turns into dinner halfway between their usual times.
+    func slot(at date: Date, calendar: Calendar) -> PlanSlot {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        if minute < FoodDay.startHour * 60 { return .eveningMeal }
+        if minute < breakfastEnds { return .breakfast }
+        if minute < lunchEnds { return .lunch }
+        return minute < (lunchEnds + eveningMealEnds) / 2 ? .snack : .eveningMeal
+    }
+
     /// The moment the Planner takes a meal to be eaten, from the meal ends set in Me (DR-12).
     func usualTime(_ slot: PlanSlot, on day: FoodDay, calendar: Calendar) -> Date {
         let minute = switch slot {

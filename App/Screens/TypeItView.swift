@@ -49,7 +49,7 @@ struct TypeItView: View {
             }
             .contentMargins(.top, 12, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .dayPage()
+            .placePage()
             .navigationTitle(purpose == .log ? "Type it" : "Add")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: purpose == .log ? ScreenLines.whatDidYouEat : "Food")
@@ -96,7 +96,7 @@ struct TypeItView: View {
     }
 }
 
-/// One food in a list: thumbnail, name, and its source or usual portion.
+/// One food in a list: picture, name, and its source or usual portion.
 struct FoodRow: View {
     let food: Food
     var saved = false
@@ -106,7 +106,7 @@ struct FoodRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            FoodThumb(name: food.name)
+            FoodThumb(name: food.name, food: food.id, group: food.group)
             VStack(alignment: .leading, spacing: 2) {
                 Text(food.name).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(detail ?? defaultDetail).textRole(.detail).foregroundStyle(.quiet)

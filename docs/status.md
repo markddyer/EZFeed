@@ -2,6 +2,39 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: five tabs, one job each, a colour for each (DR-31)
+
+The owner: the screens are too busy, hard to tell apart, and not colourful enough. I drew three ways; the owner picked A
+(five tabs, strong colour).
+
+Built:
+- Five tabs: Eat (blue, opens first), Today (violet), Plan (teal), Shopping (green), Recipes (pink). Me (slate) is a
+  button on Today; My foods is in Me.
+- Eat shows one meal. Food planned for now comes first, so the idea and the plan no longer give two answers. "Ate it"
+  logs the whole meal. "Something else" has other ideas and the fridge photo. "Log food" has Type it, Scan, Same as
+  yesterday and Recent.
+- Today: three rings on the closed phone too, what is low, and everything eaten. Vitamins and salt are one tap away.
+- Plan: seven day circles and one day's meals. New plan, the week's targets, the day's nutrients and last week are in "…".
+- Shopping and Recipes each have their own tab. New recipes are big cards that scroll sideways.
+- Small food pictures in place of the letters. The morning light is on Eat only.
+- No feature went away. No stored field changed (`Schema/` is the same), so the owner's data is not touched.
+
+Claude's own choices are in the plan under "The five tabs, as built". New files: `App/Design/Place.swift`,
+`App/Design/FoodPicture.swift`, `App/Week/EatNow.swift`, and the screens named in `CLAUDE.md`.
+
+Checked on this Mac (simulator), full set on the final code: core tests 189 + 66 pass; app tests 178 pass, 2 skipped
+on purpose (the paid accuracy test and the real-service check); tap-through tests 26 pass. The real app version (EZFeed)
+builds. Looked at in the iPhone Duo simulator, light and dark: every tab, page and sheet closed; the tabs open and in
+the laptop pose; the largest text; the morning light on Eat. Fixed after looking: long shopping names at the largest
+text, sideways cards that went under the side bar's buttons, a heavy shadow on the open Eat, and the meal's name when a
+dish is to be cooked (a new test).
+
+On the owner's phone since 11 December 2026, 18:54 (EZFeed Dev): no secret keys in the app, it started, the store and
+Health opened, no faults in its log.
+
+Left: the owner looks at it on the phone (closed, open, laptop pose), in daylight too. The weekly hunt's real ideas were not seen in
+the new cards: only made-up ones.
+
 ## 11 December 2026: a tap while the week is being planned was lost
 
 GitHub's app tests failed once on pull request 1: after "Cook today" no "Undo" came. The fault was in the app, also on a
@@ -15,7 +48,8 @@ GitHub's time limit for the app tests is now 35 minutes, not 25: a good run take
 
 Checked on this Mac (simulator), full set on this code: core tests 188 + 66 pass; app tests 164 pass, 2 skipped on
 purpose; tap-through tests 23 pass, and the test that failed on GitHub passed 5 times in a row. The real app version
-(EZFeed) builds. Not yet on the owner's phone.
+(EZFeed) builds. All 8 of GitHub's checks passed; pull request 1 was merged the same day. EZFeed Dev with the fix went
+on the owner's phone at 15:13: it starts and opens its data. The fix itself was not tried on the phone.
 
 ## 11 December 2026: Design T16, the app compared with the approved pictures
 

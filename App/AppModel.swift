@@ -60,7 +60,7 @@ final class AppModel {
     var hunt: HuntState
     /// E4: the read under way for each waiting meal, and its own job ID.
     var mealReads: [UUID: UUID] = [:]
-    /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
+    /// E14: pages shared from Safari that could not be copied, shown in Recipes until dismissed (this open only).
     var copyNotes: [CopyNote] = [] {
         didSet { if !launch.isSample { Self.saveCopyNotes(copyNotes) } }
     }
@@ -71,8 +71,6 @@ final class AppModel {
     private(set) var medianLogSeconds: Double?
     /// DR-10: iCloud signed out: "Backup off: this phone only."
     private(set) var backupOff = false
-    /// "Something else" steps through the card's answers (DR-2).
-    var cardStep = 0
 
     /// Kept for the app's life: a context does not keep its container, and a dropped container crashes the next read.
     @ObservationIgnored private var container: ModelContainer?
@@ -352,7 +350,6 @@ final class AppModel {
         change(profile)
         save()
         reload()
-        cardStep = 0
         // DR-24: a new goal plans the rest of today again. E54: other new targets only check the rows.
         if targets != before { planChanged(.init(mustReplan: profile.goal != goal, mustRecheck: true)) }
     }
@@ -389,7 +386,7 @@ final class AppModel {
         return (check.oilyFishPortions, targets.limits.oilyFishAimPerWeek, targets.limits.oilyFishPerWeek)
     }
 
-    /// The Week tab's days (DR-13: past days open their own list): today and the 6 before it, newest first.
+    /// Plan's "Last week" (DR-13: past days open their own list): today and the 6 before it, newest first.
     var lastSevenDays: [FoodDay] { (0..<7).map { today.adding(days: -$0, calendar: calendar) } }
 
     var mealTimes: MealTimes {
@@ -488,10 +485,9 @@ final class AppModel {
         }
         save()
         reload()
-        cardStep = 0
         showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
                           changeID: entry.id))
-        planLogged([entry], row: row)
+        planLogged([entry], rows: row.map { [$0] } ?? [])
         DevLog.event(.logged)
         return entry
     }
@@ -516,7 +512,6 @@ final class AppModel {
         }
         save()
         reload()
-        cardStep = 0
         let text = items.count == 1 ? "Logged: \(Words.short(items[0].name))" : "Logged: \(items.count) items"
         showBanner(Banner(text: text, undo: .unlog(ids), changeID: items.count == 1 ? ids.first : nil))
         planLogged(new)
@@ -616,7 +611,7 @@ final class AppModel {
 
     // MARK: My foods
 
-    /// The Food tab's "My foods": everything but recipes, which have their own list (DR-4).
+    /// "My foods" in Me: everything but recipes, which have their own list (DR-4).
     var ownFoods: [FoodRecord] { myFoods.filter { $0.refKind != "recipe" } }
 
     func savedFood(for ref: FoodRef) -> FoodRecord? {
@@ -720,7 +715,7 @@ final class AppModel {
         huntRulesChanged()
     }
 
-    /// Search for "Type it" (step 2: on the phone, no AI) and the Food tab: the owner's own foods first, then CoFID
+    /// Search for "Type it" (step 2: on the phone, no AI) and for Recipes' search: the owner's own foods first, then CoFID
     /// (E40's order).
     func search(_ text: String) -> [Food] {
         let words = text.trimmingCharacters(in: .whitespaces)

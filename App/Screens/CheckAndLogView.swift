@@ -104,7 +104,7 @@ struct CheckAndLogView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
-        .dayPage()
+        .placePage()
         .onAppear(perform: start)
     }
 
@@ -145,7 +145,7 @@ struct CheckAndLogView: View {
             } label: {
                 Text(Words.vitaminsFrom(model.linkedName(packet) ?? "none"))
                     .textRole(.detail)
-                    .foregroundStyle(Palette.action)
+                    .foregroundStyle(Palette.link)
             }
         }
     }

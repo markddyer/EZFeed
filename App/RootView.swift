@@ -1,22 +1,16 @@
 import SwiftUI
 
-/// The four tabs (DR-4), after the store opens and the profile is set. The background runs edge to edge under both
-/// screens (D12).
+/// The five tabs (DR-31), after the store opens and the profile is set. Each has one job and its own colour, which runs
+/// edge to edge under both screens (D12).
 struct RootView: View {
     let launch: AppLaunch
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: AppScreen
+    @State private var tab: Place
 
     init(launch: AppLaunch) {
         self.launch = launch
-        let first: AppScreen = switch launch.screen {
-        case .styles: .today
-        case .aiUse: .me
-        case .recipe: .food
-        default: launch.screen
-        }
-        _tab = State(initialValue: first)
+        _tab = State(initialValue: launch.screen.tab)
     }
 
     var body: some View {
@@ -31,7 +25,8 @@ struct RootView: View {
             main
             #endif
         }
-        .followsTheDay()
+        // The first run and the store's message have no tab: they are in Eat's blue.
+        .place(.eat)
         .task {
             model.activeSince = Date()
             await model.start()
@@ -63,13 +58,13 @@ struct RootView: View {
     @ViewBuilder private var main: some View {
         switch model.storeState {
         case .loading:
-            GlowBackground().ignoresSafeArea()
+            PlaceBackground().ignoresSafeArea()
         case .failed:
             StoreFailedView()
         case .open:
             if !model.healthChecked {
                 // A moment while Health is read, so the first-run screen never flashes (owner, 9 Dec 2026).
-                GlowBackground().ignoresSafeArea()
+                PlaceBackground().ignoresSafeArea()
             } else if model.needsProfile {
                 ProfileSetupView()
             } else if model.needsKitchenStep {
@@ -82,13 +77,24 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Today", systemImage: "sun.max", value: AppScreen.today) { TodayView() }
-            Tab("Week", systemImage: "calendar", value: AppScreen.week) { WeekView() }
-            Tab("Food", systemImage: "fork.knife", value: AppScreen.food) { FoodView() }
-            Tab("Me", systemImage: "person", value: AppScreen.me) { MeView() }
+            Tab("Eat", systemImage: "fork.knife", value: Place.eat) { EatView().inTab(.eat) }
+            Tab(ScreenLines.today, systemImage: "chart.pie.fill", value: Place.today) { TodayView().inTab(.today) }
+            Tab(ScreenLines.plan, systemImage: "calendar", value: Place.plan) { PlanView().inTab(.plan) }
+            Tab(ScreenLines.shoppingTab, systemImage: "cart.fill", value: Place.shopping) {
+                ShoppingView().inTab(.shopping)
+            }
+            Tab(ScreenLines.recipes, systemImage: "book.closed.fill", value: Place.recipes) {
+                RecipesView().inTab(.recipes)
+            }
         }
-        .tint(Palette.action)
+        // The chosen tab's picture.
+        .tint(tab.colours.accent)
     }
+}
+
+private extension View {
+    /// The tab's own colours, and the app's "tap here" colour for its controls, not the tab bar's.
+    func inTab(_ place: Place) -> some View { self.place(place).tint(Palette.link) }
 }
 
 /// DX-T5, DR-10: the store would not open. Nothing is deleted or reset (DX15); "Try again" opens it again.
@@ -104,6 +110,6 @@ struct StoreFailedView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .dayPage()
+        .placePage()
     }
 }

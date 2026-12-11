@@ -32,7 +32,7 @@ struct MealFlowView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .dayPage()
+        .placePage()
         .toolbar {
             if let back, canGoBack {
                 ToolbarItem(placement: .cancellationAction) {
@@ -135,7 +135,7 @@ struct MealReviewView: View {
                     editing = MealItem(words: "", name: "", foodID: nil, grams: nil, choices: [])
                 }
                 .textRole(.headline)
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .frame(minHeight: 44)
                 if !entries.isEmpty {
                     Text(Words.adds(LogWriter.total(entries)))
@@ -255,7 +255,7 @@ struct MealItemView: View {
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .dayPage()
+        .placePage()
         .navigationTitle(isNew ? ScreenLines.addFood : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -297,7 +297,7 @@ struct MealItemView: View {
                     HStack {
                         FoodRow(food: food, saved: model.savedFood(for: food.id) != nil)
                         if food.id.choiceID == item.foodID {
-                            Image(systemName: "checkmark").foregroundStyle(Palette.action)
+                            Image(systemName: "checkmark").foregroundStyle(Palette.link)
                         }
                     }
                 }
@@ -332,9 +332,9 @@ struct WaitingMealRow: View {
         let reading = model.mealReads[meal.id] != nil
         HStack(spacing: 12) {
             Image(systemName: meal.isRead ? "checklist" : "clock")
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .frame(width: 36, height: 36)
-                .background(Palette.action.opacity(0.12), in: .rect(cornerRadius: 10))
+                .background(Palette.pill, in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.mealName(meal.words)).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(when + " · " + Words.mealState(meal, reading: reading))

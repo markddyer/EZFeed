@@ -433,8 +433,7 @@ struct RecipeFlowTests {
     }
 
     @Test func dr30_recipeLinesAreShort() {
-        #expect(Words.foodsAndRecipes(38, 9) == "38 foods · 9 recipes")
-        #expect(Words.foodsAndRecipes(1, 0) == "1 food")
+        #expect(Words.lazy(5) == "Lazy 5 of 10")
         #expect(Words.missing(["sumac"]) == "Missing: 1 ingredient (sumac)")
         #expect(Words.missing(["sumac", "za'atar"]) == "Missing: 2 ingredients")
         #expect(Words.serves(4) == "Serves 4")

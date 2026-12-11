@@ -25,7 +25,7 @@ struct KitchenListView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .dayPage()
+                .placePage()
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -84,7 +84,7 @@ struct KitchenListView: View {
         case .ready:
             VStack(alignment: .leading, spacing: 12) {
                 Text(Words.libraryReady(model.myFoods.count)).textRole(.answer).foregroundStyle(Palette.ink)
-                Button("Open Today") { model.finishKitchenStep() }
+                Button("Done") { model.finishKitchenStep() }
                     .buttonStyle(FilledButtonStyle())
             }
             .padding(16)
@@ -103,7 +103,7 @@ struct KitchenListView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: unticked.contains(find.id) ? "circle" : "checkmark.circle.fill")
-                            .foregroundStyle(.quiet(when: unticked.contains(find.id), else: Palette.action))
+                            .foregroundStyle(.quiet(when: unticked.contains(find.id), else: Palette.link))
                         FoodRow(food: find.food, detail: find.grams.map { Words.grams($0) })
                     }
                 }

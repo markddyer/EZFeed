@@ -20,7 +20,7 @@ struct FridgeView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .dayPage()
+                .placePage()
                 .navigationTitle(ScreenLines.fridgeIdeas)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

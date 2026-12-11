@@ -1,63 +1,60 @@
 import SwiftUI
 import UIKit
 
-/// Colour tokens (DESIGN.md, "Colour tokens"). Each has a light (Daylight) and a dark (Evening
-/// Kitchen) value in Assets.xcassets. Colour never carries meaning alone: every warning also has
-/// words and a symbol (DR-9).
+/// Colour tokens (DESIGN.md, "Colour tokens"), each with a light and a dark value in Assets.xcassets. The colour of the
+/// page itself is the tab's (`Place`, DR-31). Colour never carries meaning alone: every warning also has words and a
+/// symbol (DR-9).
 enum Palette {
-    static let background = Color("background")
     static let surface = Color("surface")
     static let ink = Color("ink")
     static let secondary = Color("secondary")
     static let edge = Color("edge")
-    /// "Tap here" only: main buttons, "Ate it" and the chosen tab (DR-20).
+    /// "Tap here" only (DR-20): filled buttons and the chosen day.
     static let action = Color("action")
     /// Text on an `action` button: white in light mode, dark in dark mode (D11).
     static let onAction = Color("onAction")
+    /// Words to tap ("Swap", "Ate it"), and the pill behind them.
+    static let link = Color("link")
+    static let pill = Color("pill")
+    /// An outlined button's fill and edge.
+    static let ghost = Color("ghost")
+    static let ghostEdge = Color("ghostEdge")
+    /// The empty part of a ring or bar.
+    static let track = Color("track")
     static let calories = Color("calories")
     static let protein = Color("protein")
     static let fibre = Color("fibre")
+    /// Warning words, always on their own plate: red cannot be read on the strong colours.
     static let warning = Color("warning")
+    static let warningFill = Color("warningFill")
     static let cautionText = Color("cautionText")
     static let cautionFill = Color("cautionFill")
-    static let glowMorning = Color("glowMorning")
-    /// Today's page and boxes in the morning: blue in dark mode (owner, 11 December 2026), as always in light mode.
-    static let pageMorning = Color("pageMorning")
-    static let boxMorning = Color("boxMorning")
-    /// Secondary text in the boxes, and on the page, where the yellow light is: lighter than `secondary` in dark mode.
-    static let quietMorning = Color("quietMorning")
-    static let skyQuietMorning = Color("skyQuietMorning")
-    /// The morning's soft yellow light, and the rose it fades through.
+    /// Eat's soft yellow light, and the rose it fades through.
     static let glowSun = Color("glowSun")
     static let glowRose = Color("glowRose")
-    /// Letter tiles only.
-    static let glowBlush = Color("glowBlush")
-    static let glowMidday = Color("glowMidday")
-    static let glowEvening = Color("glowEvening")
 
     /// Every token by name, for the styles page (Design T2).
     static let all: [(name: String, color: Color)] = [
-        ("background", background), ("surface", surface), ("ink", ink), ("secondary", secondary),
-        ("edge", edge), ("action", action), ("onAction", onAction), ("calories", calories),
-        ("protein", protein), ("fibre", fibre), ("warning", warning), ("cautionText", cautionText),
-        ("cautionFill", cautionFill), ("glowMorning", glowMorning),
-        ("pageMorning", pageMorning), ("boxMorning", boxMorning), ("quietMorning", quietMorning),
-        ("skyQuietMorning", skyQuietMorning),
-        ("glowSun", glowSun), ("glowRose", glowRose), ("glowBlush", glowBlush), ("glowMidday", glowMidday),
-        ("glowEvening", glowEvening),
+        ("surface", surface), ("ink", ink), ("secondary", secondary), ("edge", edge), ("action", action),
+        ("onAction", onAction), ("link", link), ("pill", pill), ("ghost", ghost), ("ghostEdge", ghostEdge),
+        ("track", track), ("calories", calories), ("protein", protein), ("fibre", fibre), ("warning", warning),
+        ("warningFill", warningFill), ("cautionText", cautionText), ("cautionFill", cautionFill), ("glowSun", glowSun),
+        ("glowRose", glowRose),
     ]
 }
 
 /// The text styles (DESIGN.md, "Type"; fonts DR-16). Sizes are at the default text size; every
 /// style scales with Dynamic Type through its text style. Every number uses fixed-width digits.
 enum TextRole: String, CaseIterable, Sendable {
-    /// Page title ("Today", "Week", "Food", "Me"): Bricolage Grotesque 32 pt bold (owner, 9 Dec 2026, option A).
+    /// Page title ("Eat now", "Today", "Plan"): Bricolage Grotesque 34 pt bold (DR-31).
     case pageTitle
-    /// Section title ("Today's plan", "Recent"): Bricolage Grotesque 20 pt bold.
+    /// The food's name on Eat's card: Bricolage Grotesque 30 pt bold (DR-31).
+    case foodName
+    /// Section title ("Eaten", "My recipes"): Bricolage Grotesque 20 pt bold.
     case sectionTitle
-    /// Answer line on the "What do I eat now?" card: Bricolage Grotesque 22 pt bold.
+    /// Answer line on a sheet: Bricolage Grotesque 22 pt bold.
     case answer
-    /// Slim numbers line, row titles, buttons: SF Pro 17 pt semibold.
+    /// Row titles, buttons: SF Pro 17 pt semibold.
     case headline
     /// Body: SF Pro 17 pt regular.
     case body
@@ -65,7 +62,7 @@ enum TextRole: String, CaseIterable, Sendable {
     case detail
     /// Small labels: SF Pro 13 pt regular.
     case small
-    /// Ring centre number (open screen): SF Pro 22 pt bold.
+    /// Ring centre number: SF Pro 22 pt bold.
     case ringNumber
 }
 
@@ -84,10 +81,12 @@ private struct TextRoleModifier: ViewModifier {
     func body(content: Content) -> some View {
         switch role {
         case .pageTitle:
-            content.font(Font(Brand.font(size: 32, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()
+            content.font(Font(Brand.font(size: 34, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()
+        case .foodName:
+            content.font(Font(Brand.font(size: 30, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()
         case .sectionTitle:
             content.font(Font(Brand.font(size: 20, weight: 700, style: .title3, dynamicTypeSize))).monospacedDigit()
-                .shadow(color: wordShade.opacity(0.45), radius: 8)  // on the page, the morning light may be behind it
+                .shadow(color: wordShade.opacity(0.45), radius: 8)  // on the page, Eat's light may be behind it
         case .answer:
             content.font(Font(Brand.font(size: 22, weight: 700, style: .title2, dynamicTypeSize))).monospacedDigit()
         case .headline:

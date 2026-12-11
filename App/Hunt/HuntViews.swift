@@ -2,8 +2,8 @@ import EZFeedAI
 import EZFeedRules
 import SwiftUI
 
-/// "New this week" (DR-4, DR-8, approved mockup panels 3 and 4): the weekly hunt's ideas, each with its reason and
-/// "Copy". In the Food tab, and on the open Today's right half. Nothing while the hunt is off.
+/// "New this week" (DR-4, DR-31): the weekly hunt's ideas as big cards that scroll sideways, each with its reason and
+/// "Save". Nothing while the hunt is off.
 struct NewThisWeekSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
@@ -14,10 +14,22 @@ struct NewThisWeekSection: View {
 
     var body: some View {
         if let new = model.newThisWeek {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(Words.newThisWeek(new)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 if !new.ideas.isEmpty {
-                    RowList(items: new.ideas) { row($0) }
+                    if textSize.isAccessibilitySize {
+                        VStack(spacing: 12) { ForEach(new.ideas) { card($0) } }
+                    } else {
+                        // To the column's own edges, not further: never under the tab bar or in the fold (D12, DR-8).
+                        ScrollView(.horizontal) {
+                            HStack(alignment: .top, spacing: 12) { ForEach(new.ideas) { card($0).frame(width: 252) } }
+                                .scrollTargetLayout()
+                        }
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollIndicators(.hidden)
+                        .contentMargins(.horizontal, 16, for: .scrollContent)
+                        .sidewaysRow()
+                    }
                 }
                 if new.first, model.hunt.problem != .badKey { StateLine(text: ScreenLines.firstIdeas) }
                 if model.hunt.problem == .badKey {
@@ -33,48 +45,56 @@ struct NewThisWeekSection: View {
         }
     }
 
-    private func row(_ idea: HuntIdea) -> some View {
+    private func card(_ idea: HuntIdea) -> some View {
         let copied = URL(string: idea.link).flatMap(model.recipe(forLink:))
-        // DR-22: at the accessibility text sizes the button sits under the words, so no word is broken.
-        return AdaptiveStack(spacing: 12) {
+        let picture = FoodPicture.of(idea.name)
+        return VStack(alignment: .leading, spacing: 0) {
             // Owner, 11 Dec 2026: a tap on the idea shows it before it is copied.
             Button {
                 if let copied { open(copied.id) } else { previewing = idea }
             } label: {
-                HStack(spacing: 12) {
-                    if !textSize.isAccessibilitySize { FoodThumb(name: idea.name) }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(idea.name).textRole(.headline).foregroundStyle(Palette.ink)
-                        HStack(spacing: 4) {
-                            Text(idea.reason.isEmpty ? Words.site(idea.link) : idea.reason)
-                            Image(systemName: "chevron.right").imageScale(.small)
-                        }
-                        .textRole(.detail).foregroundStyle(.quiet)
-                    }
-                    .multilineTextAlignment(.leading)
-                    if !textSize.isAccessibilitySize { Spacer(minLength: 8) }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(verbatim: picture.emoji).font(.system(size: 78))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 128)
+                        .background(picture.tint.gradient)
+                        .accessibilityHidden(true)
+                    Text(idea.name).textRole(.headline).foregroundStyle(Palette.ink)
+                        // The cards stay as high as each other.
+                        .lineLimit(textSize.isAccessibilitySize ? 8 : 2, reservesSpace: !textSize.isAccessibilitySize)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14)
                 }
-                .frame(minHeight: 48)
                 .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel((copied == nil ? ScreenLines.preview + " " : "") + idea.name)
             .accessibilityValue(idea.reason)
-            // E19: the owner's tap copies it. E16: a copied one opens.
-            Button(copied == nil ? ScreenLines.copy : ScreenLines.open) {
-                if let copied { open(copied.id) } else { copying = CopyStart(link: idea.link) }
+            AdaptiveStack(spacing: 10) {
+                Text(idea.reason.isEmpty ? Words.site(idea.link) : idea.reason)
+                    .textRole(.detail).foregroundStyle(.quiet)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // E19: the owner's tap copies it. E16: a copied one opens.
+                Button(copied == nil ? ScreenLines.save : ScreenLines.open) {
+                    if let copied { open(copied.id) } else { copying = CopyStart(link: idea.link) }
+                }
+                .buttonStyle(CapsuleButtonStyle())
+                .fixedSize()
+                .accessibilityLabel((copied == nil ? ScreenLines.save : ScreenLines.open) + " " + idea.name)
             }
-            .buttonStyle(CapsuleButtonStyle())
-            .fixedSize()
             .frame(minHeight: 44)
-            .accessibilityLabel((copied == nil ? ScreenLines.copy : ScreenLines.open) + " " + idea.name)
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            .padding(.bottom, 12)
         }
-        .padding(.vertical, 4)
-        .frame(minHeight: 56)
+        .clipShape(.rect(cornerRadius: 22))
+        .surface(padding: 0)
     }
 }
 
 /// Owner, 11 December 2026: an idea's photo, time, servings, ingredients and method, as its page gives them, before
-/// "Copy". The figures here are the page's; the app's own come with the copy (N1).
+/// "Save". The figures here are the page's; the app's own come with the copy (N1).
 struct IdeaPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -107,7 +127,7 @@ struct IdeaPreview: View {
                     }
                     .padding(16)
                 }
-                .dayPage()
+                .placePage()
                 .safeAreaInset(edge: .bottom) { copyButton }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -128,7 +148,7 @@ struct IdeaPreview: View {
                     Label(Words.site(idea.link), systemImage: "arrow.up.right").labelStyle(TrailingIcon())
                 }
                 .textRole(.detail)
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .colouredOnPage()
             }
         }
@@ -154,7 +174,7 @@ struct IdeaPreview: View {
 
     private var copyButton: some View {
         let copied = URL(string: idea.link).flatMap(model.recipe(forLink:))
-        return Button(copied == nil ? ScreenLines.copyRecipe : ScreenLines.open) {
+        return Button(copied == nil ? ScreenLines.save : ScreenLines.open) {
             if let copied {
                 dismiss()
                 opened(copied.id)
@@ -191,8 +211,8 @@ struct HuntSettingsView: View {
     static let keysPage = URL(string: "https://platform.claude.com/keys/api-keys")!
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        SubPage(title: ScreenLines.weeklyRecipes) {
+            Group {
                 if model.huntOn {
                     HStack {
                         Text("Next hunt").foregroundStyle(Palette.ink)
@@ -201,9 +221,16 @@ struct HuntSettingsView: View {
                             .foregroundStyle(.quiet)
                     }
                     .textRole(.body)
-                    .frame(minHeight: 50)
-                    .surface(padding: 14)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 52)
+                    .surface(padding: 0)
                 }
+                // Only the hunt uses this list (owner, 11 December 2026).
+                NavigationLink(value: MeRoute.notKeen) {
+                    MeLine(title: ScreenLines.notKeenOn, value: "\(model.dislikeList.words.count)")
+                }
+                .buttonStyle(.plain)
+                .surface(padding: 0)
                 if !model.huntOn || model.hunt.problem == .badKey { keyField }
                 if working {
                     ProgressView()
@@ -218,11 +245,7 @@ struct HuntSettingsView: View {
                     .disabled(working)
                 }
             }
-            .padding(16)
         }
-        .dayPage()
-        .navigationTitle(ScreenLines.weeklyHunt)
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder private var keyField: some View {
@@ -309,10 +332,10 @@ extension ScreenLines {
     static let firstIdeas = "First ideas Sunday."
     static let noNewIdeas = "No new ideas this week."
     static let huntKey = "Hunt key not accepted. See Me."
-    static let copy = "Copy"
+    static let save = "Save"
     static let open = "Open"
     static let preview = "Preview"
-    static let weeklyHunt = "Weekly hunt"
+    static let weeklyRecipes = "Weekly recipes"
     static let huntTime = "Sunday 16:00"
     static let huntPaused = "Paused"
     static let turnOn = "Turn on"
@@ -323,6 +346,6 @@ extension ScreenLines {
     static let notKeenOn = "Not keen on"
     static let neverList = "Never list"
 
-    static let huntLines = [firstIdeas, noNewIdeas, huntKey, copy, open, preview, weeklyHunt, huntTime, huntPaused, turnOn, turnOff,
+    static let huntLines = [firstIdeas, noNewIdeas, huntKey, save, open, preview, weeklyRecipes, huntTime, huntPaused, turnOn, turnOff,
                             turnOffThere, makeKey, notKeenOn, neverList]
 }

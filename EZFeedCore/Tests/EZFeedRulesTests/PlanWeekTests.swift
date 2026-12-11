@@ -15,6 +15,17 @@ import Testing
         #expect(PlanWeek.nextRun(after: at("2026-12-13T18:00"), calendar: london) == at("2026-12-20T18:00"))
     }
 
+    @Test func dr31_theTimeOfDayGivesTheMeal() {
+        func slot(_ time: String) -> PlanSlot { MealTimes().slot(at: at("2026-12-09T\(time)"), calendar: london) }
+        #expect(slot("04:00") == .breakfast)
+        #expect(slot("08:30") == .breakfast)
+        #expect(slot("12:30") == .lunch)
+        #expect(slot("16:00") == .snack)
+        #expect(slot("18:30") == .eveningMeal)
+        #expect(slot("23:30") == .eveningMeal)
+        #expect(slot("03:59") == .eveningMeal)  // still the day before (DR-14)
+    }
+
     @Test func e59_openedMondayMorningAfterAMissedSundayTheWeekIsStillDue() {
         func due(_ time: String, planned: Set<FoodDay> = [], startedOn: FoodDay) -> FoodDay? {
             PlanWeek.due(now: at(time), planned: planned, startedOn: startedOn, calendar: london)

@@ -8,28 +8,24 @@ struct AIUseView: View {
 
     var body: some View {
         let summary = AIUseSummary(log: model.gateway.log.entries, now: model.now, calendar: model.calendar)
-        List {
-            if let until = summary.pausedUntil {
-                WarningLine(text: Words.aiPaused(until: until))
-                    .listRowBackground(Color.clear)
-            }
-            Text(Words.aiThisMonth(summary.total))
-                .textRole(.headline)
-                .foregroundStyle(Palette.ink)
-                .onPage()
-                .listRowBackground(Color.clear)
-            ForEach(summary.lines, id: \.group) { line in
-                HStack {
-                    Text(Words.aiGroup(line.group)).textRole(.body).foregroundStyle(Palette.ink)
-                    Spacer()
-                    Text("\(line.count) · US$\(Words.number(line.cost, digits: 2))")
-                        .textRole(.detail).foregroundStyle(.quiet)
+        SubPage(title: ScreenLines.aiUse, line: Words.aiThisMonth(summary.total)) {
+            if let until = summary.pausedUntil { WarningLine(text: Words.aiPaused(until: until)) }
+            if !summary.lines.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(summary.lines.enumerated()), id: \.element.group) { index, line in
+                        HStack {
+                            Text(Words.aiGroup(line.group)).textRole(.body).foregroundStyle(Palette.ink)
+                            Spacer()
+                            Text("\(line.count) · US$\(Words.number(line.cost, digits: 2))")
+                                .textRole(.detail).foregroundStyle(.quiet)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 50)
+                        if index < summary.lines.count - 1 { RowLine(inset: 14) }
+                    }
                 }
-                .boxRow()
+                .surface(padding: 0)
             }
         }
-        .scrollContentBackground(.hidden)
-        .dayPage()
-        .navigationTitle(ScreenLines.aiUse)
     }
 }

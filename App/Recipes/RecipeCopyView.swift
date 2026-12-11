@@ -54,7 +54,7 @@ struct RecipeCopyView: View {
                     .disabled(running || text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(16)
-            .dayPage()
+            .placePage()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") { dismiss() }

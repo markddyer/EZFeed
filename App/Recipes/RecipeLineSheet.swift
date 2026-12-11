@@ -43,7 +43,7 @@ struct RecipeLineSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .dayPage()
+            .placePage()
             .safeAreaInset(edge: .bottom) {
                 Button("Save", action: save)
                     .buttonStyle(FilledButtonStyle())
@@ -124,7 +124,7 @@ struct RecipeLineSheet: View {
                         HStack {
                             FoodRow(food: food)
                             if food.id.choiceID == foodID {
-                                Image(systemName: "checkmark").foregroundStyle(Palette.action)
+                                Image(systemName: "checkmark").foregroundStyle(Palette.link)
                             }
                         }
                     }
