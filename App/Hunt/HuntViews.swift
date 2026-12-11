@@ -122,7 +122,7 @@ struct IdeaPreview: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(idea.name).textRole(.sectionTitle).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Text(idea.name).textRole(.answer).foregroundStyle(Palette.ink).onPage().accessibilityAddTraits(.isHeader)
             if let link = URL(string: idea.link) {
                 Link(destination: link) {
                     Label(Words.site(idea.link), systemImage: "arrow.up.right").labelStyle(TrailingIcon())
@@ -140,7 +140,7 @@ struct IdeaPreview: View {
             FlowChips { ForEach(chips, id: \.self) { Chip(text: $0) } }
         }
         VStack(alignment: .leading, spacing: 8) {
-            Text(ScreenLines.ingredients).textRole(.headline).foregroundStyle(Palette.ink)
+            Text(ScreenLines.ingredients).textRole(.sectionTitle).foregroundStyle(Palette.ink)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(page.ingredients.enumerated()), id: \.offset) { _, line in
                     Text(line).textRole(.body).foregroundStyle(Palette.ink)

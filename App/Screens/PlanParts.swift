@@ -45,7 +45,7 @@ struct EatenLine: View {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
                     Text("\(eaten.count) eaten: " + eaten.map { Words.short($0.name) }.joined(separator: " · "))
                         .textRole(.detail)
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(.quiet)
                         .lineLimit(textSize.isAccessibilitySize ? nil : 1)
                     Spacer(minLength: 4)
                     Image(systemName: "chevron.right").foregroundStyle(.quiet)
@@ -219,7 +219,10 @@ struct WeekDayRow: View {
         AdaptiveStack(spacing: 12) {
             DayLabel(day: day, chosen: chosen)
             VStack(alignment: .leading, spacing: 6) {
-                Text(words).textRole(.detail).foregroundStyle(.quiet(when: isEmpty, else: Palette.ink))
+                // A line never starts with the dot.
+                Text(words.replacing(" · ", with: "\u{00A0}· "))
+                    .textRole(.detail).fontWeight(isEmpty ? .regular : .semibold)
+                    .foregroundStyle(.quiet(when: isEmpty, else: Palette.ink))
                     .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                 if let report, !isEmpty {
                     HStack(spacing: 8) {

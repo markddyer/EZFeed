@@ -171,8 +171,9 @@ struct RecipeView: View {
     private func header(_ record: RecipeRecord) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(record.name.isEmpty ? Words.site(record.link) : record.name)
-                .textRole(.sectionTitle)
+                .textRole(.answer)
                 .foregroundStyle(Palette.ink)
+                .onPage()
                 .accessibilityAddTraits(.isHeader)
             if let url = URL(string: record.link) {
                 Link(destination: url) {
@@ -214,15 +215,18 @@ struct RecipeView: View {
                     showingFixes = true
                 } label: {
                     HStack {
-                        Label(Words.checked(fixes: record.appliedFixes.count), systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(Palette.ink)
+                        Label {
+                            Text(Words.checked(fixes: record.appliedFixes.count)).foregroundStyle(Palette.ink)
+                        } icon: {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
+                        }
                         Spacer()
                         if !record.fixes.isEmpty {
                             Text("See fixes").foregroundStyle(Palette.action)
                             Image(systemName: "chevron.right").foregroundStyle(Palette.action)
                         }
                     }
-                    .textRole(.body)
+                    .textRole(.headline)
                     .frame(minHeight: 44)
                     .contentShape(.rect)
                 }
@@ -285,7 +289,7 @@ struct RecipeView: View {
         let page = record.correctedPageFigures
         if checked || !page.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.perServing).textRole(.headline).foregroundStyle(Palette.ink)
+                Text(ScreenLines.perServing).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 if checked {
                     let totals = model.totals(record)
                     if let line = Words.missing(totals.missing) { CautionBadge(text: line) }
@@ -425,7 +429,7 @@ struct RecipeView: View {
         let lines = record.lines
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.ingredients).textRole(.headline).foregroundStyle(Palette.ink)
+                Text(ScreenLines.ingredients).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 RowList(items: lines) { line in
                     Button {
                         editing = line
@@ -510,7 +514,7 @@ struct RecipeMethod: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(ScreenLines.method).textRole(.headline).foregroundStyle(Palette.ink)
+            Text(ScreenLines.method).textRole(.sectionTitle).foregroundStyle(Palette.ink)
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {

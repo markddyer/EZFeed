@@ -2,6 +2,46 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: Design T16, the app compared with the approved pictures
+
+The 7 pictures the owner approved on 8 December 2026 were put beside the same 7 screens of the app (iPhone Duo
+simulator, made-up data): Today closed in light and dark, Today open, Food, a recipe, Week, and Today in the laptop pose.
+
+Fixed:
+- Rows showed beside and under "Type it" and "Scan". The buttons now stand on the page colour.
+- The Recent chips went under the tab bar and into the fold. The row now stops at the column's edge.
+- Laptop pose: the fold cut the card's second line. The top half is now shorter: one greeting line, and "Low today"
+  beside the rings.
+- Open and laptop: the fridge photo is a third button, "Fridge", in the card's row. With bigger text it goes under the
+  other two.
+- Open: "This week" is a box with 7 upright bars. A bar opens its day.
+- The first ring starts at the margin; before, it stuck out by 5 pt.
+- The Logged bar: smaller words, the food's short name, at most two lines, the amount always shown, and "Change amount"
+  on one line. The Deleted bar uses the short name too.
+- Recipe: a green tick on "Checked", and the sizes of the name and the section titles. The hunt preview has the same.
+- Search hints are darker. Week names are bolder, and a line never starts with a dot. "Low today" has only its first
+  words bold. The Shopping list button is as wide as its words. Groups are 12 pt apart on all four tabs.
+
+Different from the pictures on purpose (the owner looked at the app on the phone and asked for no change):
+- The big page titles and the line under them (the owner's choice, 9 December 2026). Because of them, the first plan row
+  on the closed phone needs a small scroll.
+- "Type it" has a keyboard picture; the approved picture and DR-6 have a microphone. A tap opens the keyboard.
+- Letters in place of food pictures; tab pictures with no words on the side bar, and Back in the side column (iOS).
+- The card's star is not in the button colour (DR-20: that colour means "tap here"). No "from Sunday's hunt" (DR-30).
+- The oily fish line (N16), all nutrients in the recipe's table, and the lazy score "of 10".
+
+Checked on this Mac (simulator), full set on the final code: core tests 188 + 66 pass; app tests 161 pass, 2 skipped
+(the paid accuracy test and the real-service check, on purpose); tap-through tests 23 pass. The real app version
+(EZFeed) builds. Looked at in the iPhone Duo simulator: all 7 screens again, the dark morning, the Logged bar in light
+and dark, and Today with extra large and the largest text. Two runs of Xcode tests must not share one simulator (the
+owner's other project was using "iPhone 18 Pro"), so this run had its own.
+
+On the owner's phone since 11 December 2026, 11:53 (EZFeed Dev): no secret keys in the app, it started, the store
+opened, no faults in its log. The owner looked at it there the same day: "Looks right".
+
+Not looked at: a recipe with a photo (the sample recipe has none). Older fault, left as it is: at the largest text on
+the closed phone "Type it" is taller than "Scan", because the two do not stack (DR-22).
+
 ## 10 December 2026: build step 7 (weekly recipe hunt), Claude's part built
 
 The owner chose route C, "Anthropic's service + a password" (N13 route step 2), and said yes to two paid tests, at most

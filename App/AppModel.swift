@@ -487,7 +487,7 @@ final class AppModel {
         save()
         reload()
         cardStep = 0
-        showBanner(Banner(text: "Logged: \(entry.name) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
+        showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
                           changeID: entry.id))
         planLogged([entry], row: row)
         DevLog.event(.logged)
@@ -515,7 +515,7 @@ final class AppModel {
         save()
         reload()
         cardStep = 0
-        let text = items.count == 1 ? "Logged: \(items[0].name)" : "Logged: \(items.count) items"
+        let text = items.count == 1 ? "Logged: \(Words.short(items[0].name))" : "Logged: \(items.count) items"
         showBanner(Banner(text: text, undo: .unlog(ids), changeID: items.count == 1 ? ids.first : nil))
         planLogged(new)
     }
@@ -559,7 +559,7 @@ final class AppModel {
         context?.delete(record)
         save()
         reload()
-        showBanner(Banner(text: "Deleted: \(entry.name)", undo: .restore([entry], via: [via]), changeID: nil))
+        showBanner(Banner(text: "Deleted: \(Words.short(entry.name))", undo: .restore([entry], via: [via]), changeID: nil))
         planEntriesChanged([entry])
     }
 

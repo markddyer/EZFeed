@@ -2232,11 +2232,14 @@ Effort ratios: features about 30x, tests about 50x, set-up about 100x (human tim
   - Files: to be determined (Settings; AI job log reader)
   - Verify: unit test: cost sums the job log by type; preview with AI paused shows the N12 words at the top;
     no badge or banner elsewhere
-- [ ] **T16 (P2, human: ~2h / CC: ~15min)** — Design QA — Compare the built screens with the approved mockups
+- [x] **T16 (P2, human: ~2h / CC: ~15min)** — Design QA — Compare the built screens with the approved mockups
   - Surfaced by: "Approved Mockups" (owner approved 7 panels)
   - Files: none (run `/design-review` on screenshots from the Duo)
   - Verify: every panel matches in order, words, colours and sizes, or the difference is agreed; where a panel shows
     longer words, DR-30's shorter words win
+  - As built (11 December 2026): all 7 panels compared in the iPhone Duo simulator with made-up data. The fixes and the
+    differences kept are in `docs/status.md`, "Design T16". The owner looked at it on the phone the same day
+    ("Looks right") and asked for no change. The recipe's photo was not compared (the sample recipe has none).
 - [ ] **T17 (P2, human: ~2h / CC: ~10min)** — Words — Test that screen text stays short
   - Surfaced by: DR-30 (the owner's rule, 8 December 2026)
   - Files: `App/Localizable.xcstrings` (Xcode fills it from the screens), `AppTests/ScreenWordsTests.swift`

@@ -17,7 +17,7 @@ struct FoodView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: PageTitle.groupSpace) {
                     PageTitle(title: "Food", line: Words.foodsAndRecipes(model.ownFoods.count, model.recipes.count))
                     HStack(spacing: 8) {
                         // DR-4: Add offers paste a link, scan or type.
@@ -32,7 +32,7 @@ struct FoodView: View {
                         .fixedSize()
                         HStack(spacing: 6) {
                             Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
-                            TextField("Foods and recipes", text: $text)
+                            TextField("Foods and recipes", text: $text, prompt: .quiet("Foods and recipes"))
                                 .focused($searching)
                                 .submitLabel(.search)
                                 .textRole(.body)

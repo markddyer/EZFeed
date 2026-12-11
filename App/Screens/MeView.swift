@@ -13,7 +13,7 @@ struct MeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: PageTitle.groupSpace) {
                     top
                     if let targets = model.targets { yourTargets(targets) }
                     you

@@ -266,14 +266,14 @@ enum Words {
         }
     }
 
-    /// "Low today: fibre, vitamin C" (DR-1).
+    /// "fibre, vitamin C", after "Low today:" (DR-1).
     static func low(_ nutrients: [Nutrient]) -> String? {
         guard !nutrients.isEmpty else { return nil }
         let names = nutrients.map { nutrient in
             let name = name(nutrient)
             return name.prefix(1).lowercased() + name.dropFirst()
         }
-        return "Low today: " + names.joined(separator: ", ")
+        return names.joined(separator: ", ")
     }
 
     /// "Adds 180 kcal · 10 g protein · 4 g fibre" (DR-7).

@@ -31,9 +31,10 @@ extension Words {
     static func week(_ monday: FoodDay, today: FoodDay, calendar: Calendar) -> String {
         let sunday = monday.adding(days: 6, calendar: calendar)
         let start = monday.month == sunday.month ? String(monday.day) : dayAndMonth(monday, calendar: calendar)
-        let name = monday > today ? "Next week" : "This week"
-        return "\(name) · \(start) to \(dayAndMonth(sunday, calendar: calendar))"
+        return "\(weekName(monday, today: today)) · \(start) to \(dayAndMonth(sunday, calendar: calendar))"
     }
+
+    static func weekName(_ monday: FoodDay, today: FoodDay) -> String { monday > today ? "Next week" : "This week" }
 
     // MARK: The plan against the targets (DR-3, N15)
 

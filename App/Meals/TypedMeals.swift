@@ -171,7 +171,8 @@ extension AppModel {
         }
         mealsChanged()
         cardStep = 0
-        let text = new.count == 1 ? "Logged: \(new[0].name) \(Words.number(new[0].grams)) g" : "Logged: \(new.count) items"
+        let text = new.count == 1 ? "Logged: \(Words.short(new[0].name)) \(Words.number(new[0].grams)) g"
+            : "Logged: \(new.count) items"
         showBanner(Banner(text: text, undo: .unlog(new.map(\.id), meal: waited ? copy : nil),
                           changeID: new.count == 1 ? new[0].id : nil))
         planLogged(new)

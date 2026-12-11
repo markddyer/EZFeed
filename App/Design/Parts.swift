@@ -316,6 +316,11 @@ extension ShapeStyle where Self == DayInk {
     static func box(when box: Bool, else colour: Color) -> DayInk { DayInk(part: box ? .box : .plain(colour)) }
 }
 
+extension Text {
+    /// The hint in a search field: the system's own grey is too pale to read on white.
+    static func quiet(_ words: String) -> Text { Text(words).foregroundStyle(.quiet) }
+}
+
 extension View {
     /// The whole app's colours follow the time of day; every screen and sheet inherits them.
     func followsTheDay() -> some View { modifier(FollowsTheDay()) }
@@ -404,6 +409,7 @@ private struct OnPage: ViewModifier {
 /// it stays 5 seconds (DR-7).
 struct LoggedBar: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var textSize
     let text: String
     /// nil: a message only.
     let undo: (() -> Void)?
@@ -414,17 +420,25 @@ struct LoggedBar: View {
         let buttonColour = light ? Palette.glowEvening : Palette.action
         AdaptiveStack(spacing: 14) {
             Text(text)
-                .textRole(.headline)
+                .textRole(.detail)
+                .fontWeight(.semibold)
+                .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                .truncationMode(.middle)  // the amount at the end always shows
                 .foregroundStyle(light ? Palette.background : Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let undo {
                 Button("Undo", action: undo)
-                    .textRole(.headline)
+                    .textRole(.detail)
+                    .fontWeight(.semibold)
+                    .fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: false)
                     .foregroundStyle(buttonColour)
             }
             if let changeAmount {
                 Button("Change amount", action: changeAmount)
-                    .textRole(.headline)
+                    .textRole(.detail)
+                    .fontWeight(.semibold)
+                    // The words beside it wrap, never the button.
+                    .fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: false)
                     .foregroundStyle(buttonColour)
             }
         }
@@ -438,6 +452,8 @@ struct LoggedBar: View {
 /// Duo the top safe area is 0 (the clock is in the side column), so the page starts `topSpace` down, not at the edge.
 struct PageTitle: View {
     static let topSpace: CGFloat = 32
+    /// Between the groups of a tab (DESIGN.md, Spacing).
+    static let groupSpace: CGFloat = 12
     let title: String
     /// Each line is one plain line under the title (Today has two: the greeting, then the eating times).
     var lines: [String] = []

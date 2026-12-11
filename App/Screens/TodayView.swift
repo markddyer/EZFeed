@@ -60,7 +60,7 @@ struct TodayView: View {
         switch shape {
         case .closed:
             column {
-                greeting
+                greeting()
                 notes
                 if let status = model.status { NumbersLine(status: status, targetsOn: model.targets != nil) }
                 NowCardView(part: .whole)
@@ -72,10 +72,10 @@ struct TodayView: View {
         case .open:
             ArrangementView {
                 column {
-                    greeting
+                    greeting()
                     notes
                     if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
-                    NowCardView(part: .whole)
+                    NowCardView(part: .whole, fridgeInRow: true)
                     typedMeals
                     recent
                     NutrientsTodayCard(day: model.today)
@@ -87,16 +87,20 @@ struct TodayView: View {
             .arrangementViewStyle(.split.axes(.horizontal))
         case .laptop(let fold):
             VStack(spacing: 0) {
-                column {
-                    greeting
-                    if let status = model.status { RingsRow(status: status, targetsOn: model.targets != nil) }
+                // Mockup panel 7: the whole card stays above the fold, so the greeting is one line and "Low today" is
+                // beside the rings. The status bar is above this half, so it needs no more space at the top.
+                column(top: 4) {
+                    greeting(oneLine: true)
+                    if let status = model.status {
+                        RingsRow(status: status, targetsOn: model.targets != nil, linesBeside: true)
+                    }
                     NowCardView(part: .answer)
                 }
                 .frame(height: max(0, fold.minY))
                 Color.clear.frame(height: fold.height).allowsHitTesting(false)
                 column(top: 8) {
                     notes
-                    NowCardView(part: .buttons)
+                    NowCardView(part: .buttons, fridgeInRow: true)
                     typedMeals
                     recent
                     TodayPlan()
@@ -110,7 +114,7 @@ struct TodayView: View {
     private func column<Content: View>(top: CGFloat = PageTitle.topSpace,
                                        @ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16, content: content)
+            VStack(alignment: .leading, spacing: PageTitle.groupSpace, content: content)
                 .padding(.horizontal, 16)
                 .padding(.top, top)
                 .padding(.bottom, 24)
@@ -122,10 +126,10 @@ struct TodayView: View {
 
     /// "Today", then "Good afternoon · Tuesday 8 December" and "2 of 3 eating times" (DR-1, DR-12; big title: owner,
     /// 9 Dec 2026, option A).
-    private var greeting: some View {
-        let times = model.todayTotals.eatingTimes
-        return PageTitle(title: "Today",
-                         lines: [Words.greeting(at: model.now, calendar: model.calendar), Words.eatingTimes(times)])
+    private func greeting(oneLine: Bool = false) -> some View {
+        let lines = [Words.greeting(at: model.now, calendar: model.calendar),
+                     Words.eatingTimes(model.todayTotals.eatingTimes)]
+        return PageTitle(title: "Today", lines: oneLine ? [lines.joined(separator: " · ")] : lines)
     }
 
     /// Targets off (DR-26), a needed weight (CEO-6), backup off (DR-10) and the expiry line (E27).
@@ -173,12 +177,15 @@ struct TodayView: View {
                 if textSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 8) { chips(recent: Array(recent.prefix(5)), same: same) }
                 } else {
+                    // To the column's own edges, not further: never under the tab bar or in the fold (D12, DR-8).
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) { chips(recent: recent, same: same) }
                             .padding(.vertical, 2)
                     }
                     .scrollIndicators(.hidden)
-                    .scrollClipDisabled()
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
+                    .padding(.horizontal, -16)
+                    .clipped()
                 }
             }
         }
@@ -245,7 +252,8 @@ struct TodayView: View {
             .labelStyle(RoomyLabelStyle())
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.vertical, 8)
+        .background(.page)  // rows scroll away under the buttons, not beside and below them
         .smoothChange(model.banner)
     }
 }
@@ -320,7 +328,7 @@ struct StatusLines: View {
 
     var body: some View {
         if let low = Words.low(status.low) {
-            Text(low).textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
+            Text("\(Text("Low today:").fontWeight(.semibold)) \(low)").textRole(.detail).foregroundStyle(Palette.ink)
         }
         ForEach(Array(status.warnings.enumerated()), id: \.offset) { _, warning in
             if case .energyReached = warning {
@@ -340,32 +348,48 @@ struct NowCardView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     var part: Part = .whole
+    /// Open and laptop (mockup panels 3 and 7): the fridge photo is beside the card's buttons, not under them.
+    var fridgeInRow = false
     @State private var fridge = false
 
     var body: some View {
         let card = model.card
         // DR-26: targets off pauses the card and the fridge ideas.
         if card.state != .off {
-            if part == .buttons {
-                VStack(alignment: .leading, spacing: 10) {
-                    content(card.state)
-                    notRead(card.mealsNotRead)
-                    fridgeLink
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("What do I eat now?", systemImage: "sparkle")
-                        .textRole(.small)
-                        .foregroundStyle(.quiet)
-                    content(card.state)
-                    if part == .whole {
+            Group {
+                if part == .buttons {
+                    VStack(alignment: .leading, spacing: 10) {
+                        content(card.state)
                         notRead(card.mealsNotRead)
-                        fridgeLink
+                        if !fridgeHasRow(card.state) { fridgeLink }
                     }
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("What do I eat now?", systemImage: "sparkle")
+                            .textRole(.small)
+                            .foregroundStyle(.quiet)
+                        content(card.state)
+                        if part == .whole {
+                            notRead(card.mealsNotRead)
+                            if !fridgeHasRow(card.state) { fridgeLink }
+                        }
+                    }
+                    .surface()
                 }
-                .surface()
             }
+            .sheet(isPresented: $fridge) { FridgeView() }
+        }
+    }
+
+    /// True when the fridge photo stands in the row of buttons: there are buttons, and room for one more.
+    private func fridgeHasRow(_ state: NowCard.State) -> Bool {
+        guard fridgeInRow, !textSize.isAccessibilitySize else { return false }
+        return switch state {
+        case .suggest(let list): !list.isEmpty
+        case .onTrack(let offer), .limitReached(_, let offer), .caloriesDone(let offer): offer != nil
+        case .addFoods, .off: false
         }
     }
 
@@ -387,7 +411,6 @@ struct NowCardView: View {
             .contentShape(.rect)
             // The tap area keeps 44 points; the card's own edge gives part of that space.
             .padding(.vertical, -6)
-            .sheet(isPresented: $fridge) { FridgeView() }
     }
 
     @ViewBuilder private func content(_ state: NowCard.State) -> some View {
@@ -447,21 +470,40 @@ struct NowCardView: View {
     }
 
     @ViewBuilder private func buttons(offer: NowCandidate?, more: Bool) -> some View {
-        if offer != nil || more {
-            AdaptiveStack(spacing: 8) {
-                if let offer {
-                    Button("Ate it") {
-                        model.log(offer.food, grams: offer.grams, via: "card")
-                    }
-                    .buttonStyle(FilledButtonStyle())
+        if fridgeHasRow(model.card.state) {
+            // With bigger text three buttons do not fit: the fridge photo goes under the other two.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    mainButtons(offer: offer, more: more)
+                    Button(ScreenLines.fridge, systemImage: "camera") { fridge = true }
+                        .buttonStyle(OutlinedButtonStyle())
+                        .fixedSize()
+                        .accessibilityLabel(ScreenLines.fridgeIdeas)
                 }
-                if more {
-                    Button("Something else") {
-                        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { model.cardStep += 1 }
-                    }
-                    .buttonStyle(OutlinedButtonStyle())
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) { mainButtons(offer: offer, more: more) }
+                    fridgeLink
                 }
             }
+        } else if offer != nil || more {
+            AdaptiveStack(spacing: 8) { mainButtons(offer: offer, more: more) }
+        }
+    }
+
+    @ViewBuilder private func mainButtons(offer: NowCandidate?, more: Bool) -> some View {
+        if let offer {
+            Button("Ate it") {
+                model.log(offer.food, grams: offer.grams, via: "card")
+            }
+            .buttonStyle(FilledButtonStyle())
+        }
+        if more {
+            Button("Something else") {
+                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { model.cardStep += 1 }
+            }
+            .buttonStyle(OutlinedButtonStyle())
+            // The long name keeps its one line; "Ate it" takes the rest.
+            .fixedSize(horizontal: fridgeInRow && part == .whole && !textSize.isAccessibilitySize, vertical: false)
         }
     }
 }

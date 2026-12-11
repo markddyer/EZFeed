@@ -134,17 +134,27 @@ offset shadow (y 2 pt, blur 8 pt, ink at 6%), so they stay distinct without rely
 
 1. **Answer card:** a box; small heading "What do I eat now?"; the answer line; one detail line (minutes, washing up,
    what it adds); "Ate it" (filled, `action`) and "Something else" (outlined); "Ideas from my fridge" as a text link.
+   On the open screen and in the laptop pose the link is a third outlined button, "Fridge", in the same row (approved
+   panels 3 and 7); with text too big for three buttons it goes back under the other two.
 2. **List row:** 36 pt thumbnail, title, detail line, and at the trailing edge an outlined "Ate it" capsule (to eat)
    or a tick with secondary-colour text (eaten).
 3. **Recent chip:** capsule with a 28 pt thumbnail, name and amount; the row scrolls sideways.
 4. **Check and log sheet:** a half-height sheet (DR-7): name and source, amount buttons, what it adds, time, and a
    full-width "Log it" (or "Save" and "Delete", DR-13).
 5. **Logged bar:** a capsule above the bottom buttons, `ink` background in light mode and `surface` in dark, with
-   "Undo" and "Change amount"; 5 seconds.
+   "Undo" and "Change amount"; 5 seconds. 15 pt semibold; the food's short name ("Spinach 90 g"), at most two lines,
+   a long name cut in its middle so the amount always shows; the two buttons never wrap.
 6. **Ring (open screen):** 96 pt across, 10 pt stroke, its track the same colour at 15%, the number in the centre and
    the label with its target under it ("48 of 50 g protein", DR-27). Closed screen: the slim numbers line instead (DR-1).
+   In the laptop pose "Low today" and the warnings stand beside the rings, so the card stays whole above the fold.
 7. **Warning bar:** label, value ("6.4 g of 6 g") and bar, all in `warning` with a warning symbol once a limit passes
    (DR-9).
+8. **Week bars (open Today, approved panel 3):** a list surface with seven upright bars: the day's name (today in
+   `action`), the bar, the percent, or a dash for a day with nothing logged or planned. A bar opens its day. At the
+   accessibility sizes they are rows.
+9. **Bottom buttons ("Type it", "Scan"):** they stand on the page colour, 8 pt above and below, so no row shows
+   beside or under them. The Recent row is cut at the column's edge, never under the tab bar or in the fold.
+10. **Search field:** its hint is in `secondary` (`prompt: .quiet(...)`), not the system's paler grey.
 
 **Movement:** DR-17.
 

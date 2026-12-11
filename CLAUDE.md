@@ -5,13 +5,13 @@ targets and limits, plans the day and week, answers "What do I eat now?", copies
 check, and runs a weekly AI recipe hunt. SwiftUI, Swift 6, iOS 27.1, SwiftData with iCloud sync. The owner is not
 a working engineer: ask him questions in plain words (global rules).
 
-**Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
+**Current step:** build steps 1 and 2 done; the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
 2026; the paid accuracy test passed, last on 10 Dec 2026 (baseline in `docs/eval.md`); the phone checks are left. Step
 5 (week plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo)
 built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
 on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
-the plan.
+the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
 History and progress: `docs/status.md`.
 
 ## Read first

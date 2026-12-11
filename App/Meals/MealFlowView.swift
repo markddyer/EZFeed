@@ -283,7 +283,8 @@ struct MealItemView: View {
         let found = typedSearch ? Array(model.search(search).prefix(20)) : more + listed
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
-            TextField("Foods", text: $search).submitLabel(.search).textRole(.body).focused($searching)
+            TextField("Foods", text: $search, prompt: .quiet("Foods"))
+                .submitLabel(.search).textRole(.body).focused($searching)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 50)

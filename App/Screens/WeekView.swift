@@ -5,6 +5,7 @@ import SwiftUI
 /// Monday to Sunday. Open screen: the days on the left half, the chosen day on the right half.
 struct WeekView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var chosen: FoodDay?
 
     struct ShoppingRoute: Hashable {}
@@ -39,7 +40,7 @@ struct WeekView: View {
 
     private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16, content: content)
+            VStack(alignment: .leading, spacing: PageTitle.groupSpace, content: content)
                 .padding(.horizontal, 16)
                 .padding(.top, PageTitle.topSpace)
                 .padding(.bottom, 24)
@@ -118,6 +119,7 @@ struct WeekView: View {
             Label(Words.shoppingList(model.shopping.toBuy.count), systemImage: "cart")
         }
         .buttonStyle(OutlinedButtonStyle())
+        .fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: false)  // mockup panel 6: as wide as its words
     }
 
     // MARK: Under the plan (N15, E58)

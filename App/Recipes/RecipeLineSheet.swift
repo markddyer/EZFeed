@@ -104,7 +104,7 @@ struct RecipeLineSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
-                TextField("Foods", text: $search)
+                TextField("Foods", text: $search, prompt: .quiet("Foods"))
                     .submitLabel(.search)
                     .textRole(.body)
             }

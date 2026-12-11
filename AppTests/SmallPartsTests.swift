@@ -161,3 +161,28 @@ struct DayColoursTests {
         }
     }
 }
+
+/// Design T16: what the approved mockups (panels 3 and 7) need from the words.
+@MainActor
+struct MockupWordsTests {
+    @Test func dr1_lowTodayGivesTheNamesOnly() {
+        #expect(Words.low([]) == nil)
+        #expect(Words.low([.fibreG, .vitaminCMg]) == "fibre, vitamin C")
+    }
+
+    @Test func dr8_theWeekHasAShortName() {
+        let today = FoodDay(year: 2026, month: 12, day: 13)
+        #expect(Words.weekName(FoodDay(year: 2026, month: 12, day: 7), today: today) == "This week")
+        #expect(Words.weekName(FoodDay(year: 2026, month: 12, day: 14), today: today) == "Next week")
+    }
+
+    @Test func dr7_theLoggedBarUsesTheShortName() async throws {
+        let model = await sampleModel()
+        let long = try #require(model.myFoods.first { $0.food.name.contains(",") }?.food)
+        model.log(long, grams: 90, via: "card")
+        #expect(model.banner?.text.contains(",") == false)
+        #expect(model.banner?.text.hasSuffix(" 90 g") == true)
+        // The log itself keeps the whole name.
+        #expect(model.todayEntries.contains { $0.name == long.name && $0.grams == 90 })
+    }
+}
