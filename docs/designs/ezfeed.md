@@ -445,7 +445,9 @@ page: it sends the `Recipe` data plus the page's visible main text (scripts, sty
 removed), capped at 24,000 characters (about 6,000 tokens). A page with no `Recipe` data sends only the capped text. Over the cap, the phone keeps the `Recipe` data whole, then the
 text from the first ingredients or method heading onward, then earlier text; the check then reports "Page text cut
 short" rather than a missing ingredient (E31).
-Photos are resized so the long edge is 1,200 pixels (about 1,440 tokens each).
+Photos are resized so the long edge is 1,200 pixels (about 1,440 tokens each). A label photo (DR-34) first keeps only
+the part with printed words, found on the phone by Apple's Vision (at least 6 lines, and less than 80% of the photo;
+else the whole photo), then fits the AI package's own limit (about 1.15 million pixels, 1,568 on the long edge).
 
 | Job | Model | Tokens in / out (each) | Cost each | Per month (normal) | Month cost |
 |---|---|---|---|---|---|
@@ -471,7 +473,7 @@ up). Tap logging, barcode lookups already cached, the Planner and "What do I eat
 |---|---|---|---|
 | Recipe check | The recipe from the page's `Recipe` data, marked "Not checked yet"; the Planner does not use it until checked | Automatically when the app next has signal, up to 3 times in 24 hours | Amber "Not checked yet" badge; after 3 failures "Check failed · Retry" |
 | Type it | The words and the time, as a "waiting to read" entry; counted as unknown (not zero) in totals | When signal returns | "Waiting to read" row; the owner confirms when it is read |
-| Label photo | The photos, saved against the barcode; Open Food Facts data used meanwhile if any | When signal returns | "Reading later" on the item |
+| Label photo | The photos, saved against the barcode; Open Food Facts data used meanwhile if any | When signal returns (no signal uses no try); 3 failed tries with signal at most. An answer that fails its check is not tried again (DR-34) | "Reading later" on the item. No values found, or 3 tries failed: "Can't read the label." with "Photograph again" (DR-34) |
 | Packet to CoFID match | Nothing extra; vitamins stay "unknown" | Next time the app opens | Nothing |
 | Fridge photo | Nothing (it only helps right now) | No | "Can't read the photo. Try later." |
 | Weekly hunt | Last week's list stays | Next week's run | "No new ideas this week." under the list |
@@ -2067,6 +2069,7 @@ question "A) Check all 7 areas"). Prior learnings applied: no-monochrome-mockups
 | DR-31 | Owner, 11 December 2026: the screens are too busy, hard to tell apart and not colourful enough | A) Five tabs, strong colour (B: four tabs with softer colour, C: today's tabs with fewer parts were not chosen) | Screens (five tabs, Eat, Today, Plan, Shopping, Recipes, Me), Duo poses, Look and colour, Design rules. Replaces DR-1, DR-4, DR-5, DR-6, DR-8 and the time-of-day page on every screen |
 | DR-32 | Owner, 11 December 2026, on the phone after DR-31: the recipes show made pictures, not their own photos; Eat's card splits its picture into three; a colour for every tab "went a bit overboard" | Keep the five tabs. The time-of-day colours come back (morning, midday, evening; D11, DR-19). The new recipes' cards load the photo from the recipe's page. Eat's card has one picture across its width: the recipe's own photo, else the food's picture | Look and colour; Eat's card (shared part 1); Recipes tab |
 | DR-33 | Owner, 11 December 2026: "New this week" cuts off half a card. Open: the cards across the whole inner screen, "My recipes" under them. Closed: options asked | Closed: one whole card at a time, with dots (option A of A to D), and the owner's own change: left and right arrows, so it is clear the cards move. Open, as the owner asked; "My recipes" in two columns round the fold (Claude's choice: no words on the fold). Laptop pose: two cards | Recipes tab |
+| DR-34 | Owner, 11 December 2026: a label photo said "Reading later" for hours. The AI had read it 3 times and found no values each time; the app then stopped trying, and the row never changed | A) say "Can't read the label." at once, with "Photograph again", and send sharper photos (option A of A and B). The AI package caps a photo at about 1.15 million pixels (the app already sent 1.08 million), so "sharper" is Claude's choice: keep only the part with printed words (Apple's Vision, on the phone). No signal now uses no try | Scan, My foods |
 
 ### Pass 1: Information architecture (4/10 -> 9/10)
 

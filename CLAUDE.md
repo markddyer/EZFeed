@@ -139,7 +139,7 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   | `AI_BUDGET` | spend limit or credit balance words | AI paused until the date given (else the 1st) |
   | `AI_BUSY` | 429/529, or 500 | waits 30 s, 2 min, 10 min, then the N12 row |
   | `AI_BAD_ANSWER` | refused, cut off, unreadable, or 400/404/413 | nothing saved; look at the prompt if it repeats |
-  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved |
+  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved; a label photo: "Can't read the label." (DR-34) |
   | `AI_NO_DEV_KEY` | simulator with no `CLAUDE_DEV_API_KEY` | add it to `Config/Local.xcconfig` |
 - `-aiRecorded` (EZFeedDev only): recorded answers instead of Claude, no cost (`App/Dev/RecordedAI.swift`). With
   `-sampleData kitchen` it runs the first-day kitchen list (Design T7; `UITests/KitchenUITests`).

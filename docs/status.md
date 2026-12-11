@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: a label that can't be read says so (DR-34)
+
+The owner: a label photo said "Reading later" for hours. The phone's AI log showed 3 reads, each with a name and no
+values, so nothing was saved; after 3 tries the app stopped, but the row kept "Reading later".
+
+Built (owner's choice A):
+- No values found: "Can't read the label." at once, with "Photograph again" and "Done". The same photo is not sent
+  again. A label that used its 3 tries shows the same, and its food page has "Photograph again".
+- "Photograph again" replaces the label's photos; the food is saved once, not twice.
+- No signal uses no try: a label waits for signal as long as it takes.
+- Sharper label photos: the AI package caps a photo at about 1.15 million pixels, and the app already sent about
+  1.08 million. So the phone now keeps only the part with printed words (Apple's Vision, on the phone, free) before
+  it makes the photo smaller.
+
+Checked: label tests (PacketFlowTests, LabelPhotoTests: 20 pass, one with Vision on a drawn table). Left: the owner
+photographs a label on the phone.
+
 ## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
 
 The owner, on the phone: a colour for every tab "went a bit overboard"; the new recipes showed made pictures, not their

@@ -52,6 +52,7 @@ struct FoodDetailView: View {
     let food: Food
     @State private var portion: Double?
     @State private var logging = false
+    @State private var retaking = false
 
     private var record: FoodRecord? { model.savedFood(for: food.id) }
 
@@ -66,8 +67,14 @@ struct FoodDetailView: View {
                 if let record { saved(record) }
                 label
                 VStack(spacing: 8) {
-                    Button("Log it") { logging = true }
-                        .buttonStyle(FilledButtonStyle())
+                    // DR-34: a label photo still waiting has no values to log; it can be photographed again.
+                    if let record, record.readingLater {
+                        Button("Photograph again") { retaking = true }
+                            .buttonStyle(FilledButtonStyle())
+                    } else {
+                        Button("Log it") { logging = true }
+                            .buttonStyle(FilledButtonStyle())
+                    }
                     if let record {
                         Button("Remove from My foods", role: .destructive) { model.removeFromMyFoods(record) }
                             .buttonStyle(OutlinedButtonStyle())
@@ -82,6 +89,7 @@ struct FoodDetailView: View {
         .dayPage()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $logging) { CheckAndLogSheet(item: .new(record?.food ?? food)) }
+        .sheet(isPresented: $retaking) { ScanView(retake: record) }
         .onAppear { portion = record.map { $0.portionGrams > 0 ? $0.portionGrams : 100 } }
     }
 

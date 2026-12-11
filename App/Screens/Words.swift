@@ -140,7 +140,7 @@ enum Words {
 
     /// Part 2: where a saved food came from.
     static func source(_ record: FoodRecord) -> String {
-        if record.readingLater { return "Reading later" }
+        if record.readingLater { return record.labelGivenUp ? "Can't read the label" : "Reading later" }
         switch record.source {
         case "barcode", "search": return "Open Food Facts"
         case "labelPhoto": return "Label photo"
@@ -446,6 +446,7 @@ enum ScreenLines {
     static let notFound = "Not found."
     static let photographLabel = "Photograph the label"
     static let readingLater = "Reading later."
+    static let cantReadLabel = "Can't read the label."
     static let cameraOff = "Camera off."
     static let packSize = "Pack size?"
     static let nutritionTable = "Nutrition table"
@@ -493,7 +494,8 @@ enum ScreenLines {
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, eatNow, today, plan,
                       shoppingTab, me, logFood, somethingElse, eaten, vitaminsAndSalt, weekTargets, dayNutrients,
-                      myRecipes, search, myFoods, goal, dailyTargets, aboutMe, eatingTimes, settings, notFound, photographLabel, readingLater, cameraOff,
+                      myRecipes, search, myFoods, goal, dailyTargets, aboutMe, eatingTimes, settings, notFound, photographLabel, readingLater, cantReadLabel,
+                      cameraOff,
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
                       alreadySaved, editName, usePackName, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
                       checkFailed, fromPage, perServing, workedOut, pageSays, usePageFigures,
