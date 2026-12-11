@@ -55,10 +55,15 @@ final class AppModel {
     var batchEntryIDs: Set<UUID> = []
     /// N12: typed meals not logged yet, oldest first (App/Meals/TypedMeals.swift).
     private(set) var waitingMeals: [MealRecord] = []
+    // Build step 7 (App/Hunt/): each weekly hunt's ideas, newest first, and the hunt's key, service and memory.
+    private(set) var huntRecords: [HuntRecord] = []
+    var hunt: HuntState
     /// E4: the read under way for each waiting meal, and its own job ID.
     var mealReads: [UUID: UUID] = [:]
     /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
-    var copyNotes: [CopyNote] = []
+    var copyNotes: [CopyNote] = [] {
+        didSet { if !launch.isSample { Self.saveCopyNotes(copyNotes) } }
+    }
     var banner: Banner?
     /// When the app last came to the front, to time one-tap logs (ENG-T21).
     var activeSince: Date?
@@ -83,12 +88,15 @@ final class AppModel {
     @ObservationIgnored var planTask: Task<Void, Never>?
     /// E14: one pass over the shared pages at a time (an open and returning signal can both start one).
     @ObservationIgnored var importingShared = false
+    @ObservationIgnored var sharedWatch: SharedFolderWatch?
     /// N12: waiting AI jobs try again when signal returns.
     @ObservationIgnored private let signal = SignalWatch()
 
-    init(launch: AppLaunch, calendar: Calendar = .current, transport: (any AITransport)? = nil) {
+    init(launch: AppLaunch, calendar: Calendar = .current, transport: (any AITransport)? = nil,
+         hunt: HuntState? = nil) {
         self.launch = launch
         self.calendar = calendar
+        self.hunt = hunt ?? Self.hunt(for: launch)
         gateway = AIGateway(transport: transport ?? Self.transport(for: launch),
                             log: AIJobLog(file: launch.isSample ? nil : AIJobLog.standard), calendar: calendar)
     }
@@ -99,6 +107,14 @@ final class AppModel {
         if RecordedAI.isOn { return RecordedTransport() }
         #endif
         return launch.isSample ? nil : ClaudeTransport.current()
+    }
+
+    /// Sample mode has a made-up hunt; it never uses the key or the network.
+    static func hunt(for launch: AppLaunch) -> HuntState {
+        #if EZFEED_DEV
+        if launch.isSample { return RecordedHunt.state(for: launch) }
+        #endif
+        return .live()
     }
 
     /// Sample mode runs at the `-clock` time; the real app at the real time.
@@ -137,6 +153,7 @@ final class AppModel {
                 }
                 if sample == .week {
                     for recipe in SampleStore.recipes(table: table, now: now) { container.mainContext.insert(recipe) }
+                    container.mainContext.insert(RecordedHunt.record(now: now))
                     try? container.mainContext.save()
                 }
             }
@@ -155,6 +172,10 @@ final class AppModel {
         storeState = .open
         if !launch.isSample {
             signal.start { [weak self] in Task { await self?.catchUpAI() } }
+            copyNotes = Self.loadCopyNotes()
+            sharedWatch = SharedPage.folder().flatMap { folder in
+                SharedFolderWatch(folder) { [weak self] in Task { await self?.importSharedPages() } }
+            }
         }
         backupOff = Self.backupOff(isSample: launch.isSample,
                                    hasICloudAccount: FileManager.default.ubiquityIdentityToken != nil)
@@ -237,6 +258,12 @@ final class AppModel {
         recipes = (try? context.fetch(FetchDescriptor<RecipeRecord>(
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
         waitingMeals = (try? context.fetch(FetchDescriptor<MealRecord>(sortBy: [SortDescriptor(\.eatenAt)]))) ?? []
+        // Two phones can both keep one run: it counts once.
+        huntRecords = ((try? context.fetch(FetchDescriptor<HuntRecord>(
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]))) ?? [])
+            .reduce(into: []) { kept, record in
+                if !kept.contains(where: { $0.runID == record.runID }) { kept.append(record) }
+            }
         var timed = FetchDescriptor<LogRecord>(predicate: #Predicate { $0.logSeconds >= 0 })
         timed.propertiesToFetch = [\.logSeconds]
         medianLogSeconds = UseCheck.median(((try? context.fetch(timed)) ?? []).map(\.logSeconds))
@@ -383,6 +410,7 @@ final class AppModel {
     }
 
     var neverList: NeverList { NeverList(profile?.neverWords ?? []) }
+    var dislikeList: DislikeList { DislikeList(profile?.dislikedWords ?? []) }
 
     var recent: [LogEntry] { namedNow(LogQueries.recent(entries, now: now, calendar: calendar), \.food, \.name) }
 
@@ -641,6 +669,7 @@ final class AppModel {
         record.liked = liked
         save()
         reload()
+        huntRulesChanged()
     }
 
     func removeFromMyFoods(_ record: FoodRecord) {
@@ -659,6 +688,7 @@ final class AppModel {
         reload()
         // E54: a planned food that is now on the "never" list is swapped.
         planChanged(.init(mustRecheck: true))
+        huntRulesChanged()
     }
 
     func removeNever(_ word: String) {
@@ -666,6 +696,26 @@ final class AppModel {
         profile.neverWords.removeAll { $0 == word }
         save()
         reload()
+        huntRulesChanged()
+    }
+
+    /// "Not keen on": only the weekly hunt leaves these out, so the plan is not checked again.
+    func addDisliked(_ word: String) {
+        guard let profile else { return }
+        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !profile.dislikedWords.contains(trimmed) else { return }
+        profile.dislikedWords.append(trimmed)
+        save()
+        reload()
+        huntRulesChanged()
+    }
+
+    func removeDisliked(_ word: String) {
+        guard let profile else { return }
+        profile.dislikedWords.removeAll { $0 == word }
+        save()
+        reload()
+        huntRulesChanged()
     }
 
     /// Search for "Type it" (step 2: on the phone, no AI) and the Food tab: the owner's own foods first, then CoFID

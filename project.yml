@@ -116,6 +116,8 @@ targetTemplates:
         # and the simulator-only development key (empty in a phone build).
         ClaudeClientID: $(CLAUDE_CLIENT_ID)
         ClaudeDevAPIKey: $(CLAUDE_DEV_API_KEY_SIMULATOR)
+        # The weekly hunt's ID at Anthropic's scheduled service (tools/hunt/hunt.py create). Not a secret.
+        HuntDeploymentID: $(HUNT_DEPLOYMENT_ID)
     entitlements:
       path: Generated/${target_name}/${target_name}.entitlements
       properties:

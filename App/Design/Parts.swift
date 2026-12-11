@@ -18,13 +18,15 @@ extension View {
 
 private struct SurfaceModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dayColours) private var dayColours
     let padding: CGFloat
 
     func body(content: Content) -> some View {
         content
+            .inBox(dayColours)
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.surface, in: .rect(cornerRadius: 22))
+            .background(.box, in: .rect(cornerRadius: 22))
             .overlay {
                 if scheme == .light {
                     RoundedRectangle(cornerRadius: 22).strokeBorder(Palette.edge, lineWidth: 1)
@@ -136,7 +138,7 @@ struct DayLabel: View {
                 .foregroundStyle(isToday || chosen ? Palette.action : Palette.ink)
             Text(isToday ? "Today" : start.formatted(.dateTime.day()))
                 .textRole(.small)
-                .foregroundStyle(Palette.secondary)
+                .foregroundStyle(.quiet)
         }
         .frame(width: size.isAccessibilitySize ? nil : 52, alignment: .leading)
     }
@@ -148,7 +150,7 @@ struct FoodThumb: View {
     let name: String
     var size: CGFloat = 36
 
-    private static let tints: [Color] = [Palette.glowMorning, Palette.glowMidday, Palette.glowEvening]
+    private static let tints: [Color] = [Palette.glowBlush, Palette.glowMidday, Palette.glowEvening]
 
     var body: some View {
         let letter = name.first.map { String($0).uppercased() } ?? "·"
@@ -163,18 +165,30 @@ struct FoodThumb: View {
     }
 }
 
-/// The time-of-day glow at the top of Today (D11, DR-17, DR-19): apricot in the morning, sky at midday, indigo in
-/// the evening. It drifts slowly and blends from one time of day to the next over an hour, never with a jump. With
-/// Reduce Motion on it stays still.
+/// The page behind every screen, in the time-of-day colours (D11, DR-17, DR-19). In the morning every screen has the
+/// same page (owner, 11 December 2026): in dark mode blue from top to bottom, with soft yellow light from above,
+/// because a dark apricot is brown. At midday (sky) and in the evening (indigo) only Today has the glow. The glow
+/// drifts slowly, and one time of day blends into the next over an hour, never with a jump. With Reduce Motion on it
+/// stays still.
 struct GlowBackground: View {
-    /// The time the colours follow (the sample clock in EZFeedDev).
-    let time: Date
-    let calendar: Calendar
+    /// Today: the glow shows at every time of day, not only in the morning.
+    var allDay = false
+    @Environment(\.dayColours) private var look
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let colour = Self.colour(at: time, calendar: calendar)
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
+        ZStack(alignment: .top) {
+            look.page
+            if allDay || look.dawn > 0 { drifting.opacity(allDay ? 1 : look.dawn) }
+            if look.sun > 0 { sun.opacity(look.sun) }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+    }
+
+    private var drifting: some View {
+        let colour = look.glow
+        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             let drift = Float(sin(t / 9)) * 0.08
             let lift = Float(cos(t / 11)) * 0.05
@@ -192,26 +206,197 @@ struct GlowBackground: View {
                 ])
         }
         .frame(height: 320)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .allowsHitTesting(false)
     }
 
+    /// Morning light, not a sun (owner, 11 December 2026: "the center of the glow off the screen and just have the
+    /// diffuse areas on it", "much wider", "not just a small strip of yellow at the top"): it fills the width of the
+    /// page and fades out behind the first box. It fades through a bright rose, as a sunrise does: yellow straight
+    /// into blue turns green, and through a dull rose it turns brown.
+    private var sun: some View {
+        GeometryReader { proxy in
+            RadialGradient(stops: Self.sunStops, center: .center, startRadius: 0, endRadius: Self.sunRadius)
+                .frame(width: Self.sunRadius * 2, height: Self.sunRadius * 2)
+                .scaleEffect(x: proxy.size.width / 130, y: 1.85)
+                .position(x: proxy.size.width * 0.5, y: -140)
+        }
+        .clipped()
+    }
+
+    private static let sunRadius: CGFloat = 300
+    /// A bell curve in many small steps.
+    private static let sunStops: [Gradient.Stop] = (0...32).map { step in
+        let part = Double(step) / 32
+        let fade = exp(-pow(part * 3, 2) / 2) * (1 - pow(part, 4))
+        let rose = min(1, pow(part * 1.55, 1.5))
+        return .init(color: Palette.glowSun.mix(with: Palette.glowRose, by: rose).opacity(0.9 * fade), location: part)
+    }
+}
+
+/// The colours of the page and its boxes at one moment.
+struct DayColours: Equatable {
+    var page: Color
+    var glow: Color
+    var box: Color
+    /// Secondary text in the boxes, and on the page.
+    var quiet: Color
+    var skyQuiet: Color
+    /// How much of the sun shows, 0 to 1.
+    var sun: Double
+    /// How much it is morning, 0 to 1.
+    var dawn: Double
+
+    private static let morning = DayColours(page: Palette.pageMorning, glow: Palette.glowMorning,
+                                            box: Palette.boxMorning, quiet: Palette.quietMorning,
+                                            skyQuiet: Palette.skyQuietMorning, sun: 1, dawn: 1)
+    fileprivate static let midday = DayColours(page: Palette.background, glow: Palette.glowMidday,
+                                               box: Palette.surface, quiet: Palette.secondary,
+                                               skyQuiet: Palette.secondary, sun: 0, dawn: 0)
+    private static let evening = DayColours(page: Palette.background, glow: Palette.glowEvening,
+                                            box: Palette.surface, quiet: Palette.secondary,
+                                            skyQuiet: Palette.secondary, sun: 0, dawn: 0)
+
     /// Morning 04:00-11:00, midday 11:00-17:00, evening 17:00-04:00; each change blends over the hour before it.
-    static func colour(at date: Date, calendar: Calendar) -> Color {
+    static func at(_ date: Date, calendar: Calendar) -> DayColours {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         let hours = Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
-        func blend(_ from: Color, _ to: Color, start: Double) -> Color? {
-            guard hours >= start, hours < start + 1 else { return nil }
-            return from.mix(with: to, by: hours - start)
-        }
-        if let mixed = blend(Palette.glowEvening, Palette.glowMorning, start: 3) { return mixed }
-        if let mixed = blend(Palette.glowMorning, Palette.glowMidday, start: 10) { return mixed }
-        if let mixed = blend(Palette.glowMidday, Palette.glowEvening, start: 16) { return mixed }
         switch hours {
-        case 4..<10: return Palette.glowMorning
-        case 10..<16: return Palette.glowMidday
-        default: return Palette.glowEvening
+        case 3..<4: return morning(turningInto: evening, by: 4 - hours)
+        case 4..<10: return morning
+        case 10..<11: return morning(turningInto: midday, by: hours - 10)
+        case 11..<16: return midday
+        case 16..<17: return midday.mix(with: evening, by: hours - 16)
+        default: return evening
         }
+    }
+
+    /// The yellow goes first, then the blue: dim yellow over charcoal is brown (owner, 11 December 2026).
+    private static func morning(turningInto other: DayColours, by part: Double) -> DayColours {
+        var look = morning.mix(with: other, by: max(0, part * 2 - 1))
+        look.sun = max(0, 1 - part * 2)
+        return look
+    }
+
+    private func mix(with other: DayColours, by part: Double) -> DayColours {
+        DayColours(page: page.mix(with: other.page, by: part), glow: glow.mix(with: other.glow, by: part),
+                   box: box.mix(with: other.box, by: part), quiet: quiet.mix(with: other.quiet, by: part),
+                   skyQuiet: skyQuiet.mix(with: other.skyQuiet, by: part), sun: sun + (other.sun - sun) * part,
+                   dawn: dawn + (other.dawn - dawn) * part)
+    }
+}
+
+extension EnvironmentValues {
+    /// The colours of this moment, set once for the whole app by `followsTheDay`.
+    @Entry var dayColours: DayColours = .midday
+    /// Secondary text where it stands: on the page, or in a box.
+    @Entry var quietColour: Color = Palette.secondary
+    /// A soft shade behind words on the page: the morning's yellow light is behind them in dark mode.
+    @Entry var wordShade: Color = .clear
+}
+
+/// Secondary text, boxes and the page, in the colours of this moment.
+struct DayInk: ShapeStyle {
+    enum Part { case quiet, box, page, plain(Color) }
+    let part: Part
+
+    func resolve(in environment: EnvironmentValues) -> Color {
+        switch part {
+        case .quiet: environment.quietColour
+        case .box: environment.dayColours.box
+        case .page: environment.dayColours.page
+        case .plain(let colour): colour
+        }
+    }
+}
+
+extension ShapeStyle where Self == DayInk {
+    static var quiet: DayInk { DayInk(part: .quiet) }
+    static var box: DayInk { DayInk(part: .box) }
+    static var page: DayInk { DayInk(part: .page) }
+    static func quiet(when quiet: Bool, else colour: Color) -> DayInk { DayInk(part: quiet ? .quiet : .plain(colour)) }
+    static func box(when box: Bool, else colour: Color) -> DayInk { DayInk(part: box ? .box : .plain(colour)) }
+}
+
+extension View {
+    /// The whole app's colours follow the time of day; every screen and sheet inherits them.
+    func followsTheDay() -> some View { modifier(FollowsTheDay()) }
+
+    /// A screen's page.
+    func dayPage() -> some View { background { GlowBackground().ignoresSafeArea() } }
+
+    /// A half-height sheet: the plain page colour. The morning light comes from above the screen, not from its middle.
+    func halfSheet() -> some View { modifier(HalfSheet()) }
+
+    /// A row of a system list, in the colour of boxes.
+    func boxRow() -> some View { modifier(BoxRow()) }
+
+    /// Words on the page: the soft shade behind them, where the yellow light is. In a box there is none.
+    func onPage() -> some View { modifier(OnPage()) }
+
+    /// Coloured words on the page (a warning, a link): red or gold on yellow light cannot be read, so a small blue
+    /// plate is behind them. It takes no room, and fades with the light.
+    func colouredOnPage() -> some View { modifier(ColouredOnPage()) }
+
+    fileprivate func inBox(_ colours: DayColours) -> some View {
+        environment(\.quietColour, colours.quiet).environment(\.wordShade, .clear)
+    }
+}
+
+private struct FollowsTheDay: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+    /// The app can stay open while one time of day blends into the next.
+    @State private var minute = 0
+
+    func body(content: Content) -> some View {
+        let _ = minute
+        let look = DayColours.at(model.now, calendar: model.calendar)
+        content
+            .environment(\.dayColours, look)
+            .environment(\.quietColour, look.skyQuiet)
+            .environment(\.wordShade, Palette.pageMorning.opacity(scheme == .dark ? look.sun : 0))
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(60))
+                    minute += 1
+                }
+            }
+    }
+}
+
+private struct HalfSheet: ViewModifier {
+    @Environment(\.dayColours) private var dayColours
+
+    func body(content: Content) -> some View {
+        var plain = dayColours
+        plain.sun = 0
+        plain.dawn = 0
+        return content.inBox(plain).environment(\.dayColours, plain).presentationBackground(plain.page)
+    }
+}
+
+private struct BoxRow: ViewModifier {
+    @Environment(\.dayColours) private var dayColours
+
+    func body(content: Content) -> some View {
+        content.inBox(dayColours).listRowBackground(dayColours.box)
+    }
+}
+
+private struct ColouredOnPage: ViewModifier {
+    @Environment(\.wordShade) private var wordShade
+
+    func body(content: Content) -> some View {
+        content.background {
+            RoundedRectangle(cornerRadius: 10).fill(wordShade).padding(.horizontal, -8).padding(.vertical, -4)
+        }
+    }
+}
+
+private struct OnPage: ViewModifier {
+    @Environment(\.wordShade) private var wordShade
+
+    func body(content: Content) -> some View {
+        content.shadow(color: wordShade, radius: 8).shadow(color: wordShade, radius: 3)
     }
 }
 
@@ -245,7 +430,7 @@ struct LoggedBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .background(light ? Palette.ink : Palette.surface, in: .capsule)
+        .background(.box(when: !light, else: Palette.ink), in: .capsule)
     }
 }
 
@@ -256,6 +441,7 @@ struct PageTitle: View {
     let title: String
     /// Each line is one plain line under the title (Today has two: the greeting, then the eating times).
     var lines: [String] = []
+    @Environment(\.wordShade) private var wordShade
 
     init(title: String, line: String? = nil) {
         self.title = title
@@ -273,10 +459,12 @@ struct PageTitle: View {
                 .textRole(.pageTitle)
                 .foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
+                .shadow(color: wordShade.opacity(0.45), radius: 8)
             ForEach(lines, id: \.self) { line in
                 Text(line)
                     .textRole(.detail)
-                    .foregroundStyle(Palette.secondary)
+                    .foregroundStyle(.quiet)
+                    .onPage()
             }
             .contentTransition(.numericText())
             .animation(.smooth, value: lines)
@@ -297,7 +485,8 @@ struct StateLine: View {
             if let symbol { Image(systemName: symbol) }
         }
         .labelStyle(.titleAndIcon)
-        .foregroundStyle(Palette.secondary)
+        .foregroundStyle(.quiet)
+        .onPage()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -311,5 +500,6 @@ struct WarningLine: View {
             .textRole(.detail)
             .fontWeight(.semibold)
             .foregroundStyle(Palette.warning)
+            .colouredOnPage()
     }
 }

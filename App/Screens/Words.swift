@@ -350,6 +350,28 @@ enum Words {
     /// CEO-8: lines that wait for the owner.
     static func unclearLines(_ count: Int) -> String { count == 1 ? "Unclear: 1 line" : "Unclear: \(count) lines" }
 
+    /// N1, E35 (owner, 11 Dec 2026: plain words, not "Figures disagree"): "More salt than the page says". The table
+    /// marks the rows, so with more than one the line only counts them.
+    static func figuresDiffer(_ nutrients: [Nutrient], more: Bool) -> String {
+        guard nutrients.count == 1, let nutrient = nutrients.first else {
+            return "\(nutrients.count) amounts differ from the page"
+        }
+        if nutrient == .energyKcal { return (more ? "More" : "Fewer") + " calories than the page says" }
+        return (more ? "More " : "Less ") + name(nutrient).lowercased() + " than the page says"
+    }
+
+    /// N1: why, in plain words: "Recipe gives no exact amount of salt". A long food name is left out (DR-30).
+    static func figureCause(_ cause: FigureCause) -> String {
+        let bare = short(cause.food).replacingOccurrences(of: #"\s*\(.*?\)"#, with: "", options: .regularExpression)
+        let food = bare.prefix(1).lowercased() + bare.dropFirst()
+        let fits = food.split(separator: " ").count <= 2
+        switch cause.why {
+        case .noAmount: return "Recipe gives no exact amount" + (fits ? " of \(food)" : "")
+        case .guess: return grams(cause.grams) + (fits ? " of \(food)" : "") + " is a guess"
+        case .otherKind: return "Page may use another kind" + (fits ? " of \(food)" : "")
+        }
+    }
+
     static func serves(_ servings: Double) -> String {
         "Serves \(number(servings, digits: servings == servings.rounded() ? 0 : 1))"
     }
@@ -376,6 +398,14 @@ enum Words {
         lines += [CopyProblem.blocked, .notFound, .noRecipe, .noSignal, .notALink].map(copyProblem)
         lines += [checked(fixes: 2), pageRecipes(3), missing(["sumac"]) ?? "", unclearLines(2)]
         lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests + ScreenLines.mealLines + mealLinesForTests
+        lines += huntLinesForTests
+        lines += Nutrient.label.flatMap { [figuresDiffer([$0], more: true), figuresDiffer([$0], more: false)] }
+        lines.append(figuresDiffer([.fatG, .saltG], more: true))
+        lines += ["Salt", "Stock cubes, beef", "Thai green curry paste (Australia)"].flatMap { food in
+            [FigureCause.Why.noAmount, .guess, .otherKind].map {
+                figureCause(FigureCause(lineID: UUID(), food: food, grams: 162, why: $0))
+            }
+        }
         return lines
     }
 }
@@ -427,7 +457,6 @@ enum ScreenLines {
     static let perServing = "Per serving"
     static let workedOut = "Worked out"
     static let pageSays = "Page says"
-    static let figuresDisagree = "Figures disagree"
     static let usePageFigures = "Use page figures"
     static let useWorkedOut = "Use worked-out figures"
     static let method = "Method"
@@ -448,7 +477,7 @@ enum ScreenLines {
                       vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
                       alreadySaved, editName, usePackName, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
-                      checkFailed, fromPage, perServing, workedOut, pageSays, figuresDisagree, usePageFigures,
+                      checkFailed, fromPage, perServing, workedOut, pageSays, usePageFigures,
                       useWorkedOut, method, fixes, negligible, toServe, noMatch, unclear, corrected, freezesWell,
                       openPage, searchPackets, noPackets, searchFailed]
 }

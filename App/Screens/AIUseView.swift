@@ -16,19 +16,20 @@ struct AIUseView: View {
             Text(Words.aiThisMonth(summary.total))
                 .textRole(.headline)
                 .foregroundStyle(Palette.ink)
+                .onPage()
                 .listRowBackground(Color.clear)
             ForEach(summary.lines, id: \.group) { line in
                 HStack {
                     Text(Words.aiGroup(line.group)).textRole(.body).foregroundStyle(Palette.ink)
                     Spacer()
                     Text("\(line.count) · US$\(Words.number(line.cost, digits: 2))")
-                        .textRole(.detail).foregroundStyle(Palette.secondary)
+                        .textRole(.detail).foregroundStyle(.quiet)
                 }
-                .listRowBackground(Palette.surface)
+                .boxRow()
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.background)
+        .dayPage()
         .navigationTitle(ScreenLines.aiUse)
     }
 }

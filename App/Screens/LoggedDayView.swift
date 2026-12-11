@@ -18,7 +18,7 @@ struct LoggedDayView: View {
             ForEach(typed) { meal in
                 Button { mealSheet = .init(id: meal.id) } label: { WaitingMealRow(meal: meal) }
                     .buttonStyle(.plain)
-                    .listRowBackground(Palette.surface)
+                    .boxRow()
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button("Delete", systemImage: "trash", role: .destructive) { model.deleteMeal(meal.id, undo: true) }
                     }
@@ -26,7 +26,7 @@ struct LoggedDayView: View {
             if entries.isEmpty, typed.isEmpty {
                 Text(day == model.today ? ScreenLines.nothingLogged : "Not logged")
                     .textRole(.body)
-                    .foregroundStyle(Palette.secondary)
+                    .foregroundStyle(.quiet)
                     .listRowBackground(Color.clear)
             }
             ForEach(entries) { entry in
@@ -38,24 +38,24 @@ struct LoggedDayView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name).textRole(.headline).foregroundStyle(Palette.ink)
                             Text(entry.eatenAt.formatted(.dateTime.hour().minute()) + " · " + Words.grams(entry.grams))
-                                .textRole(.detail).foregroundStyle(Palette.secondary)
+                                .textRole(.detail).foregroundStyle(.quiet)
                         }
                         Spacer(minLength: 8)
                         if let kcal = entry.nutrients[.energyKcal] {
-                            Text("\(Words.number(kcal)) kcal").textRole(.detail).foregroundStyle(Palette.secondary)
+                            Text("\(Words.number(kcal)) kcal").textRole(.detail).foregroundStyle(.quiet)
                         }
                     }
                     .frame(minHeight: 56)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(Palette.surface)
+                .boxRow()
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     Button("Delete", systemImage: "trash", role: .destructive) { model.deleteWithUndo(entry.id) }
                 }
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Palette.background)
+        .dayPage()
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth, value: entries.map(\.id))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

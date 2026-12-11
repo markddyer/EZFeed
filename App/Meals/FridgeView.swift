@@ -20,7 +20,7 @@ struct FridgeView: View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Palette.background.ignoresSafeArea())
+                .dayPage()
                 .navigationTitle(ScreenLines.fridgeIdeas)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -57,7 +57,7 @@ struct FridgeView: View {
         case .reading:
             VStack(spacing: 12) {
                 ProgressView()
-                Text(ScreenLines.reading).textRole(.body).foregroundStyle(Palette.secondary)
+                Text(ScreenLines.reading).textRole(.body).foregroundStyle(.quiet)
             }
         case .result(.nothing):
             problem(ScreenLines.noResults) {
@@ -87,7 +87,7 @@ struct FridgeView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(Words.foodsFound(seen.count)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                     Text(seen.map { Words.few(model.food(of: $0)?.name ?? $0.name) }.joined(separator: ", "))
-                        .textRole(.detail).foregroundStyle(Palette.secondary)
+                        .textRole(.detail).foregroundStyle(.quiet).onPage()
                 }
                 ideas(model.fridgeIdeas(seen))
                 shopping
@@ -156,7 +156,7 @@ struct FridgeView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(on ? Palette.fibre : Palette.secondary)
+                                .foregroundStyle(.quiet(when: !on, else: Palette.fibre))
                             Text(Words.shopping(line)).textRole(.body).foregroundStyle(Palette.ink)
                             Spacer(minLength: 0)
                         }

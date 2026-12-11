@@ -27,7 +27,7 @@ struct WeekView: View {
                 }
                 .smoothChange(shape)
             }
-            .background(Palette.background.ignoresSafeArea())
+            .dayPage()
             .navigationDestination(for: FoodDay.self) { day in
                 if day < model.today { LoggedDayView(day: day) } else { PlanDayView(day: day) }
             }
@@ -90,13 +90,14 @@ struct WeekView: View {
                 Text(low).textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
             }
         }
+        .onPage()
     }
 
     /// DR-10: the old plan stays below while a new one is made.
     private var planning: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text(ScreenLines.planning).textRole(.body).foregroundStyle(Palette.secondary)
+            Text(ScreenLines.planning).textRole(.body).foregroundStyle(.quiet)
         }
     }
 
@@ -105,7 +106,7 @@ struct WeekView: View {
         if model.myFoods.count < AppModel.ownFoodsForIdeas {
             StateLine(text: ScreenLines.addFoods)
             Text("\(model.myFoods.count) of \(AppModel.ownFoodsForIdeas) foods")
-                .textRole(.detail).foregroundStyle(Palette.secondary)
+                .textRole(.detail).foregroundStyle(.quiet)
         } else {
             Button(ScreenLines.makePlan) { Task { await model.makeWeekPlan(by: .owner) } }
                 .buttonStyle(FilledButtonStyle())
@@ -130,7 +131,7 @@ struct WeekView: View {
                     if case .tooFewFoods = note.kind { helpful(note) }
                 }
                 ForEach(week.low, id: \.nutrient) { target in
-                    Text(Words.underTarget(target)).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(Words.underTarget(target)).textRole(.detail).foregroundStyle(.quiet)
                 }
             }
         }
@@ -146,7 +147,7 @@ struct WeekView: View {
     @ViewBuilder private func helpful(_ note: PlanNote) -> some View {
         let foods = model.helpfulFoods(note)
         if !foods.isEmpty {
-            Text(ScreenLines.wouldHelp).textRole(.detail).foregroundStyle(Palette.secondary)
+            Text(ScreenLines.wouldHelp).textRole(.detail).foregroundStyle(.quiet)
             FlowChips {
                 ForEach(foods) { food in
                     Button {
@@ -197,9 +198,9 @@ struct DayRow: View {
             DayLabel(day: day)
             Text(logged ? "\(Words.number(kcal)) kcal · \(entries.count) items" : "Not logged")
                 .textRole(.body)
-                .foregroundStyle(logged ? Palette.ink : Palette.secondary)
+                .foregroundStyle(.quiet(when: !logged, else: Palette.ink))
             Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
         .frame(minHeight: 56)
         .contentShape(.rect)

@@ -31,6 +31,8 @@ import SwiftData
     var eveningMealEnds: Int = 20 * 60 + 30
     /// D14: the "never" list.
     var neverWords: [String] = []
+    /// Owner, 11 Dec 2026: foods the owner is "not keen on"; only the weekly hunt uses them.
+    var dislikedWords: [String] = []
     var mealReminders: Bool = true
     /// N5: "BMI already healthy." is shown once.
     var bmiNoteShown: Bool = false
@@ -223,10 +225,21 @@ import SwiftData
     init() {}
 }
 
+/// Part 9, N13: one weekly hunt's ideas (build step 7). Every link here counts as seen, so it is never suggested again.
+@Model final class HuntRecord {
+    /// The service's ID for the run, so two phones never keep one run twice.
+    var runID: String = ""
+    var startedAt: Date = Date()
+    /// JSON of `[HuntIdea]`.
+    var ideasJSON: Data = Data()
+
+    init() {}
+}
+
 enum StoreSchema {
     static let models: [any PersistentModel.Type] = [ProfileRecord.self, FoodRecord.self, LogRecord.self,
                                                      RecipeRecord.self, PlanRecord.self, BatchRecord.self,
-                                                     MealRecord.self]
+                                                     MealRecord.self, HuntRecord.self]
 }
 
 /// Nutrients as a JSON object of nutrient name to amount. Names a build does not know are skipped, so an older

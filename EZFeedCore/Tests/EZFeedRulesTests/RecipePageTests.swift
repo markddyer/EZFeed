@@ -46,6 +46,13 @@ private let page = """
 """
 
 @Suite struct RecipePageTests {
+    /// One real site writes the type in small letters.
+    @Test(arguments: ["recipe", "https://schema.org/recipe", "schema:Recipe"])
+    func e13_theTypeInAnyLettersIsARecipe(type: String) {
+        let html = #"<script type="application/ld+json">{"@type":"\#(type)","name":"Made-up","recipeIngredient":["2 eggs"]}</script>"#
+        #expect(RecipeData.recipes(inHTML: html).first?.ingredients == ["2 eggs"])
+    }
+
     @Test func part6_recipeDataGivesLinesMethodYieldTimesAndPhoto() throws {
         let recipes = RecipeData.recipes(inHTML: page)
         #expect(recipes.map(\.name) == ["Quick guacamole", "Easy chilli con carne", "Fluffy rice"])
@@ -98,6 +105,23 @@ private let page = """
         #expect(!text.contains("Home"))
         #expect(text.contains("Ingredients"))
         #expect(text.contains("1 large onion, finely chopped"))
+    }
+
+    /// Found on 11 December 2026: a site that puts the whole recipe inside an element named after its advert.
+    @Test func n11_aRecipeInsideAnAdvertWrapperIsKeptAndTheAdvertsAreNot() {
+        let html = """
+        <html><body class="recipes"><main><div class="fixed-ad-container"><div class="ad-slot">Buy a pan now</div>
+        <div class="promo"><div>Half price</div></div><section><h1>Made-up jam</h1>
+        <ul><li itemprop="recipeIngredient">150 g red peppers</li><li itemprop="recipeIngredient">1 kg sugar</li></ul>
+        <div class="user-account">Hello Jane</div><p>Boil it for 10 minutes.</p></section></div></main></body></html>
+        """
+        let text = PageText.mainText(html: html)
+        #expect(text.contains("Made-up jam"))
+        #expect(text.contains("150 g red peppers"))
+        #expect(text.contains("Boil it for 10 minutes."))
+        #expect(!text.contains("Buy a pan now"))
+        #expect(!text.contains("Half price"))
+        #expect(!text.contains("Jane"))
     }
 
     @Test func e31_longStoryFirstKeepsTheRecipeAndSaysCutShort() {

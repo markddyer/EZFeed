@@ -20,7 +20,7 @@ struct RecipeFixesView: View {
                 }
                 .padding(16)
             }
-            .background(Palette.background)
+            .dayPage()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -28,7 +28,7 @@ struct RecipeFixesView: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
     }
 
     private func row(_ fix: RecipeFix, record: RecipeRecord) -> some View {
@@ -40,13 +40,13 @@ struct RecipeFixesView: View {
                     Text(fix.before)
                         .textRole(.body)
                         .strikethrough(!fix.undone)
-                        .foregroundStyle(fix.undone ? Palette.ink : Palette.secondary)
+                        .foregroundStyle(.quiet(when: !fix.undone, else: Palette.ink))
                 }
                 Text(fix.after)
                     .textRole(.body)
                     .strikethrough(fix.undone)
-                    .foregroundStyle(fix.undone ? Palette.secondary : Palette.ink)
-                Text(fix.reason).textRole(.detail).foregroundStyle(Palette.secondary)
+                    .foregroundStyle(.quiet(when: fix.undone, else: Palette.ink))
+                Text(fix.reason).textRole(.detail).foregroundStyle(.quiet)
             }
             .foregroundStyle(Palette.ink)
             Spacer(minLength: 8)

@@ -28,14 +28,14 @@ struct TypeItView: View {
                     if purpose == .add, !words.isEmpty, results.isEmpty {
                         Text(ScreenLines.noResults)
                             .textRole(.body)
-                            .foregroundStyle(Palette.secondary)
+                            .foregroundStyle(.quiet)
                             .listRowBackground(Color.clear)
                     }
                     ForEach(results) { food in
                         NavigationLink(value: food) {
                             FoodRow(food: food, saved: model.savedFood(for: food.id) != nil)
                         }
-                        .listRowBackground(Palette.surface)
+                        .boxRow()
                     }
                 } header: {
                     // In the header, so it has the list's own edges and keeps its button shape.
@@ -49,7 +49,7 @@ struct TypeItView: View {
             }
             .contentMargins(.top, 12, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .background(Palette.background)
+            .dayPage()
             .navigationTitle(purpose == .log ? "Type it" : "Add")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: purpose == .log ? ScreenLines.whatDidYouEat : "Food")
@@ -109,10 +109,10 @@ struct FoodRow: View {
             FoodThumb(name: food.name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(food.name).textRole(.headline).foregroundStyle(Palette.ink)
-                Text(detail ?? defaultDetail).textRole(.detail).foregroundStyle(Palette.secondary)
+                Text(detail ?? defaultDetail).textRole(.detail).foregroundStyle(.quiet)
             }
             Spacer(minLength: 8)
-            if chevron { Image(systemName: "chevron.right").foregroundStyle(Palette.secondary) }
+            if chevron { Image(systemName: "chevron.right").foregroundStyle(.quiet) }
         }
         // Space above and below a name on two lines.
         .padding(.vertical, 4)

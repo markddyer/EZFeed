@@ -48,7 +48,7 @@ struct EatenLine: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(textSize.isAccessibilitySize ? nil : 1)
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                    Image(systemName: "chevron.right").foregroundStyle(.quiet)
                 }
                 .contentShape(.rect)
             }
@@ -86,9 +86,9 @@ struct PlanRowView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.portionWords(row))
                         .textRole(.headline)
-                        .foregroundStyle(eaten ? Palette.secondary : Palette.ink)
+                        .foregroundStyle(.quiet(when: eaten, else: Palette.ink))
                         .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                    Text(detail).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(detail).textRole(.detail).foregroundStyle(.quiet)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,7 +219,7 @@ struct WeekDayRow: View {
         AdaptiveStack(spacing: 12) {
             DayLabel(day: day, chosen: chosen)
             VStack(alignment: .leading, spacing: 6) {
-                Text(words).textRole(.detail).foregroundStyle(isEmpty ? Palette.secondary : Palette.ink)
+                Text(words).textRole(.detail).foregroundStyle(.quiet(when: isEmpty, else: Palette.ink))
                     .lineLimit(textSize.isAccessibilitySize ? nil : 2)
                 if let report, !isEmpty {
                     HStack(spacing: 8) {
@@ -230,7 +230,7 @@ struct WeekDayRow: View {
                             }
                         }
                         .frame(height: 4)
-                        Text(Words.percent(report.closeness)).textRole(.small).foregroundStyle(Palette.secondary)
+                        Text(Words.percent(report.closeness)).textRole(.small).foregroundStyle(.quiet)
                             .fixedSize()
                     }
                     .smoothChange(report.closeness)

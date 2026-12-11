@@ -325,7 +325,25 @@ import Testing
         let differing = FigureCompare.disagreeing(worked: worked, page: page)
         #expect(differing == [.energyKcal])
         let cause = FigureCompare.likelyCause(differing, worked: worked, page: page, lines: lines) { foods[$0] }
-        #expect(cause == "Beef weight?")
+        #expect(cause == FigureCause(lineID: lines[1].id, food: foods["cofid:mince"]?.name ?? "", grams: 500,
+                                     why: .otherKind))
+        // A line the owner set needs no reason.
+        var owned = lines
+        owned[1].setBy = .owner
+        #expect(FigureCompare.likelyCause(differing, worked: worked, page: page, lines: owned) { foods[$0] } == nil)
+        // No one line explains a page with far more: no reason, never a wrong one.
+        page.perServing[.energyKcal] = 2_000
+        #expect(FigureCompare.likelyCause([.energyKcal], worked: worked, page: page, lines: lines) { foods[$0] } == nil)
+    }
+
+    @Test(arguments: [
+        ("Salt and pepper (to taste)", FigureCause.Why.noAmount), ("Drizzle of olive oil", .noAmount),
+        ("2 small red onions (peeled and cut into wedges)", .guess), ("Pinch of salt (in the method)", .guess),
+        ("1 tsp salt, or to taste", .guess), ("500 g sweet potato", .otherKind), ("3 tablespoons olive oil", .otherKind),
+        ("4 skinless chicken breasts (roughly 150g / 5oz each)", .otherKind), ("1 x 400g tin chopped tomatoes", .otherKind),
+    ])
+    func n1_whyAFigureIsNotSure(text: String, why: FigureCause.Why) {
+        #expect(FigureCompare.why(text) == why)
     }
 
     @Test func n1_usePageFiguresKeepsVitaminsWorkedOutAndNeverAnUnclearValue() {

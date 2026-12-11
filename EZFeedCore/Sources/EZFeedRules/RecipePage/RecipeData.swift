@@ -123,7 +123,8 @@ public enum RecipeData {
     private static func isRecipe(_ object: [String: Any]) -> Bool {
         let types: [String] = (object["@type"] as? [Any])?.compactMap { $0 as? String }
             ?? (object["@type"] as? String).map { [$0] } ?? []
-        return types.contains { $0 == "Recipe" || $0.hasSuffix("/Recipe") || $0.hasSuffix(":Recipe") }
+        // Some pages write "recipe".
+        return types.map { $0.lowercased() }.contains { $0 == "recipe" || $0.hasSuffix("/recipe") || $0.hasSuffix(":recipe") }
     }
 
     private static func recipe(from object: [String: Any]) -> PageRecipe? {

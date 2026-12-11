@@ -31,6 +31,7 @@ struct RootView: View {
             main
             #endif
         }
+        .followsTheDay()
         .task {
             model.activeSince = Date()
             await model.start()
@@ -62,13 +63,13 @@ struct RootView: View {
     @ViewBuilder private var main: some View {
         switch model.storeState {
         case .loading:
-            Palette.background.ignoresSafeArea()
+            GlowBackground().ignoresSafeArea()
         case .failed:
             StoreFailedView()
         case .open:
             if !model.healthChecked {
                 // A moment while Health is read, so the first-run screen never flashes (owner, 9 Dec 2026).
-                Palette.background.ignoresSafeArea()
+                GlowBackground().ignoresSafeArea()
             } else if model.needsProfile {
                 ProfileSetupView()
             } else if model.needsKitchenStep {
@@ -103,6 +104,6 @@ struct StoreFailedView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.background.ignoresSafeArea())
+        .dayPage()
     }
 }

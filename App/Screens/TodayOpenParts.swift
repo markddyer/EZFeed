@@ -48,7 +48,7 @@ struct RingView: View {
                     .contentTransition(.numericText(value: number.eaten))
             }
             .frame(width: 96, height: 96)
-            Text(label).textRole(.small).foregroundStyle(Palette.secondary)
+            Text(label).textRole(.small).foregroundStyle(.quiet)
         }
         // DR-17: rings fill from 0 when the screen appears and move to each new value.
         .onAppear { withAnimation(reduceMotion ? nil : .smooth(duration: 0.8)) { shown = share } }
@@ -109,7 +109,7 @@ struct NutrientsTodayCard: View {
             .frame(height: 6)
             Text((eaten.map { Words.amount($0, nutrient) } ?? "—") + " / " + Words.amount(target, nutrient))
                 .textRole(.small)
-                .foregroundStyle(Palette.secondary)
+                .foregroundStyle(.quiet)
                 .fixedSize()
         }
         .smoothChange(eaten)
@@ -120,8 +120,15 @@ struct NutrientsTodayCard: View {
 struct DayHalf: View {
     @Environment(AppModel.self) private var model
     @Binding var sheet: CheckItem?
+    /// Opens a copied recipe.
+    let openRecipe: (UUID) -> Void
 
     var body: some View {
+        content
+        NewThisWeekSection(open: openRecipe)
+    }
+
+    @ViewBuilder private var content: some View {
         if model.planOn, model.hasWeekPlan || !model.rows(on: model.today).isEmpty {
             TodayPlan()
             week
@@ -164,7 +171,7 @@ struct DayHalf: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name).textRole(.headline).foregroundStyle(Palette.ink)
                             Text(entry.eatenAt.formatted(.dateTime.hour().minute()) + " · " + Words.grams(entry.grams))
-                                .textRole(.detail).foregroundStyle(Palette.secondary)
+                                .textRole(.detail).foregroundStyle(.quiet)
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "checkmark").foregroundStyle(Palette.fibre)

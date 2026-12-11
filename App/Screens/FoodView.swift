@@ -2,7 +2,7 @@ import EZFeedRules
 import SwiftUI
 
 /// The Food tab (DR-4): Add and search at the top, then My foods, liked first, then Recipes (Part 6), each with a
-/// count in the page line. "New this week" comes with the weekly hunt (step 7).
+/// count in the page line. "New this week" (the weekly hunt, App/Hunt/) sits above My foods.
 struct FoodView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false
@@ -31,7 +31,7 @@ struct FoodView: View {
                         .buttonStyle(FilledButtonStyle())
                         .fixedSize()
                         HStack(spacing: 6) {
-                            Image(systemName: "magnifyingglass").foregroundStyle(Palette.secondary)
+                            Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
                             TextField("Foods and recipes", text: $text)
                                 .focused($searching)
                                 .submitLabel(.search)
@@ -39,15 +39,16 @@ struct FoodView: View {
                             if !text.isEmpty {
                                 Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
                                     .labelStyle(.iconOnly)
-                                    .foregroundStyle(Palette.secondary)
+                                    .foregroundStyle(.quiet)
                             }
                         }
                         .padding(.horizontal, 12)
                         .frame(minHeight: 50)
-                        .background(Palette.surface, in: .rect(cornerRadius: 14))
+                        .background(.box, in: .rect(cornerRadius: 14))
                     }
                     if text.trimmingCharacters(in: .whitespaces).isEmpty {
                         copyNotes
+                        NewThisWeekSection { path.append(RecipeRoute(id: $0)) }
                         myFoods
                         recipes
                     } else {
@@ -59,7 +60,7 @@ struct FoodView: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Palette.background)
+            .dayPage()
             .navigationDestination(for: Food.self) { FoodDetailView(food: $0) }
             .navigationDestination(for: RecipeRoute.self) { RecipeView(id: $0.id) }
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -158,7 +159,7 @@ struct FoodView: View {
                 .fixedSize()
                 Button("Close", systemImage: "xmark") { model.copyNotes.removeAll { $0.id == note.id } }
                     .labelStyle(.iconOnly)
-                    .foregroundStyle(Palette.secondary)
+                    .foregroundStyle(.quiet)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .surface(padding: 14)
@@ -211,7 +212,7 @@ struct FoodDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     FoodName(food: food, role: .sectionTitle)
                     Text(record.map { $0.refKind == "packet" ? Words.source($0) : "My foods" } ?? Words.source(food.id))
-                        .textRole(.detail).foregroundStyle(Palette.secondary)
+                        .textRole(.detail).foregroundStyle(.quiet).onPage()
                 }
                 if let record { saved(record) }
                 label
@@ -229,7 +230,7 @@ struct FoodDetailView: View {
             }
             .padding(16)
         }
-        .background(Palette.background)
+        .dayPage()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $logging) { CheckAndLogSheet(item: .new(record?.food ?? food)) }
         .onAppear { portion = record.map { $0.portionGrams > 0 ? $0.portionGrams : 100 } }
@@ -247,7 +248,7 @@ struct FoodDetailView: View {
                     .fixedSize()
                     .onSubmit(savePortion)
                     .onChange(of: portion) { savePortion() }
-                Text("g").textRole(.body).foregroundStyle(Palette.secondary)
+                Text("g").textRole(.body).foregroundStyle(.quiet)
             }
             .frame(minHeight: 50)
             Divider()
@@ -284,7 +285,7 @@ struct FoodDetailView: View {
                         Spacer()
                         Text(food.per100g[nutrient].map { Words.amount($0, nutrient) } ?? "unknown")
                             .textRole(.body)
-                            .foregroundStyle(food.per100g[nutrient] == nil ? Palette.secondary : Palette.ink)
+                            .foregroundStyle(.quiet(when: food.per100g[nutrient] == nil, else: Palette.ink))
                     }
                     .frame(minHeight: 40)
                     if index < Self.shown.count - 1 { Divider() }

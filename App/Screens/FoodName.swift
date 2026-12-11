@@ -53,25 +53,25 @@ struct EditNameSheet: View {
                         if !name.isEmpty {
                             Button("Clear", systemImage: "xmark.circle.fill") { name = "" }
                                 .labelStyle(.iconOnly)
-                                .foregroundStyle(Palette.secondary)
+                                .foregroundStyle(.quiet)
                         }
                     }
                     .padding(.horizontal, 12)
                     .frame(minHeight: 50)
-                    .background(Palette.surface, in: .rect(cornerRadius: 14))
+                    .background(.box, in: .rect(cornerRadius: 14))
                     Button("Save") { save(name) }
                         .buttonStyle(FilledButtonStyle())
                         .disabled(isEmpty)
                     if !record.ownName.isEmpty {
                         Button(ScreenLines.usePackName) { save("") }
                             .buttonStyle(OutlinedButtonStyle())
-                        Text(record.name).textRole(.detail).foregroundStyle(Palette.secondary)
+                        Text(record.name).textRole(.detail).foregroundStyle(.quiet)
                     }
                 }
                 .padding(16)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background(Palette.background)
+            .dayPage()
             .navigationTitle(ScreenLines.editName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -81,7 +81,7 @@ struct EditNameSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
         .onAppear {
             name = record.shownName
             typing = true

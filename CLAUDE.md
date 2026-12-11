@@ -7,10 +7,12 @@ a working engineer: ask him questions in plain words (global rules).
 
 **Current step:** build steps 1 and 2 done (Design T16 left); the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
-2026; the paid accuracy test passed (baseline `5f8ae55`, `docs/eval.md`); the phone checks are left. Step 5 (week
-plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo) built on
-10 Dec 2026, checked with recorded answers only; its phone checks are left. Next: step 7 (weekly recipe hunt; its
-spikes 0a and 0b come first). History and progress: `docs/status.md`.
+2026; the paid accuracy test passed, last on 10 Dec 2026 (baseline in `docs/eval.md`); the phone checks are left. Step
+5 (week plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo)
+built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
+on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
+the plan.
+History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -47,10 +49,10 @@ spikes 0a and 0b come first). History and progress: `docs/status.md`.
 - `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
   cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
-  records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Health/` (read only), `App/Me/`
-  (reminders, expiry line, use check).
+  records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Hunt/` (the weekly
+  hunt's key, requests, reader and screens), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
-  field (add only, E26; a test checks it). `tools/`: doctor and show-screen. `Config/`: build settings.
+  field (add only, E26; a test checks it). `tools/`: doctor, show-screen, hunt and eval. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
 - Two versions (E24): EZFeed (real data, TestFlight; `com.tracker.ezfeed`) and EZFeedDev (testing;
   `com.tracker.ezfeed.dev`, "EZFeed Dev"), side by side. Only EZFeedDev has sample data and launch flags.
@@ -105,6 +107,13 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 - Paths: `App/AI/` and `EZFeedCore/Sources/EZFeedAI/` (from step 3: the gateway, prompts, request shapes, checks).
 - Phones use App Attest with `CLAUDE_CLIENT_ID` (no key in the app; started at launch, E53). The simulator uses
   `CLAUDE_DEV_API_KEY` from `Config/Local.xcconfig`. Sample mode never calls AI.
+- The weekly hunt (ENG-T18, N13 route 2, owner's choice C): an agent on Anthropic's scheduled service (Managed Agents),
+  not through `ClaudeForFoundationModels`. `tools/hunt/hunt.py` sets it up (`create`, `update`, `status`, `result`: free;
+  `run` costs money and needs the owner's yes in `Private/hunt/yes`; the phone shows its ideas on any
+  day). After a change to `tools/hunt/prompt.txt` or `Hunt.sites`, run `update`. The app reads `HUNT_DEPLOYMENT_ID` from
+  `Config/Local.xcconfig`; without it the hunt has no row in Me. The owner's key is in the phone's Keychain only: never
+  in the app, the repository or a message. The phone pauses and starts the service; a run stops at US$0.50. Free check of the app's own requests on the real
+  service: `TEST_RUNNER_EZFEED_HUNT_LIVE=1` with `-only-testing:EZFeedAppTests/HuntFlowTests`.
 - The accuracy test (ENG-T20, DX-T7; `docs/eval.md`) costs money (about US$0.60): run it only after the owner's
   yes, with the owner's cap written to `Private/eval/yes` (`cap 1.00`), then `tools/eval/run.sh`. The yes is used
   once. Run it again after any change to the paths in `tools/eval/paths.txt` (recipe reader, matching, food table,

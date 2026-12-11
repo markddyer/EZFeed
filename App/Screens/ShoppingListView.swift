@@ -16,7 +16,7 @@ struct ShoppingListView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     // E59: the list names its week.
                     Text(Words.week(model.planWeek, today: model.today, calendar: model.calendar))
-                        .textRole(.detail).foregroundStyle(Palette.secondary)
+                        .textRole(.detail).foregroundStyle(.quiet).onPage()
                     if list.isEmpty {
                         StateLine(text: model.rows(on: model.planDays).isEmpty ? ScreenLines.nothingToBuy
                                       : ScreenLines.gotEverything)
@@ -31,21 +31,21 @@ struct ShoppingListView: View {
                 } header: {
                     Text(Words.aisle(aisle)).textRole(.headline).foregroundStyle(Palette.ink).textCase(nil)
                 }
-                .listRowBackground(Palette.surface)
+                .boxRow()
             }
             if !list.staples.isEmpty {
                 Section {
                     ForEach(list.staples) { item in
                         HStack {
-                            Text(Words.short(item.name)).textRole(.body).foregroundStyle(Palette.secondary)
+                            Text(Words.short(item.name)).textRole(.body).foregroundStyle(.quiet)
                             Spacer()
                             Button("Show") { model.setStaple(item, false) }.buttonStyle(CapsuleButtonStyle())
                         }
                     }
                 } header: {
-                    Text(ScreenLines.staples).textRole(.headline).foregroundStyle(Palette.secondary).textCase(nil)
+                    Text(ScreenLines.staples).textRole(.headline).foregroundStyle(.quiet).textCase(nil)
                 }
-                .listRowBackground(Palette.surface)
+                .boxRow()
             }
         }
         // The same 16 pt edges as the buttons below and every other screen. A list's margins count from the window's
@@ -54,7 +54,7 @@ struct ShoppingListView: View {
         .contentMargins(.trailing, sideBar.trailing + 16, for: .scrollContent)
         .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { sideBar = $0 }
         .scrollContentBackground(.hidden)
-        .background(Palette.background)
+        .dayPage()
         .navigationTitle(ScreenLines.shopping)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
@@ -68,11 +68,11 @@ struct ShoppingListView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: got ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(got ? Palette.fibre : Palette.secondary)
+                    .foregroundStyle(.quiet(when: !got, else: Palette.fibre))
                     .contentTransition(.symbolEffect(.replace))
                 Text(Words.shopping(item))
                     .textRole(.body)
-                    .foregroundStyle(got ? Palette.secondary : Palette.ink)
+                    .foregroundStyle(.quiet(when: got, else: Palette.ink))
                     .strikethrough(got)
                 Spacer(minLength: 0)
             }
@@ -98,7 +98,7 @@ struct ShoppingListView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
-        .background(Palette.background)
+        .background(.page)
         .smoothChange(message)
     }
 

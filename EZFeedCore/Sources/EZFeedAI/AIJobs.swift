@@ -127,9 +127,11 @@ public struct AIJobLogEntry: Sendable, Codable, Equatable {
     public var tryNumber: Int
     public var tryLimit: Int
     public var nextTry: Date?
+    /// The hunt's cost as the service gives it (its searches cost money too); nil for every other job.
+    public var dollars: Double?
 
     public init(job: AIJob, model: String, tokensIn: Int = 0, tokensOut: Int = 0, failure: AIFailure? = nil, at: Date,
-                tryNumber: Int = 0, tryLimit: Int = 0, nextTry: Date? = nil) {
+                tryNumber: Int = 0, tryLimit: Int = 0, nextTry: Date? = nil, dollars: Double? = nil) {
         self.job = job
         self.model = model
         self.tokensIn = tokensIn
@@ -139,10 +141,11 @@ public struct AIJobLogEntry: Sendable, Codable, Equatable {
         self.tryNumber = tryNumber
         self.tryLimit = tryLimit
         self.nextTry = nextTry
+        self.dollars = dollars
     }
 
     /// Estimated US dollars (DR-28: an estimate; the exact bill is on the Console).
-    public var cost: Double { job.tier.cost(tokensIn: tokensIn, tokensOut: tokensOut) }
+    public var cost: Double { dollars ?? job.tier.cost(tokensIn: tokensIn, tokensOut: tokensOut) }
 
     /// The log line (DX11), for the dev log and Xcode's console:
     /// `ai: label photo waits (AI_BUSY): status not given, request req_1, try 2 of 3, next try 14:02:30`.

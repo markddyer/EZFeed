@@ -90,7 +90,9 @@ private let busyText = "Overloaded (request_id: req_011CVbusy)"
     @Test func dx11_logEntryHasNoFieldForContent() {
         let entry = AIJobLogEntry(job: .typedMeal, model: "m", at: Date())
         let names = Set(Mirror(reflecting: entry).children.compactMap(\.label))
-        #expect(names == ["job", "model", "tokensIn", "tokensOut", "failure", "at", "tryNumber", "tryLimit", "nextTry"])
+        // `dollars` is the hunt's cost, a number (build step 7).
+        #expect(names == ["job", "model", "tokensIn", "tokensOut", "failure", "at", "tryNumber", "tryLimit", "nextTry",
+                          "dollars"])
     }
 
     @Test func dr28_monthCostSumsTheLogByType() {

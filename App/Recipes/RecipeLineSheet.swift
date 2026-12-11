@@ -27,7 +27,7 @@ struct RecipeLineSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Text(line.text).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                     if !line.reason.isEmpty {
-                        Text(line.reason).textRole(.detail).foregroundStyle(Palette.secondary)
+                        Text(line.reason).textRole(.detail).foregroundStyle(.quiet).onPage()
                     }
                     Toggle(ScreenLines.negligible, isOn: $negligible)
                         .textRole(.body)
@@ -43,13 +43,13 @@ struct RecipeLineSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Palette.background)
+            .dayPage()
             .safeAreaInset(edge: .bottom) {
                 Button("Save", action: save)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!negligible && (foodID == nil || grams <= 0))
                     .padding(16)
-                    .background(Palette.background)
+                    .background(.page)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -58,7 +58,7 @@ struct RecipeLineSheet: View {
             }
         }
         .presentationDetents([.large])
-        .presentationBackground(Palette.background)
+        .presentationBackground(.page)
         .onAppear {
             foodID = line.foodID
             grams = line.grams ?? Measures.grams(IngredientLine.parse(line.text)) ?? 100
@@ -76,7 +76,7 @@ struct RecipeLineSheet: View {
                 .textRole(.headline)
                 .frame(minWidth: 60)
                 .fixedSize()
-            Text("g").textRole(.body).foregroundStyle(Palette.secondary)
+            Text("g").textRole(.body).foregroundStyle(.quiet)
             stepButton("More", symbol: "plus") { grams += step }
             Spacer()
         }
@@ -103,14 +103,14 @@ struct RecipeLineSheet: View {
         let listed = (chosen.map { food in shortlist.contains { $0.id == food.id } ? [] : [food] } ?? []) + shortlist
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Palette.secondary)
+                Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
                 TextField("Foods", text: $search)
                     .submitLabel(.search)
                     .textRole(.body)
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 50)
-            .background(Palette.surface, in: .rect(cornerRadius: 14))
+            .background(.box, in: .rect(cornerRadius: 14))
             let found = search.trimmingCharacters(in: .whitespaces).isEmpty
                 ? listed
                 : model.search(search).filter { if case .recipe = $0.id { false } else { true } }
@@ -158,7 +158,7 @@ struct RecipeLineSheet: View {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(hit.name).textRole(.body).foregroundStyle(Palette.ink)
-                                    Text(Words.packetHit(hit)).textRole(.detail).foregroundStyle(Palette.secondary)
+                                    Text(Words.packetHit(hit)).textRole(.detail).foregroundStyle(.quiet)
                                 }
                                 Spacer(minLength: 8)
                                 if adding == hit.barcode { ProgressView() }

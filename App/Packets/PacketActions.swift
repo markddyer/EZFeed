@@ -309,6 +309,8 @@ extension AppModel {
         guard storeState == .open else { return }
         // E14: pages shared from Safari wait in the shared folder until the app opens.
         await importSharedPages()
+        // N13: Sunday's recipe ideas. Its own key and service, so it does not wait for the gateway.
+        await huntIfDue()
         guard gateway.canCallAI else { return }
         await retryWaitingMeals()
         await retryWaitingReads()

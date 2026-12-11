@@ -12,6 +12,9 @@ CLAUDE_CLIENT_ID = clid_your_client_id
 // Simulator only: an API key from the EZFeed workspace (US$10 monthly cap). Never in a phone build.
 CLAUDE_DEV_API_KEY =
 
+// The weekly recipe hunt: `tools/hunt/hunt.py create` makes it and adds this line. Not a secret.
+HUNT_DEPLOYMENT_ID =
+
 // TestFlight uploads: an App Store Connect API key (Users and Access > Integrations > Team Keys).
 // Its file goes in ~/.appstoreconnect/private_keys/AuthKey_<key ID>.p8, never in the project.
 ASC_KEY_ID = ABC123DEF4

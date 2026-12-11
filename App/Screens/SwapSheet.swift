@@ -15,7 +15,7 @@ struct SwapSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Words.short(row.name)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                        Text(when).textRole(.detail).foregroundStyle(Palette.secondary)
+                        Text(when).textRole(.detail).foregroundStyle(.quiet).onPage()
                     }
                     if let choices {
                         if choices.isEmpty {
@@ -33,7 +33,7 @@ struct SwapSheet: View {
                 }
                 .padding(16)
             }
-            .background(Palette.background)
+            .dayPage()
             .navigationTitle(ScreenLines.swap)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -43,7 +43,7 @@ struct SwapSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
         .onAppear { if choices == nil { choices = model.swapChoices(for: row) } }
     }
 
@@ -75,8 +75,8 @@ struct SwapChoiceRow: View {
             FoodThumb(name: food.food.name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.short(food.food.name)).textRole(.headline)
-                    .foregroundStyle(blocked == nil ? Palette.ink : Palette.secondary)
-                Text(blocked.map(Words.blocked) ?? detail).textRole(.detail).foregroundStyle(Palette.secondary)
+                    .foregroundStyle(.quiet(when: blocked != nil, else: Palette.ink))
+                Text(blocked.map(Words.blocked) ?? detail).textRole(.detail).foregroundStyle(.quiet)
             }
             Spacer(minLength: 8)
         }
@@ -119,7 +119,7 @@ struct SwapFromMineView: View {
             }
             .padding(16)
         }
-        .background(Palette.background)
+        .dayPage()
         .navigationTitle(ScreenLines.pickFromMine)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $text)

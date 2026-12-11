@@ -37,7 +37,8 @@ final class ShareViewController: UIViewController {
             saved = (try? SharedPage.save(page, in: folder)) != nil
         }
         line.text = saved ? "Saved for EZFeed." : "Not saved."
-        try? await Task.sleep(for: .seconds(1))
+        // Long enough to read; a failure a little longer.
+        try? await Task.sleep(for: .seconds(saved ? 1.5 : 3))
         extensionContext?.completeRequest(returningItems: nil)
     }
 

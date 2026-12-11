@@ -15,11 +15,20 @@ enum DevLog {
         case logged = "LOGGED"
         /// E18: how long the week's plan took, with how many foods and days.
         case weekPlanned = "WEEK_PLANNED"
+        /// E14: what became of a page shared from Safari, with its size (0: Safari gave only the link).
+        case sharedCopied = "SHARED_COPIED"
+        case sharedExisting = "SHARED_EXISTING"
+        case sharedNoRecipe = "SHARED_NO_RECIPE"
+        case sharedBlocked = "SHARED_BLOCKED"
+        case sharedWaits = "SHARED_WAITS"
+        case sharedNotReadable = "SHARED_NOT_READABLE"
+        case sharedBroken = "SHARED_BROKEN"
+        case sharedNoFolder = "SHARED_NO_FOLDER"
     }
 
     /// The only names a number can have: no free text, so no food name can be written (DX-T5).
     enum Key: String, Sendable {
-        case ms, foods, days
+        case ms, foods, days, kb
     }
 
     /// - Parameter numbers: whole numbers only (counts, milliseconds); never amounts of food.

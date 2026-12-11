@@ -32,7 +32,7 @@ struct MealFlowView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.background.ignoresSafeArea())
+        .dayPage()
         .toolbar {
             if let back, canGoBack {
                 ToolbarItem(placement: .cancellationAction) {
@@ -45,7 +45,7 @@ struct MealFlowView: View {
     private func title(_ meal: MealRecord, _ state: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(Words.startUpper(meal.words)).textRole(.sectionTitle).foregroundStyle(Palette.ink).lineLimit(4)
-            Text(state).textRole(.body).foregroundStyle(Palette.secondary)
+            Text(state).textRole(.body).foregroundStyle(.quiet).onPage()
         }
     }
 
@@ -153,7 +153,7 @@ struct MealReviewView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom) {
-            buttons(ready: !lines.isEmpty && entries.count == lines.count).padding(16).background(Palette.background)
+            buttons(ready: !lines.isEmpty && entries.count == lines.count).padding(16).background(.page)
         }
         .navigationDestination(item: $editing) { item in
             MealItemView(item: item, isNew: !items.contains { $0.id == item.id }, save: save) {
@@ -172,10 +172,10 @@ struct MealReviewView: View {
                 Text(line.food?.name ?? Words.startUpper(line.item.name)).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(detail(line))
                     .textRole(.detail)
-                    .foregroundStyle(line.food == nil || line.entryGrams == nil ? Palette.cautionText : Palette.secondary)
+                    .foregroundStyle(.quiet(when: line.food != nil && line.entryGrams != nil, else: Palette.cautionText))
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -255,7 +255,7 @@ struct MealItemView: View {
             .padding(16)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Palette.background)
+        .dayPage()
         .navigationTitle(isNew ? ScreenLines.addFood : "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -282,12 +282,12 @@ struct MealItemView: View {
         let typedSearch = !search.trimmingCharacters(in: .whitespaces).isEmpty
         let found = typedSearch ? Array(model.search(search).prefix(20)) : more + listed
         HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Palette.secondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
             TextField("Foods", text: $search).submitLabel(.search).textRole(.body).focused($searching)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 50)
-        .background(Palette.surface, in: .rect(cornerRadius: 14))
+        .background(.box, in: .rect(cornerRadius: 14))
         if found.isEmpty {
             if typedSearch { StateLine(text: ScreenLines.noResults) }
         } else {
@@ -337,10 +337,10 @@ struct WaitingMealRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.mealName(meal.words)).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(when + " · " + Words.mealState(meal, reading: reading))
-                    .textRole(.detail).foregroundStyle(Palette.secondary)
+                    .textRole(.detail).foregroundStyle(.quiet)
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -371,6 +371,6 @@ struct MealSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
     }
 }

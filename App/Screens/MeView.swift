@@ -24,10 +24,19 @@ struct MeView: View {
                 .padding(.top, PageTitle.topSpace)
                 .padding(.bottom, 24)
             }
-            .background(Palette.background)
+            .dayPage()
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { value in
-                if value == "aiUse" { AIUseView() } else { NeverListView() }
+                switch value {
+                case "aiUse": AIUseView()
+                case "hunt": HuntSettingsView()
+                case "notKeen":
+                    FoodWordsView(title: ScreenLines.notKeenOn, words: model.dislikeList.words, add: model.addDisliked,
+                                  remove: model.removeDisliked)
+                default:
+                    FoodWordsView(title: ScreenLines.neverList, words: model.neverList.words, add: model.addNever,
+                                  remove: model.removeNever)
+                }
             }
         }
         .onAppear {
@@ -48,20 +57,20 @@ struct MeView: View {
         if let line = model.expiryLine { WarningLine(text: line) }
         VStack(alignment: .leading, spacing: 6) {
             if let line = UseCheck.line(model.medianLogSeconds) {
-                Text(line).textRole(.detail).foregroundStyle(Palette.secondary)
+                Text(line).textRole(.detail).foregroundStyle(.quiet).onPage()
             }
             if let off = model.targetsOff {
-                Text(Words.targetsOff(off)).textRole(.body).foregroundStyle(Palette.ink)
+                Text(Words.targetsOff(off)).textRole(.body).foregroundStyle(Palette.ink).onPage()
             }
             if let targets = model.targets {
                 Text(Words.goal(targets.goal)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                Text(Self.aim(targets)).textRole(.body).foregroundStyle(Palette.ink)
-                Text(Self.need(targets.need)).textRole(.detail).foregroundStyle(Palette.secondary)
+                Text(Self.aim(targets)).textRole(.body).foregroundStyle(Palette.ink).onPage()
+                Text(Self.need(targets.need)).textRole(.detail).foregroundStyle(.quiet).onPage()
                 if let block = targets.switchedToEatBetter {
                     Text(Words.switchedToEatBetter(block)).textRole(.detail).foregroundStyle(Palette.cautionText)
                 }
                 if targets.goal == .loseWeight, targets.bmiAlreadyHealthy {
-                    Text(ScreenLines.bmiHealthy).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(ScreenLines.bmiHealthy).textRole(.detail).foregroundStyle(.quiet)
                 }
             }
         }
@@ -124,7 +133,7 @@ struct MeView: View {
                             }
                             // DR-30: the source shows behind a tap, never repeated on every row.
                             if openSource == row.name {
-                                Text(row.source).textRole(.small).foregroundStyle(Palette.secondary)
+                                Text(row.source).textRole(.small).foregroundStyle(.quiet)
                             }
                         }
                         .frame(minHeight: 50)
@@ -185,7 +194,7 @@ struct MeView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
                 Text(value).textRole(.body).foregroundStyle(Palette.ink)
-                if let note { Text(note).textRole(.small).foregroundStyle(Palette.secondary) }
+                if let note { Text(note).textRole(.small).foregroundStyle(.quiet) }
             }
         }
         .frame(minHeight: 50)
@@ -221,6 +230,20 @@ struct MeView: View {
 
     // MARK: Settings
 
+    private func wordsRow(_ value: String, _ title: String, count: Int) -> some View {
+        NavigationLink(value: value) {
+            HStack {
+                Text(title).foregroundStyle(Palette.ink)
+                Spacer()
+                Text("\(count)").foregroundStyle(.quiet)
+                Image(systemName: "chevron.right").foregroundStyle(.quiet)
+            }
+            .frame(minHeight: 50)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var settings: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Settings").textRole(.sectionTitle).foregroundStyle(Palette.ink)
@@ -228,24 +251,34 @@ struct MeView: View {
                 Toggle("Meal reminders", isOn: profileBinding(\.mealReminders))
                     .frame(minHeight: 50)
                 Divider()
-                NavigationLink(value: "never") {
-                    HStack {
-                        Text("Never list").foregroundStyle(Palette.ink)
-                        Spacer()
-                        Text("\(model.neverList.words.count)").foregroundStyle(Palette.secondary)
-                        Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
-                    }
-                    .frame(minHeight: 50)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
+                wordsRow("never", ScreenLines.neverList, count: model.neverList.words.count)
                 Divider()
+                // Only the hunt uses this list, so a build without the hunt has no row.
+                if model.hunt.deployment != nil {
+                    wordsRow("notKeen", ScreenLines.notKeenOn, count: model.dislikeList.words.count)
+                    Divider()
+                }
+                // N13 route 2: on once the owner has pasted the key. A build without the hunt's ID has no row.
+                if model.hunt.deployment != nil {
+                    NavigationLink(value: "hunt") {
+                        HStack {
+                            Text(ScreenLines.weeklyHunt).foregroundStyle(Palette.ink)
+                            Spacer()
+                            Text(model.huntOn ? "On" : "Off").foregroundStyle(.quiet)
+                            Image(systemName: "chevron.right").foregroundStyle(.quiet)
+                        }
+                        .frame(minHeight: 50)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    Divider()
+                }
                 // DR-28: AI cost lives here, not on the Me page itself.
                 NavigationLink(value: "aiUse") {
                     HStack {
                         Text(ScreenLines.aiUse).foregroundStyle(Palette.ink)
                         Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                        Image(systemName: "chevron.right").foregroundStyle(.quiet)
                     }
                     .frame(minHeight: 50)
                     .contentShape(.rect)
@@ -279,9 +312,13 @@ struct MeView: View {
     }
 }
 
-/// The "never" list (D14): words that block a food everywhere it is suggested. Logging still works.
-struct NeverListView: View {
-    @Environment(AppModel.self) private var model
+/// The "never" list (D14): words that block a food everywhere it is suggested; logging still works. And "Not keen on"
+/// (owner, 11 December 2026): words the weekly hunt leaves out as a main ingredient.
+struct FoodWordsView: View {
+    let title: String
+    let words: [String]
+    let add: (String) -> Void
+    let remove: (String) -> Void
     @State private var word = ""
 
     var body: some View {
@@ -290,30 +327,30 @@ struct NeverListView: View {
                 HStack {
                     TextField("Food or ingredient", text: $word)
                         .submitLabel(.done)
-                        .onSubmit(add)
-                    Button("Add", action: add).disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .onSubmit(addWord)
+                    Button("Add", action: addWord).disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .listRowBackground(Palette.surface)
+            .boxRow()
             Section {
-                ForEach(model.neverList.words, id: \.self) { word in
+                ForEach(words, id: \.self) { word in
                     Text(word)
                         .swipeActions {
-                            Button("Remove", role: .destructive) { model.removeNever(word) }
+                            Button("Remove", role: .destructive) { remove(word) }
                         }
                 }
             }
-            .listRowBackground(Palette.surface)
+            .boxRow()
         }
         .textRole(.body)
         .scrollContentBackground(.hidden)
-        .background(Palette.background)
-        .navigationTitle("Never list")
+        .dayPage()
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func add() {
-        model.addNever(word)
+    private func addWord() {
+        add(word)
         word = ""
     }
 }

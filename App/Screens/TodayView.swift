@@ -7,6 +7,7 @@ import SwiftUI
 /// fold, things to tap below it (the owner's choice B).
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dayColours) private var dayColours
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var typeIt = false
@@ -14,6 +15,8 @@ struct TodayView: View {
     @State private var sheet: CheckItem?
     @State private var weightSheet = false
     @State private var mealSheet: MealSheet.Route?
+    /// A weekly idea just copied, or copied before (DR-8).
+    @State private var recipe: RecipeRoute?
 
     enum Shape: Equatable { case closed, open, laptop(CGRect) }
 
@@ -29,17 +32,14 @@ struct TodayView: View {
                     .smoothChange(shape)
             }
             .background {
-                ZStack(alignment: .top) {
-                    Palette.background
-                    GlowBackground(time: model.now, calendar: model.calendar)
-                }
-                .ignoresSafeArea()
+                GlowBackground(allDay: true).ignoresSafeArea()
             }
             .navigationDestination(for: FoodDay.self) { day in
                 // Today's own line opens what was logged (DR-13); a coming day opens its plan (DR-3).
                 if day <= model.today { LoggedDayView(day: day) } else { PlanDayView(day: day) }
             }
             .navigationDestination(for: LoggedRoute.self) { LoggedDayView(day: $0.day) }
+            .navigationDestination(item: $recipe) { RecipeView(id: $0.id) }
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $typeIt) { TypeItView() }
@@ -82,7 +82,7 @@ struct TodayView: View {
                 }
                 .safeAreaInset(edge: .bottom) { bottom }
             } secondary: {
-                column { DayHalf(sheet: $sheet) }
+                column { DayHalf(sheet: $sheet) { recipe = RecipeRoute(id: $0) } }
             }
             .arrangementViewStyle(.split.axes(.horizontal))
         case .laptop(let fold):
@@ -205,10 +205,10 @@ struct TodayView: View {
                     Text(Words.short(entry.name)).textRole(.detail).fontWeight(.semibold)
                         .foregroundStyle(Palette.ink)
                         .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-                    Text(Words.grams(entry.grams)).textRole(.small).foregroundStyle(Palette.secondary)
+                    Text(Words.grams(entry.grams)).textRole(.small).foregroundStyle(dayColours.quiet)
                 }
                 .padding(.leading, 4).padding(.trailing, 14).padding(.vertical, 4)
-                .background(Palette.surface, in: .capsule)
+                .background(.box, in: .capsule)
                 .overlay(Capsule().strokeBorder(Palette.edge, lineWidth: 1))
             }
         }
@@ -259,7 +259,7 @@ struct NumbersLine: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !targetsOn { Text("Eaten today").textRole(.small).foregroundStyle(Palette.secondary) }
+            if !targetsOn { Text("Eaten today").textRole(.small).foregroundStyle(.quiet) }
             AdaptiveStack(spacing: 16) {
                 ForEach(status.numbers, id: \.nutrient) { number in
                     column(number)
@@ -281,10 +281,10 @@ struct NumbersLine: View {
                 Text(Words.number(number.eaten, digits: digits)).textRole(.headline).foregroundStyle(Palette.ink)
                     .contentTransition(.numericText(value: number.eaten))
                 if let target = number.target {
-                    Text(" / " + Words.number(target)).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(" / " + Words.number(target)).textRole(.detail).foregroundStyle(.quiet)
                 }
                 if number.nutrient != .energyKcal {
-                    Text(" g").textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(" g").textRole(.detail).foregroundStyle(.quiet)
                 }
             }
             if let target = number.target, target > 0 {
@@ -297,7 +297,7 @@ struct NumbersLine: View {
                 }
                 .frame(height: 4)
             }
-            Text(unit).textRole(.small).foregroundStyle(Palette.secondary)
+            Text(unit).textRole(.small).foregroundStyle(.quiet)
         }
         .frame(maxWidth: textSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -357,7 +357,7 @@ struct NowCardView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("What do I eat now?", systemImage: "sparkle")
                         .textRole(.small)
-                        .foregroundStyle(Palette.secondary)
+                        .foregroundStyle(.quiet)
                     content(card.state)
                     if part == .whole {
                         notRead(card.mealsNotRead)
@@ -412,7 +412,7 @@ struct NowCardView: View {
             Text(ScreenLines.addFoods).textRole(.answer).foregroundStyle(Palette.ink)
             // DR-30: no second "Type it" here; the one at the bottom is a thumb away.
             Text("\(model.myFoods.count) of \(AppModel.ownFoodsForIdeas) foods")
-                .textRole(.detail).foregroundStyle(Palette.secondary)
+                .textRole(.detail).foregroundStyle(.quiet)
                 .contentTransition(.numericText())
         case .off:
             EmptyView()
@@ -438,7 +438,7 @@ struct NowCardView: View {
     private func answerText(_ line: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(line).textRole(.answer).foregroundStyle(Palette.ink)
-            if let detail { Text(detail).textRole(.detail).foregroundStyle(Palette.secondary) }
+            if let detail { Text(detail).textRole(.detail).foregroundStyle(.quiet) }
         }
         .id(line + (detail ?? ""))
         .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
@@ -480,7 +480,7 @@ struct WeightSheet: View {
                         .keyboardType(.decimalPad)
                         .textRole(.answer)
                         .fixedSize()
-                    Text("kg").textRole(.headline).foregroundStyle(Palette.secondary)
+                    Text("kg").textRole(.headline).foregroundStyle(.quiet)
                 }
                 Spacer()
                 Button("Save") {
@@ -491,7 +491,7 @@ struct WeightSheet: View {
                 .disabled(!(kilograms.map(HealthRanges.weightKg.contains) ?? false))
             }
             .padding(16)
-            .background(Palette.background)
+            .dayPage()
             .navigationTitle("Weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -501,6 +501,7 @@ struct WeightSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .halfSheet()
         .onAppear { kilograms = model.ruleProfile?.weightKg }
     }
 }

@@ -84,7 +84,7 @@ struct CheckAndLogView: View {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                    Text(sourceLine).textRole(.detail).foregroundStyle(Palette.secondary)
+                    Text(sourceLine).textRole(.detail).foregroundStyle(.quiet).onPage()
                 }
                 if case .new = item, let packet, packet.portionGrams <= 0 { packSize(packet) }
                 AmountField(grams: $grams, portion: portion, typing: $typing)
@@ -103,8 +103,8 @@ struct CheckAndLogView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(Palette.background) }
-        .background(Palette.background)
+        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
+        .dayPage()
         .onAppear(perform: start)
     }
 
@@ -133,7 +133,7 @@ struct CheckAndLogView: View {
         let estimated = packet.estimatedNutrients.compactMap(Nutrient.init(rawValue:))
         let unclear = packet.unclearNutrients.compactMap(Nutrient.init(rawValue:))
         if !estimated.isEmpty {
-            Text(Words.estimated(estimated)).textRole(.detail).foregroundStyle(Palette.secondary)
+            Text(Words.estimated(estimated)).textRole(.detail).foregroundStyle(.quiet)
         }
         if !unclear.isEmpty { WarningLine(text: Words.unclear(unclear)) }
         if !packet.vitaminsFrom.isEmpty {
@@ -238,7 +238,7 @@ struct AmountField: View {
                     .textRole(.answer)
                     .foregroundStyle(Palette.ink)
                     .fixedSize()
-                Text("g").textRole(.headline).foregroundStyle(Palette.secondary)
+                Text("g").textRole(.headline).foregroundStyle(.quiet)
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -278,7 +278,7 @@ struct ChipButtonStyle: ButtonStyle {
             .foregroundStyle(selected ? Palette.onAction : Palette.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(selected ? Palette.action : Palette.surface, in: .capsule)
+            .background(.box(when: !selected, else: Palette.action), in: .capsule)
             .overlay(Capsule().strokeBorder(selected ? .clear : Palette.edge, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
@@ -299,6 +299,6 @@ struct CheckAndLogSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Palette.background)
+        .halfSheet()
     }
 }

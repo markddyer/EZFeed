@@ -11,7 +11,7 @@ struct PlanDayView: View {
             VStack(alignment: .leading, spacing: 16) { PlanDayContent(day: day) }
                 .padding(16)
         }
-        .background(Palette.background)
+        .dayPage()
         .navigationTitle(PlanDayContent.title(day, model))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -37,7 +37,7 @@ struct PlanDayContent: View {
                     Text("\(eaten.count) eaten: " + eaten.map { Words.short($0.name) }.joined(separator: " · "))
                         .textRole(.detail).foregroundStyle(Palette.ink).lineLimit(1)
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").foregroundStyle(Palette.secondary)
+                    Image(systemName: "chevron.right").foregroundStyle(.quiet)
                 }
                 .surface(padding: 14)
             }
