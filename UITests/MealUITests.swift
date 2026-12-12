@@ -81,11 +81,19 @@ final class MealUITests: XCTestCase {
         button("Tuna sandwich").tap()
         XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
         app.buttons["Delete"].tap()
-        XCTAssertTrue(button("Tuna sandwich").waitForNonExistence(timeout: 5))
+        // Undo stays 5 seconds (DR-7), so it is tapped first. CI, 12 December 2026: on GitHub's machines checking the
+        // row first took 13 seconds, and Undo had gone.
         app.buttons["Undo"].tap()
         XCTAssertTrue(button("Tuna sandwich").waitForExistence(timeout: 5))
         app.tabBars.buttons["Eat"].tap()
         XCTAssertTrue(app.staticTexts["1 meal not read yet."].waitForExistence(timeout: 5))
+        // Delete with no Undo: the waiting meal goes.
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(button("Tuna sandwich").waitForExistence(timeout: 5))
+        button("Tuna sandwich").tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 5))
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(button("Tuna sandwich").waitForNonExistence(timeout: 10))
     }
 
     func test_part7_theFridgeGivesIdeasToLog() {

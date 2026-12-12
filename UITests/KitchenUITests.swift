@@ -13,11 +13,13 @@ final class KitchenUITests: XCTestCase {
         app.launch()
     }
 
-    /// The simulator may ask for the camera when the scan loop opens; either answer is fine here.
+    /// The simulator asks for the camera when the scan loop opens (setUp resets the answer); either answer is fine
+    /// here. CI, 12 December 2026: on GitHub's machines the question came after 2 seconds and then caught the "Done"
+    /// tap, so the test waits up to 10 (here it comes at once).
     private func dismissCameraQuestion() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let alert = springboard.alerts.firstMatch
-        if alert.waitForExistence(timeout: 2) {
+        if alert.waitForExistence(timeout: 10) {
             let allow = alert.buttons.matching(identifier: "Allow").firstMatch
             (allow.exists ? allow : alert.buttons.firstMatch).tap()
         }
