@@ -14,7 +14,7 @@ on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 
 the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
 Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
 recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
-History and progress: `docs/status.md`.
+The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
 
