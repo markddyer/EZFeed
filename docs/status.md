@@ -22,7 +22,9 @@ photographs a label on the phone.
 Fixed after GitHub's tap-through tests ran out of time (since the time-of-day colours came back): the glow drifts all
 the time, so on GitHub's slower machines the app never went still and a test waited 60 seconds at each tap. Under a
 fixed clock (`-clock`: EZFeedDev's tests and screenshots only) the glow now stands still, as with Reduce Motion. The
-real app is not changed.
+real app is not changed. That was not the whole cause: GitHub's next run still waited 60 seconds at each open menu
+("More", "Share"), so two long tests took 2 to 2.5 minutes, over GitHub's limit of 2 minutes a test. The limit is now
+5 minutes (`.github/workflows/ci.yml`); a test that really hangs still ends there, and the log names it.
 
 ## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
 
