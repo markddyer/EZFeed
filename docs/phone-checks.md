@@ -1,0 +1,49 @@
+# Phone checks for build steps 3 to 7
+
+Things to try on the phone (EZFeed Dev) over the next few days. Tick each one when it works. If one goes wrong, tell
+Claude which one and what you saw. Claude can read the app's own log on the phone (not your food log or photos).
+
+Written 12 December 2026. Steps 3 to 7 are built and tested on the Mac; these checks are the last part of each step.
+
+## Step 3: barcodes and label photos
+
+- [ ] **Scan a packet.** Eat > Log food > Scan, then point at a barcode. The food shows with "Saved to My foods".
+- [ ] **A packet the scan does not find.** Photograph its nutrition table, then its ingredients. The food shows with
+  its values. Get close, so the table fills the screen.
+- [ ] **A label that can't be read.** If it says "Can't read the label.", tap "Photograph again" and try once more.
+  Tell Claude if the second photo fails too.
+
+## Step 4: copying a recipe
+
+- [ ] **Copy a recipe from a UK site.** Recipes > Paste a link, paste it, then Copy recipe. The recipe shows with
+  its own photo and its values per serving.
+- [ ] **Search UK packets.** In a copied recipe, tap one ingredient line, then Search UK packets. Pick a packet for
+  that line.
+- [ ] **Share from Safari.** Open a recipe page in Safari, tap Share, then EZFeed. Open EZFeed: the recipe is there.
+
+## Step 5: the week plan and the shopping list
+
+- [ ] **The Plan tab.** Look at it with the phone closed, then open.
+- [ ] **Swap.** Tap Swap on a meal. You get three choices, then a line with Undo.
+- [ ] **Shopping list to Reminders.** Shopping > Add to Reminders. The list shows in the Reminders app.
+- [ ] **Sunday's plan.** After Sunday 18:00, Plan shows next week.
+- [ ] **"Move to fridge".** When a frozen portion is planned, a notice says when to move it to the fridge.
+
+## Step 6: typed meals and the fridge photo
+
+- [ ] **Type a real meal.** Eat > Log food > Type it, then "Read this meal". Check each food, then log the meal.
+- [ ] **Type a meal with no signal.** Turn on Airplane Mode, then type a meal. It waits on Today. Turn Airplane Mode
+  off: it is read.
+- [ ] **Ideas from my fridge.** Take one photo of the inside of your fridge. You get the foods found and up to
+  3 ideas.
+
+## Step 7: the weekly recipe hunt
+
+- [ ] **The first hunt by the timer.** After Sunday 13 December, 16:10, Recipes > "New this week" shows new ideas,
+  each with its own photo.
+- [ ] **Save an idea.** Tap one, then save it. It is copied and checked, like a recipe from a link.
+
+## Already known (no need to report)
+
+- In the laptop pose, the fold cuts the meal card's second line until you scroll.
+- How long a week's plan takes: Claude reads it from the app's log (`WEEK_PLANNED`).

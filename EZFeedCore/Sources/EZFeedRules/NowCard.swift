@@ -51,7 +51,7 @@ public struct NowCandidate: Sendable, Equatable {
 
 public struct NowCard: Sendable, Equatable {
     public enum State: Sendable, Equatable {
-        /// The best answers, best first: "Ate it" logs the first; "Something else" steps through the rest (up to 3).
+        /// The best answers, best first: "Ate it" logs the first; "Something else" lists the others (up to 3, DR-31).
         case suggest([NowCandidate])
         /// E33: every gap is zero: "On track." then "If hungry:" and the lightest liked food that fits.
         case onTrack(ifHungry: NowCandidate?)
@@ -225,6 +225,6 @@ public struct NowCard: Sendable, Equatable {
         let ranked = fits.map { ($0, score($0)) }.sorted {
             ($1.1, energy($0.0), $0.0.food.name) < ($0.1, energy($1.0), $1.0.food.name)
         }
-        return NowCard(state: .suggest(Array(ranked.prefix(3).map(\.0))), mealsNotRead: mealsNotRead)
+        return NowCard(state: .suggest(Array(ranked.prefix(4).map(\.0))), mealsNotRead: mealsNotRead)
     }
 }

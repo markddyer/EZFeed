@@ -2,7 +2,7 @@ import EZFeedAI
 import EZFeedRules
 import SwiftUI
 
-/// The Food tab's way to a recipe.
+/// The way to a recipe's page.
 struct RecipeRoute: Hashable {
     let id: UUID
 }
@@ -13,22 +13,13 @@ struct CopyStart: Identifiable {
     let link: String
 }
 
-/// A recipe in the Food tab (DR-4): photo, name, then hands-on minutes and lazy score, or the check's state.
+/// A recipe in My recipes (DR-4): photo, name, then hands-on minutes and lazy score, or the check's state.
 struct RecipeRow: View {
     let record: RecipeRecord
 
     var body: some View {
         HStack(spacing: 12) {
-            if let data = record.photo, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 36, height: 36)
-                    .clipShape(.rect(cornerRadius: 10))
-                    .accessibilityHidden(true)
-            } else {
-                FoodThumb(name: record.name)
-            }
+            FoodThumb(name: record.name, food: record.ref)
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.name.isEmpty ? Words.site(record.link) : record.name)
                     .textRole(.headline)
@@ -36,11 +27,12 @@ struct RecipeRow: View {
                     .lineLimit(2)
                 Text(detail)
                     .textRole(.detail)
-                    .foregroundStyle(.quiet(when: record.state == .checked, else: Palette.cautionText))
+                    .foregroundStyle(.quiet)
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right").foregroundStyle(.quiet)
         }
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(.rect)
     }
@@ -51,7 +43,7 @@ struct RecipeRow: View {
         case .checked:
             var parts: [String] = []
             if record.handsOnMinutes > 0 { parts.append(Words.handsOn(record.handsOnMinutes)) }
-            parts.append(Words.lazyScore(record.lazyScore))
+            parts.append(Words.lazy(record.lazyScore))
             return parts.joined(separator: " · ")
         case .notChecked: return ScreenLines.notChecked
         case .notRead: return ScreenLines.notRead
@@ -181,7 +173,7 @@ struct RecipeView: View {
                         .labelStyle(TrailingIcon())
                 }
                 .textRole(.detail)
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .colouredOnPage()
             }
         }
@@ -222,8 +214,8 @@ struct RecipeView: View {
                         }
                         Spacer()
                         if !record.fixes.isEmpty {
-                            Text("See fixes").foregroundStyle(Palette.action)
-                            Image(systemName: "chevron.right").foregroundStyle(Palette.action)
+                            Text("See fixes").foregroundStyle(Palette.link)
+                            Image(systemName: "chevron.right").foregroundStyle(Palette.link)
                         }
                     }
                     .textRole(.headline)
@@ -277,7 +269,7 @@ struct RecipeView: View {
                 Image(systemName: "chevron.up.chevron.down")
             }
             .textRole(.body)
-            .foregroundStyle(Palette.action)
+            .foregroundStyle(Palette.link)
             .frame(minHeight: 44)
         }
     }
@@ -352,7 +344,7 @@ struct RecipeView: View {
                 }
                 .textRole(.body)
                 .frame(minHeight: 36)
-                if nutrient != Nutrient.label.last { Divider() }
+                if nutrient != Nutrient.label.last { RowLine() }
             }
         }
         .surface(padding: 14)
@@ -374,7 +366,7 @@ struct RecipeView: View {
                 }
                 .textRole(.body)
                 .frame(minHeight: 36)
-                if nutrient != Nutrient.label.last { Divider() }
+                if nutrient != Nutrient.label.last { RowLine() }
             }
         }
         .surface(padding: 14)
@@ -535,7 +527,7 @@ struct Chip: View {
     var body: some View {
         Text(text)
             .textRole(.detail)
-            .foregroundStyle(tappable ? Palette.action : Palette.ink)
+            .foregroundStyle(tappable ? Palette.link : Palette.ink)
             .padding(.horizontal, 12)
             .frame(minHeight: 32)
             .background(.box, in: .capsule)

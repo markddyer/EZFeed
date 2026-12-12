@@ -2,8 +2,8 @@ import EZFeedAI
 import EZFeedRules
 import SwiftUI
 
-/// "New this week" (DR-4, DR-8, approved mockup panels 3 and 4): the weekly hunt's ideas, each with its reason and
-/// "Copy". In the Food tab, and on the open Today's right half. Nothing while the hunt is off.
+/// "New this week" (DR-4, DR-31, DR-33): the weekly hunt's ideas as big cards that scroll sideways, each with its
+/// reason and "Save". Only whole cards show, with arrows and dots under them. Nothing while the hunt is off.
 struct NewThisWeekSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
@@ -11,13 +11,26 @@ struct NewThisWeekSection: View {
     let open: (UUID) -> Void
     @State private var copying: CopyStart?
     @State private var previewing: HuntIdea?
+    /// Each idea's photo from its page, by link.
+    @State private var photos: [String: UIImage] = [:]
+    /// The first card on the screen, by link.
+    @State private var shown: String?
+    @State private var width: CGFloat = 0
+
+    /// DR-33: whole cards across the column. One on the closed phone, two in the laptop pose, four across the open
+    /// phone (an even number round the fold, as the HIG asks). Owner, 11 Dec 2026: never half a card.
+    static func across(_ width: CGFloat) -> Int { width >= 760 ? 4 : width >= 520 ? 2 : 1 }
 
     var body: some View {
         if let new = model.newThisWeek {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text(Words.newThisWeek(new)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 if !new.ideas.isEmpty {
-                    RowList(items: new.ideas) { row($0) }
+                    if textSize.isAccessibilitySize {
+                        VStack(spacing: 12) { ForEach(new.ideas) { card($0, photo: 180) } }
+                    } else {
+                        cards(new.ideas)
+                    }
                 }
                 if new.first, model.hunt.problem != .badKey { StateLine(text: ScreenLines.firstIdeas) }
                 if model.hunt.problem == .badKey {
@@ -30,51 +43,134 @@ struct NewThisWeekSection: View {
                 RecipeCopyView(link: start.link, startNow: true, opened: open)
             }
             .sheet(item: $previewing) { IdeaPreview(idea: $0, opened: open) }
+            .task(id: new.ideas.map(\.link)) { await loadPhotos(new.ideas) }
         }
     }
 
-    private func row(_ idea: HuntIdea) -> some View {
+    private func cards(_ ideas: [HuntIdea]) -> some View {
+        let across = Self.across(width)
+        return VStack(spacing: 8) {
+            // To the column's own edges, not further: never under the tab bar (D12, DR-8). Scrolling cards may cross
+            // the fold (Apple, Duo design talk).
+            // The gap is wider than the page's edge (16), so no strip of the next card shows.
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 20) {
+                    ForEach(ideas) {
+                        card($0, photo: across == 1 ? 180 : 128)
+                            .containerRelativeFrame(.horizontal, count: across, spacing: 20)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned(limitBehavior: across == 1 ? .alwaysByOne : .automatic))
+            .scrollPosition(id: $shown, anchor: .leading)
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .sidewaysRow()
+            if ideas.count > across { pager(ideas, across: across) }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    /// DR-33 (owner, 11 Dec 2026): arrows, so it is clear the cards move; a dot for each place.
+    private func pager(_ ideas: [HuntIdea], across: Int) -> some View {
+        let places = ideas.count - across + 1
+        let at = min(ideas.firstIndex { $0.id == shown } ?? 0, places - 1)
+        return HStack(spacing: 12) {
+            arrow(ScreenLines.previousIdea, "chevron.left", on: at > 0) { go(to: ideas[at - 1].id) }
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                ForEach(0..<places, id: \.self) { place in
+                    Capsule()
+                        .fill(Palette.ink.opacity(place == at ? 1 : 0.25))
+                        .frame(width: place == at ? 18 : 7, height: 7)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(Words.place(at + 1, of: places))
+            Spacer(minLength: 0)
+            arrow(ScreenLines.nextIdea, "chevron.right", on: at < places - 1) { go(to: ideas[at + 1].id) }
+        }
+        .animation(.smooth, value: at)
+    }
+
+    private func arrow(_ name: String, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(name, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .textRole(.headline)
+            .foregroundStyle(Palette.ink)
+            .frame(width: 44, height: 44)
+            .background(.box, in: .circle)
+            .contentShape(.circle)
+            .disabled(!on)
+            .opacity(on ? 1 : 0.35)
+    }
+
+    private func go(to link: String) {
+        withAnimation(.smooth) { shown = link }
+    }
+
+    /// One at a time, so the cards fill in as each photo comes.
+    private func loadPhotos(_ ideas: [HuntIdea]) async {
+        for idea in ideas where photos[idea.link] == nil {
+            guard !Task.isCancelled else { return }
+            if let data = await model.ideaPhoto(idea), let image = PhotoTiles.image(idea.link, data: data, pixels: 900) {
+                withAnimation(.smooth) { photos[idea.link] = image }
+            }
+        }
+    }
+
+    /// A copied idea has its own saved photo; else the one from its page.
+    private func photo(_ idea: HuntIdea, copied: RecipeRecord?) -> UIImage? {
+        if let copied, let data = copied.photo { return PhotoTiles.image(copied.id, data: data, pixels: 900) }
+        return photos[idea.link]
+    }
+
+    private func card(_ idea: HuntIdea, photo height: CGFloat) -> some View {
         let copied = URL(string: idea.link).flatMap(model.recipe(forLink:))
-        // DR-22: at the accessibility text sizes the button sits under the words, so no word is broken.
-        return AdaptiveStack(spacing: 12) {
+        return VStack(alignment: .leading, spacing: 0) {
             // Owner, 11 Dec 2026: a tap on the idea shows it before it is copied.
             Button {
                 if let copied { open(copied.id) } else { previewing = idea }
             } label: {
-                HStack(spacing: 12) {
-                    if !textSize.isAccessibilitySize { FoodThumb(name: idea.name) }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(idea.name).textRole(.headline).foregroundStyle(Palette.ink)
-                        HStack(spacing: 4) {
-                            Text(idea.reason.isEmpty ? Words.site(idea.link) : idea.reason)
-                            Image(systemName: "chevron.right").imageScale(.small)
-                        }
-                        .textRole(.detail).foregroundStyle(.quiet)
-                    }
-                    .multilineTextAlignment(.leading)
-                    if !textSize.isAccessibilitySize { Spacer(minLength: 8) }
+                VStack(alignment: .leading, spacing: 12) {
+                    WidePicture(photo: photo(idea, copied: copied), name: idea.name, height: height)
+                    Text(idea.name).textRole(.headline).foregroundStyle(Palette.ink)
+                        // The cards stay as high as each other.
+                        .lineLimit(textSize.isAccessibilitySize ? 8 : 2, reservesSpace: !textSize.isAccessibilitySize)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14)
                 }
-                .frame(minHeight: 48)
                 .contentShape(.rect)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel((copied == nil ? ScreenLines.preview + " " : "") + idea.name)
             .accessibilityValue(idea.reason)
-            // E19: the owner's tap copies it. E16: a copied one opens.
-            Button(copied == nil ? ScreenLines.copy : ScreenLines.open) {
-                if let copied { open(copied.id) } else { copying = CopyStart(link: idea.link) }
+            AdaptiveStack(spacing: 10) {
+                Text(idea.reason.isEmpty ? Words.site(idea.link) : idea.reason)
+                    .textRole(.detail).foregroundStyle(.quiet)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // E19: the owner's tap copies it. E16: a copied one opens.
+                Button(copied == nil ? ScreenLines.save : ScreenLines.open) {
+                    if let copied { open(copied.id) } else { copying = CopyStart(link: idea.link) }
+                }
+                .buttonStyle(CapsuleButtonStyle())
+                .fixedSize()
+                .accessibilityLabel((copied == nil ? ScreenLines.save : ScreenLines.open) + " " + idea.name)
             }
-            .buttonStyle(CapsuleButtonStyle())
-            .fixedSize()
             .frame(minHeight: 44)
-            .accessibilityLabel((copied == nil ? ScreenLines.copy : ScreenLines.open) + " " + idea.name)
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            .padding(.bottom, 12)
         }
-        .padding(.vertical, 4)
-        .frame(minHeight: 56)
+        .clipShape(.rect(cornerRadius: 22))
+        .surface(padding: 0)
     }
 }
 
 /// Owner, 11 December 2026: an idea's photo, time, servings, ingredients and method, as its page gives them, before
-/// "Copy". The figures here are the page's; the app's own come with the copy (N1).
+/// "Save". The figures here are the page's; the app's own come with the copy (N1).
 struct IdeaPreview: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -128,7 +224,7 @@ struct IdeaPreview: View {
                     Label(Words.site(idea.link), systemImage: "arrow.up.right").labelStyle(TrailingIcon())
                 }
                 .textRole(.detail)
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .colouredOnPage()
             }
         }
@@ -154,7 +250,7 @@ struct IdeaPreview: View {
 
     private var copyButton: some View {
         let copied = URL(string: idea.link).flatMap(model.recipe(forLink:))
-        return Button(copied == nil ? ScreenLines.copyRecipe : ScreenLines.open) {
+        return Button(copied == nil ? ScreenLines.save : ScreenLines.open) {
             if let copied {
                 dismiss()
                 opened(copied.id)
@@ -191,8 +287,8 @@ struct HuntSettingsView: View {
     static let keysPage = URL(string: "https://platform.claude.com/keys/api-keys")!
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        SubPage(title: ScreenLines.weeklyRecipes) {
+            Group {
                 if model.huntOn {
                     HStack {
                         Text("Next hunt").foregroundStyle(Palette.ink)
@@ -201,9 +297,16 @@ struct HuntSettingsView: View {
                             .foregroundStyle(.quiet)
                     }
                     .textRole(.body)
-                    .frame(minHeight: 50)
-                    .surface(padding: 14)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 52)
+                    .surface(padding: 0)
                 }
+                // Only the hunt uses this list (owner, 11 December 2026).
+                NavigationLink(value: MeRoute.notKeen) {
+                    MeLine(title: ScreenLines.notKeenOn, value: "\(model.dislikeList.words.count)")
+                }
+                .buttonStyle(.plain)
+                .surface(padding: 0)
                 if !model.huntOn || model.hunt.problem == .badKey { keyField }
                 if working {
                     ProgressView()
@@ -218,11 +321,7 @@ struct HuntSettingsView: View {
                     .disabled(working)
                 }
             }
-            .padding(16)
         }
-        .dayPage()
-        .navigationTitle(ScreenLines.weeklyHunt)
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder private var keyField: some View {
@@ -267,6 +366,9 @@ extension Words {
         return count > 0 && count < Hunt.shown && !new.nothingNew ? "\(count) new this week" : "New this week"
     }
 
+    /// DR-33: where the new cards are, for VoiceOver: "2 of 5".
+    static func place(_ place: Int, of places: Int) -> String { "\(place) of \(places)" }
+
     static func hunt(_ problem: HuntProblem) -> String {
         switch problem {
         case .noSignal: "No signal."
@@ -309,10 +411,10 @@ extension ScreenLines {
     static let firstIdeas = "First ideas Sunday."
     static let noNewIdeas = "No new ideas this week."
     static let huntKey = "Hunt key not accepted. See Me."
-    static let copy = "Copy"
+    static let save = "Save"
     static let open = "Open"
     static let preview = "Preview"
-    static let weeklyHunt = "Weekly hunt"
+    static let weeklyRecipes = "Weekly recipes"
     static let huntTime = "Sunday 16:00"
     static let huntPaused = "Paused"
     static let turnOn = "Turn on"
@@ -322,7 +424,10 @@ extension ScreenLines {
     // Owner, 11 Dec 2026: foods the hunt leaves out, softer than the "never" list.
     static let notKeenOn = "Not keen on"
     static let neverList = "Never list"
+    // DR-33: the arrows under the new cards (VoiceOver names; the arrows show no words).
+    static let previousIdea = "Previous idea"
+    static let nextIdea = "Next idea"
 
-    static let huntLines = [firstIdeas, noNewIdeas, huntKey, copy, open, preview, weeklyHunt, huntTime, huntPaused, turnOn, turnOff,
-                            turnOffThere, makeKey, notKeenOn, neverList]
+    static let huntLines = [firstIdeas, noNewIdeas, huntKey, save, open, preview, weeklyRecipes, huntTime, huntPaused, turnOn, turnOff,
+                            turnOffThere, makeKey, notKeenOn, neverList, previousIdea, nextIdea]
 }

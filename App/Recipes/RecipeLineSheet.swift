@@ -124,7 +124,7 @@ struct RecipeLineSheet: View {
                         HStack {
                             FoodRow(food: food)
                             if food.id.choiceID == foodID {
-                                Image(systemName: "checkmark").foregroundStyle(Palette.action)
+                                Image(systemName: "checkmark").foregroundStyle(Palette.link)
                             }
                         }
                     }

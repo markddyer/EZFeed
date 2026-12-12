@@ -28,6 +28,8 @@ enum LabelRead {
     case read(FoodRecord)
     /// Saved against the barcode, "Reading later"; tried again when signal returns.
     case later(FoodRecord)
+    /// DR-34: the AI saw the photo and found no values, or 3 tries failed: "Can't read the label."
+    case unreadable(FoodRecord)
 }
 
 /// One food found in the first-run kitchen list (DR-11), ticked by default.
@@ -214,11 +216,15 @@ extension AppModel {
     // MARK: Label photo (Part 5, E32, N12)
 
     /// Reads a label photo. The photos are saved against the barcode first, so no signal (or any N12 failure) leaves
-    /// "Reading later" and a try when signal returns.
-    func readLabel(barcode: String?, photo: Data, ingredients: Data?) async -> LabelRead {
+    /// "Reading later" and a try when signal returns. DR-34: `existing` is a label photographed again; its new photos
+    /// replace the old ones.
+    func readLabel(barcode: String?, photo: Data, ingredients: Data?, into existing: FoodRecord? = nil) async
+        -> LabelRead {
         let ref: FoodRef = barcode.map { .packet(barcode: $0) } ?? .own(UUID())
         let record: FoodRecord
-        if let saved = savedFood(for: ref) {
+        if let existing {
+            record = existing
+        } else if let saved = savedFood(for: ref) {
             record = saved
         } else {
             record = FoodRecord()
@@ -240,7 +246,7 @@ extension AppModel {
 
     /// N12: when signal returns, waiting labels are read again; automatic tries stop after 3.
     func retryWaitingReads() async {
-        for record in myFoods where record.readingLater && record.labelTries < 3 {
+        for record in myFoods where record.readingLater && !record.labelGivenUp {
             _ = await read(record)
         }
     }
@@ -252,14 +258,24 @@ extension AppModel {
         defer { busyBarcodes.remove(key) }
         let photos = [photo] + (record.ingredientsPhoto.map { [$0] } ?? [])
         let request = LabelPhotoRequest(photoCount: photos.count)
-        record.labelTries += 1
         let result = await gateway.run(.label(request, photos: photos)) { (reply: AIReply) -> Result<CheckedLabel, AICheckFailure> in
             guard case .label(let answer) = reply else { return .failure(AICheckFailure(.badAnswer, "shape")) }
             return LabelCheck.check(answer, end: .complete)
         }
         guard case .success(let label) = result else {
+            if case .failure(let failure) = result {
+                switch failure.code {
+                // N12: no signal waits for signal, as long as it takes, and uses no try.
+                case .noSignal: break
+                // DR-34 (owner, 11 December 2026): the AI saw the photo but it gave nothing to use. The same photo
+                // gives the same answer (3 tries, 3 alike), so it is not tried again.
+                case .checkFailed, .badAnswer: record.labelTries = FoodRecord.labelTryLimit
+                default: record.labelTries += 1
+                }
+            }
             persist()
-            return .later(record)
+            reload()
+            return record.labelGivenUp ? .unreadable(record) : .later(record)
         }
         if record.source.isEmpty { record.source = "labelPhoto" }
         fill(record, name: label.name, label: label.per100g, unclear: label.unclear, portion: label.portionGrams,

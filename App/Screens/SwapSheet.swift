@@ -72,7 +72,7 @@ struct SwapChoiceRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            FoodThumb(name: food.food.name)
+            FoodThumb(name: food.food.name, food: food.food.id, group: food.food.group)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.short(food.food.name)).textRole(.headline)
                     .foregroundStyle(.quiet(when: blocked != nil, else: Palette.ink))

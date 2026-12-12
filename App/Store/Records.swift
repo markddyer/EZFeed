@@ -81,7 +81,8 @@ import SwiftData
     var isDrink: Bool = false
     /// N8: the pack size in grams; 0 when unknown.
     var packGrams: Double = 0
-    /// N12: label photos saved and waiting to be read ("Reading later").
+    /// N12: label photos saved and waiting to be read ("Reading later"). DR-34: `labelTries` counts the tries that
+    /// failed with signal; at `labelTryLimit` the label is given up ("Can't read the label.").
     var readingLater: Bool = false
     /// N12: label reads tried; automatic tries stop after 3.
     var labelTries: Int = 0
@@ -350,4 +351,12 @@ extension LogRecord {
         kindRaw = entry.kind.rawValue
         ingredientsKnown = entry.ingredientsKnown
     }
+}
+
+// DR-34: not stored; worked out from `readingLater` and `labelTries`.
+extension FoodRecord {
+    static let labelTryLimit = 3
+
+    /// A label photo the app has stopped reading: "Can't read the label.", with "Photograph again".
+    var labelGivenUp: Bool { readingLater && labelTries >= Self.labelTryLimit }
 }

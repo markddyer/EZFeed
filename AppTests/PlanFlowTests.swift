@@ -114,6 +114,26 @@ struct PlanFlowTests {
         try breaksNothing(model)
     }
 
+    /// CI, 11 December 2026: lunch logged as something else while the week's first plan was made was planned too,
+    /// so Plan offered "Swap lunch" for a meal already eaten.
+    @Test func dr24_aMealEatenWhileTheWeekIsPlannedIsNotPlanned() async throws {
+        let model = await sampleModel(.week, clock: "2026-12-09T12:30")
+        #expect(model.plan.rows.isEmpty)
+        let week = Task { await model.planIfDue() }
+        while !model.plan.isPlanning { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(30))  // the search runs now, off the main thread (about 1 s)
+        #expect(model.plan.isPlanning)
+        let food = try #require(model.myFoods.map(\.food)
+            .max { ($0.per100g[.energyKcal] ?? 0) < ($1.per100g[.energyKcal] ?? 0) })
+        let kcal = try #require(food.per100g[.energyKcal])
+        model.log(food, grams: (60_000 / kcal).rounded(), via: "card") // about 600 kcal: a meal, not a bite
+        await week.value
+        await model.planSettled()
+        #expect(model.hasWeekPlan)
+        #expect(!model.rows(on: model.today).contains { $0.slot == .lunch })
+        #expect(model.rows(on: model.today).contains { $0.slot == .eveningMeal })
+    }
+
     // MARK: Swap and re-planning (DR-24, E54)
 
     /// Owner, 10 December 2026: a scanned food's new name shows on the plan and the shopping list too, and nothing
@@ -183,7 +203,7 @@ struct PlanFlowTests {
         let model = await plannedWeek()
         let row = try #require(model.upcoming.first { $0.day == model.today })
         let count = model.plan.rows.count
-        model.eat(row)
+        model.eat([row])
         await model.planSettled()
         let ticked = try #require(model.plan.rows.first { $0.id == row.id })
         #expect(model.isEaten(ticked))
@@ -243,7 +263,7 @@ struct PlanFlowTests {
         #expect(batch.cookedAt == model.now && batch.portions.count == 4 && batch.freezesWell)
         #expect(model.source(row) == .fridge(portion: 1, of: 4, batch: batch.id))
 
-        model.eat(try #require(model.plan.rows.first { $0.id == row.id }))
+        model.eat([try #require(model.plan.rows.first { $0.id == row.id })])
         await model.planSettled()
         #expect(model.stock[0].portions.map(\.place) == [.eaten, .fridge, .fridge, .fridge])
         #expect(model.cookedQuestions.isEmpty)

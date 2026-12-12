@@ -8,13 +8,15 @@ final class ScanUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app.resetAuthorizationStatus(for: .camera)
-        app.launchArguments = ["-sampleData", "day", "-openScreen", "today", "-clock", "2026-12-08T12:30"]
+        app.launchArguments = ["-sampleData", "day", "-clock", "2026-12-08T12:30"]
         app.launch()
     }
 
     func test_engT22_cameraRefusedShowsCameraOff() {
+        XCTAssertTrue(app.buttons["Log food"].waitForExistence(timeout: 15))
+        app.buttons["Log food"].tap()
         let scan = app.buttons["Scan"]
-        XCTAssertTrue(scan.waitForExistence(timeout: 15))
+        XCTAssertTrue(scan.waitForExistence(timeout: 5))
         scan.tap()
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")

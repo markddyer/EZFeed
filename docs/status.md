@@ -2,6 +2,93 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 11 December 2026: a label that can't be read says so (DR-34)
+
+The owner: a label photo said "Reading later" for hours. The phone's AI log showed 3 reads, each with a name and no
+values, so nothing was saved; after 3 tries the app stopped, but the row kept "Reading later".
+
+Built (owner's choice A):
+- No values found: "Can't read the label." at once, with "Photograph again" and "Done". The same photo is not sent
+  again. A label that used its 3 tries shows the same, and its food page has "Photograph again".
+- "Photograph again" replaces the label's photos; the food is saved once, not twice.
+- No signal uses no try: a label waits for signal as long as it takes.
+- Sharper label photos: the AI package caps a photo at about 1.15 million pixels, and the app already sent about
+  1.08 million. So the phone now keeps only the part with printed words (Apple's Vision, on the phone, free) before
+  it makes the photo smaller.
+
+Checked: label tests (PacketFlowTests, LabelPhotoTests: 20 pass, one with Vision on a drawn table). Left: the owner
+photographs a label on the phone.
+
+Fixed after GitHub's tap-through tests ran out of time (since the time-of-day colours came back): the glow drifts all
+the time, so on GitHub's slower machines the app never went still and a test waited 60 seconds at each tap. Under a
+fixed clock (`-clock`: EZFeedDev's tests and screenshots only) the glow now stands still, as with Reduce Motion. The
+real app is not changed. That was not the whole cause: GitHub's next run still waited 60 seconds at each open menu
+("More", "Share"), so two long tests took 2 to 2.5 minutes, over GitHub's limit of 2 minutes a test. The limit is now
+5 minutes (`.github/workflows/ci.yml`); a test that really hangs still ends there, and the log names it.
+
+## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
+
+The owner, on the phone: a colour for every tab "went a bit overboard"; the new recipes showed made pictures, not their
+own photos; Eat's card split its picture into three; and "New this week" cut off half a card.
+
+Built:
+- The five tabs stay. The colours follow the time of day again: blue mornings, then the day and evening colours, the
+  same on every screen. Eat and Today keep the glow all day.
+- Eat's card has one picture across its top: the recipe's own photo, else the food's picture.
+- A new recipe's card loads the photo from the recipe's page. The phone keeps it in its cache folder (not iCloud).
+- "New this week" shows only whole cards: one on the closed phone (the owner's pick: A, with arrows and dots), two in
+  the laptop pose, four across the open phone. Open, the page is one column: the cards across the top, "My recipes"
+  under them in two columns, one each side of the fold.
+- No stored field changed (`Schema/` is the same).
+
+Checked on this Mac (simulator). Full set after the colours and photos: core tests 189 + 66 pass; app tests 178 pass,
+2 skipped on purpose; tap-through tests 26 pass; the real app version (EZFeed) builds. The card change came after that
+run, so the full set ran again before the push (see the pull request). Looked at in the iPhone Duo simulator: morning,
+midday and evening, light and dark; closed, open, book and laptop poses; the largest text. A test checks every colour
+pair for 4.5 to 1. Fixed after looking: a thin strip of the next card at the page's edge, and a tap test that tapped
+the arrow again while the cards still slid.
+
+Left: the owner looks at it on the phone. The made-up ideas have drawn photos; real ideas load theirs from the web.
+
+Fixed after GitHub's tests failed twice (its test phone is set to the USA, and it is slower):
+- A tap test looked for "08:00"; a US phone writes "8:00 AM". Only the test was wrong.
+- A real fault: a meal logged while the week's first plan was being made (about a second, longer on a slow phone)
+  was planned too, so Plan offered "Swap lunch" for a lunch already eaten. Now that meal is left out. A new test
+  (`dr24_aMealEatenWhileTheWeekIsPlannedIsNotPlanned`) failed before the fix and passes after it.
+
+## 11 December 2026: five tabs, one job each, a colour for each (DR-31)
+
+The owner: the screens are too busy, hard to tell apart, and not colourful enough. I drew three ways; the owner picked A
+(five tabs, strong colour).
+
+Built:
+- Five tabs: Eat (blue, opens first), Today (violet), Plan (teal), Shopping (green), Recipes (pink). Me (slate) is a
+  button on Today; My foods is in Me.
+- Eat shows one meal. Food planned for now comes first, so the idea and the plan no longer give two answers. "Ate it"
+  logs the whole meal. "Something else" has other ideas and the fridge photo. "Log food" has Type it, Scan, Same as
+  yesterday and Recent.
+- Today: three rings on the closed phone too, what is low, and everything eaten. Vitamins and salt are one tap away.
+- Plan: seven day circles and one day's meals. New plan, the week's targets, the day's nutrients and last week are in "…".
+- Shopping and Recipes each have their own tab. New recipes are big cards that scroll sideways.
+- Small food pictures in place of the letters. The morning light is on Eat only.
+- No feature went away. No stored field changed (`Schema/` is the same), so the owner's data is not touched.
+
+Claude's own choices are in the plan under "The five tabs, as built". New files: `App/Design/Place.swift`,
+`App/Design/FoodPicture.swift`, `App/Week/EatNow.swift`, and the screens named in `CLAUDE.md`.
+
+Checked on this Mac (simulator), full set on the final code: core tests 189 + 66 pass; app tests 178 pass, 2 skipped
+on purpose (the paid accuracy test and the real-service check); tap-through tests 26 pass. The real app version (EZFeed)
+builds. Looked at in the iPhone Duo simulator, light and dark: every tab, page and sheet closed; the tabs open and in
+the laptop pose; the largest text; the morning light on Eat. Fixed after looking: long shopping names at the largest
+text, sideways cards that went under the side bar's buttons, a heavy shadow on the open Eat, and the meal's name when a
+dish is to be cooked (a new test).
+
+On the owner's phone since 11 December 2026, 18:54 (EZFeed Dev): no secret keys in the app, it started, the store and
+Health opened, no faults in its log.
+
+Left: the owner looks at it on the phone (closed, open, laptop pose), in daylight too. The weekly hunt's real ideas were not seen in
+the new cards: only made-up ones.
+
 ## 11 December 2026: a tap while the week is being planned was lost
 
 GitHub's app tests failed once on pull request 1: after "Cook today" no "Undo" came. The fault was in the app, also on a
@@ -15,7 +102,8 @@ GitHub's time limit for the app tests is now 35 minutes, not 25: a good run take
 
 Checked on this Mac (simulator), full set on this code: core tests 188 + 66 pass; app tests 164 pass, 2 skipped on
 purpose; tap-through tests 23 pass, and the test that failed on GitHub passed 5 times in a row. The real app version
-(EZFeed) builds. Not yet on the owner's phone.
+(EZFeed) builds. All 8 of GitHub's checks passed; pull request 1 was merged the same day. EZFeed Dev with the fix went
+on the owner's phone at 15:13: it starts and opens its data. The fix itself was not tried on the phone.
 
 ## 11 December 2026: Design T16, the app compared with the approved pictures
 

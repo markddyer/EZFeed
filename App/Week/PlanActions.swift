@@ -23,7 +23,7 @@ extension AppModel {
         plans.first { $0.weekStart == monday.description }
     }
 
-    /// The week the Week tab and the shopping list show: this week, and next week from Sunday 18:00 (E59).
+    /// The week Plan and Shopping show: this week, and next week from Sunday 18:00 (E59).
     var planWeek: FoodDay { PlanWeek.target(now: now, calendar: calendar) }
 
     var planDays: [FoodDay] { PlanWeek.days(from: planWeek, calendar: calendar) }
@@ -157,7 +157,10 @@ extension AppModel {
         let keep = plan.rows.filter { row in
             isEaten(row) || row.pinned || !asked.contains(PlanMeal(day: row.day, slot: row.slot)) || stays(row)
         }
-        let fresh = outcome.rows.filter { !stays($0) }
+        // DR-24 (CI, 11 December 2026): a meal of today eaten as something else meanwhile is not planned now. It
+        // was open when the search began, and the first plan of a week has no rows for the log to change.
+        let goneNow = replacedToday
+        let fresh = outcome.rows.filter { !stays($0) && !($0.day == today && goneNow.contains($0.slot)) }
         plan.changes.removeAll { oldLines.contains($0.id) }
         setPlanRows(keep + fresh, made: (week, maker, outcome.notes))
         if changed { planChanged(.init(mustReplan: true, mustRecheck: true)) }
@@ -348,23 +351,40 @@ extension AppModel {
 
     // MARK: Logged food and the plan
 
-    /// "Ate it" on a plan row.
-    func eat(_ row: PlanRow) {
-        guard let food = savedFood(for: row.food)?.food else { return }
-        log(food, grams: row.grams, via: "plan", row: row)
+    /// "Ate it" on a planned meal: all its foods in one tap, with one Undo (DR-31).
+    func eat(_ meal: [PlanRow]) {
+        let items = meal.compactMap { row in savedFood(for: row.food).map { (row, $0.food) } }
+        if items.count == 1, let (row, food) = items.first {
+            log(food, grams: row.grams, via: "plan", row: row)
+            return
+        }
+        guard !items.isEmpty else { return }
+        let timed = UseCheck.oneTapSeconds(activeSince: activeSince, now: Date())
+        let new = items.map { row, food in
+            LogWriter.entry(for: food, grams: row.grams, eatenAt: now, calendar: calendar)
+        }
+        for (index, entry) in new.enumerated() {
+            context?.insert(LogRecord(entry, via: "plan", logSeconds: index == 0 ? timed : nil))
+        }
+        persist()
+        reload()
+        showBanner(Banner(text: "Logged: \(new.count) items", undo: .unlog(new.map(\.id)), changeID: nil))
+        planLogged(new, rows: items.map(\.0))
+        DevLog.event(.logged)
     }
 
     /// After a log: a planned food ticks its row and takes its portion; anything else plans the rest of today again.
-    func planLogged(_ new: [LogEntry], row tapped: PlanRow? = nil) {
+    /// `tapped`: the plan's own rows, one for each entry.
+    func planLogged(_ new: [LogEntry], rows tapped: [PlanRow] = []) {
         var rows = plan.rows
         var unplanned: Set<UUID> = []
         var ticked = false
-        for entry in new {
-            let row = tapped ?? PlanDay.row(for: entry, in: rows, eaten: entryIDs, mealTimes: mealTimes,
-                                            calendar: calendar)
+        for (index, entry) in new.enumerated() {
+            let row = tapped.indices.contains(index) ? tapped[index]
+                : PlanDay.row(for: entry, in: rows, eaten: entryIDs, mealTimes: mealTimes, calendar: calendar)
             takePortion(for: entry, from: row)
-            if let index = rows.firstIndex(where: { $0.id == row?.id }) {
-                rows[index].entryID = entry.id
+            if let place = rows.firstIndex(where: { $0.id == row?.id }) {
+                rows[place].entryID = entry.id
                 ticked = true
             } else if entry.foodDay == today {
                 unplanned.insert(entry.id)

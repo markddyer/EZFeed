@@ -20,7 +20,7 @@ struct FoodName: View {
                 Button(ScreenLines.editName, systemImage: "pencil") { editing = true }
                     .labelStyle(.iconOnly)
                     .textRole(.headline)
-                    .foregroundStyle(Palette.action)
+                    .foregroundStyle(Palette.link)
                     .frame(minWidth: 44, minHeight: 44)
             }
             .sheet(isPresented: $editing) { EditNameSheet(record: record) }

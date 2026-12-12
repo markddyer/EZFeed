@@ -140,7 +140,7 @@ enum Words {
 
     /// Part 2: where a saved food came from.
     static func source(_ record: FoodRecord) -> String {
-        if record.readingLater { return "Reading later" }
+        if record.readingLater { return record.labelGivenUp ? "Can't read the label" : "Reading later" }
         switch record.source {
         case "barcode", "search": return "Open Food Facts"
         case "labelPhoto": return "Label photo"
@@ -211,14 +211,12 @@ enum Words {
         }
     }
 
-    static func greeting(at date: Date, calendar: Calendar) -> String {
-        let hour = calendar.component(.hour, from: date)
-        let part = hour < 12 && hour >= 4 ? "Good morning" : hour < 18 && hour >= 4 ? "Good afternoon" : "Good evening"
-        let day = date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "en_GB")))
-        return "\(part) · \(day)"
+    /// Today's line: "Wednesday 9 December".
+    static func date(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "en_GB")))
     }
 
-    /// The Food page line: "1 food", "11 foods".
+    /// My foods' line: "1 food", "11 foods".
     static func foodCount(_ count: Int) -> String {
         count == 1 ? "1 food" : "\(count) foods"
     }
@@ -266,7 +264,7 @@ enum Words {
         }
     }
 
-    /// "fibre, vitamin C", after "Low today:" (DR-1).
+    /// "fibre, vitamin C", after "Low:" (DR-31).
     static func low(_ nutrients: [Nutrient]) -> String? {
         guard !nutrients.isEmpty else { return nil }
         let names = nutrients.map { nutrient in
@@ -296,11 +294,8 @@ enum Words {
 
     // MARK: Recipes (build step 4)
 
-    /// The Food page line: "38 foods · 9 recipes".
-    static func foodsAndRecipes(_ foods: Int, _ recipes: Int) -> String {
-        guard recipes > 0 else { return foodCount(foods) }
-        return foodCount(foods) + " · " + (recipes == 1 ? "1 recipe" : "\(recipes) recipes")
-    }
+    /// The Recipes tab's line: "3 saved".
+    static func recipesSaved(_ count: Int) -> String { "\(count) saved" }
 
     /// DR-10: the four copy steps.
     static func copyStep(_ step: CopyStep) -> String {
@@ -379,6 +374,8 @@ enum Words {
     static func handsOn(_ minutes: Double) -> String { "Hands-on \(number(minutes)) min" }
 
     static func lazyScore(_ score: Double) -> String { "Lazy score \(number(score)) of 10" }
+    /// The same in a row, beside the minutes.
+    static func lazy(_ score: Double) -> String { "Lazy \(number(score)) of 10" }
 
     /// The page's host, "bbcgoodfood.com".
     static func site(_ link: String) -> String {
@@ -425,10 +422,31 @@ enum ScreenLines {
     static let bmiHealthy = "BMI already healthy."
     static let weightNeeded = "Weight needed."
     static let noResults = "No foods found."
+    // DR-31: the five tabs.
+    static let eatNow = "Eat now"
+    static let today = "Today"
+    static let plan = "Plan"
+    static let shoppingTab = "Shopping"
+    static let me = "Me"
+    static let logFood = "Log food"
+    static let somethingElse = "Something else"
+    static let eaten = "Eaten"
+    static let vitaminsAndSalt = "Vitamins and salt"
+    static let weekTargets = "Week's targets"
+    static let dayNutrients = "Day's nutrients"
+    static let myRecipes = "My recipes"
+    static let search = "Search"
+    static let myFoods = "My foods"
+    static let goal = "Goal"
+    static let dailyTargets = "Daily targets"
+    static let aboutMe = "About me"
+    static let eatingTimes = "Eating times"
+    static let settings = "Settings"
     // Build step 3: scanning, label photos, the kitchen list and AI use (DR-10, DR-11, DR-28, N12).
     static let notFound = "Not found."
     static let photographLabel = "Photograph the label"
     static let readingLater = "Reading later."
+    static let cantReadLabel = "Can't read the label."
     static let cameraOff = "Camera off."
     static let packSize = "Pack size?"
     static let nutritionTable = "Nutrition table"
@@ -474,7 +492,10 @@ enum ScreenLines {
     static let searchFailed = "Search failed. Try again."
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
-                      vitaminD, bmiHealthy, weightNeeded, noResults, notFound, photographLabel, readingLater, cameraOff,
+                      vitaminD, bmiHealthy, weightNeeded, noResults, eatNow, today, plan,
+                      shoppingTab, me, logFood, somethingElse, eaten, vitaminsAndSalt, weekTargets, dayNutrients,
+                      myRecipes, search, myFoods, goal, dailyTargets, aboutMe, eatingTimes, settings, notFound, photographLabel, readingLater, cantReadLabel,
+                      cameraOff,
                       packSize, nutritionTable, ingredients, kitchen, scanPackets, waits, aiUse, reading, saved,
                       alreadySaved, editName, usePackName, pasteLink, copyRecipe, tryAgain, recipes, noRecipes, notChecked, notRead,
                       checkFailed, fromPage, perServing, workedOut, pageSays, usePageFigures,

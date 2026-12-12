@@ -3,7 +3,7 @@
 # screenshot (DX5; outside voice 7, DX review). Prints the PNG's path, or one fix line and exit 1.
 #
 #   tools/show-screen.sh today                       Today with the made-up day
-#   tools/show-screen.sh week -sampleData week       any other EZFeedDev launch flags follow
+#   tools/show-screen.sh plan -sampleData week       any other EZFeedDev launch flags follow
 #   EZFEED_LOOK=dark tools/show-screen.sh styles     dark mode
 #   EZFEED_TEXT=accessibility-extra-extra-extra-large tools/show-screen.sh styles
 #   EZFEED_SIM="iPhone 18 Pro" tools/show-screen.sh today
@@ -12,7 +12,7 @@ set -u
 
 SCREEN=${1:-}
 if [[ -z $SCREEN ]]; then
-  echo "SHOW_SCREEN_USAGE: no screen given. fix: tools/show-screen.sh today (or week, food, me, styles, aiUse, recipe)"
+  echo "SHOW_SCREEN_USAGE: no screen given. fix: tools/show-screen.sh eat (or today, plan, shopping, recipes, me, styles, aiUse, recipe)"
   exit 1
 fi
 shift

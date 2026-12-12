@@ -32,13 +32,14 @@ struct StylesPage: View {
             }
             .padding(16)
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background(GlowBackground(allDay: true).ignoresSafeArea())
     }
 
     private func sample(_ role: TextRole) -> String {
         switch role {
-        case .pageTitle: "Today"
-        case .sectionTitle: "Today's plan"
+        case .pageTitle: "Eat now"
+        case .foodName: "Red lentil soup"
+        case .sectionTitle: "My recipes"
         case .answer: "Greek yoghurt and berries"
         case .headline: "1,140 / 2,500 kcal · 48 / 50 g protein"
         case .body: "Nothing logged today."

@@ -12,7 +12,9 @@ Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left.
 built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
 on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
 the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
-History and progress: `docs/status.md`.
+Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
+recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
+The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -46,8 +48,12 @@ History and progress: `docs/status.md`.
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
-  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
+- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today. The colours follow the time
+  of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a screen never names a page or box colour.
+  Food pictures: `App/Design/FoodPicture.swift`.
+- `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
+  holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
+  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;
   cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
   records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Hunt/` (the weekly
   hunt's key, requests, reader and screens), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
@@ -75,7 +81,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   only: `-only-testing:EZFeedUITests`).
 - A test build says a new `EZFeedRules` name does not exist, but `swift test` passes: an old module from a generic
   build is in the way. Delete `build/dd/Build/Products/Debug-iphonesimulator/EZFeedRules.swiftmodule` and build again.
-- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse|recipe> [flags]`. Flags:
+- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <eat|today|plan|shopping|recipes|me|styles|aiUse|recipe>
+  [flags]`. Plan, shopping, recipes and recipe start with the made-up week. Flags:
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
   default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
@@ -132,7 +139,7 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   | `AI_BUDGET` | spend limit or credit balance words | AI paused until the date given (else the 1st) |
   | `AI_BUSY` | 429/529, or 500 | waits 30 s, 2 min, 10 min, then the N12 row |
   | `AI_BAD_ANSWER` | refused, cut off, unreadable, or 400/404/413 | nothing saved; look at the prompt if it repeats |
-  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved |
+  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved; a label photo: "Can't read the label." (DR-34) |
   | `AI_NO_DEV_KEY` | simulator with no `CLAUDE_DEV_API_KEY` | add it to `Config/Local.xcconfig` |
 - `-aiRecorded` (EZFeedDev only): recorded answers instead of Claude, no cost (`App/Dev/RecordedAI.swift`). With
   `-sampleData kitchen` it runs the first-day kitchen list (Design T7; `UITests/KitchenUITests`).

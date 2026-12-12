@@ -145,7 +145,7 @@ struct CheckAndLogView: View {
             } label: {
                 Text(Words.vitaminsFrom(model.linkedName(packet) ?? "none"))
                     .textRole(.detail)
-                    .foregroundStyle(Palette.action)
+                    .foregroundStyle(Palette.link)
             }
         }
     }

@@ -10,10 +10,20 @@ struct SampleLaunchTests {
     }
 
     @Test func dx5_openScreenAloneUsesTheMadeUpDay() throws {
-        let launch = try #require(try SampleLaunch.parse(["EZFeedDev", "-openScreen", "week"]).get())
+        let launch = try #require(try SampleLaunch.parse(["EZFeedDev", "-openScreen", "today"]).get())
         #expect(launch.sample == .day)
-        #expect(launch.screen == .week)
+        #expect(launch.screen == .today)
         #expect(launch.clock == nil)
+        // The plan, the list and the recipes are in the made-up week only.
+        for screen in ["plan", "shopping", "recipes", "recipe"] {
+            #expect(try SampleLaunch.parse(["EZFeedDev", "-openScreen", screen]).get()?.sample == .week)
+        }
+    }
+
+    @Test func dr31_everyScreenOpensInItsTab() {
+        #expect(AppLaunch.real.screen.tab == .eat)
+        #expect(AppScreen.me.tab == .today && AppScreen.aiUse.tab == .today)
+        #expect(AppScreen.recipe.tab == .recipes)
     }
 
     @Test func dx5_allThreeFlags() throws {

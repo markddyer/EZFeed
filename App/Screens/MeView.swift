@@ -1,78 +1,144 @@
 import EZFeedRules
 import SwiftUI
 
-/// The Me tab (DR-5): logged days and the use check, the goal with its aim and range and the need it comes from,
-/// "Your daily targets", "You", the eating window and meal times, then settings. AI use (DR-28) comes with step 3.
+/// The pages of Me (DR-5, DR-31): each row opens one of them.
+enum MeRoute: String, Hashable {
+    case goal, targets, aboutMe, eatingTimes, myFoods, weeklyRecipes, settings, never, notKeen, aiUse
+
+    @MainActor @ViewBuilder var page: some View {
+        switch self {
+        case .goal: SubPage(title: ScreenLines.goal) { GoalPage() }
+        case .targets: SubPage(title: ScreenLines.dailyTargets) { TargetsPage() }
+        case .aboutMe: SubPage(title: ScreenLines.aboutMe) { AboutMePage() }
+        case .eatingTimes: SubPage(title: ScreenLines.eatingTimes) { EatingTimesPage() }
+        case .myFoods: MyFoodsView()
+        case .weeklyRecipes: HuntSettingsView()
+        case .settings: SubPage(title: ScreenLines.settings) { SettingsPage() }
+        case .never: NeverPage()
+        case .notKeen: NotKeenPage()
+        case .aiUse: AIUseView()
+        }
+    }
+}
+
+/// Me (DR-5, DR-31): opened from Today. Rows with coloured pictures, each opening its own page, so no page is long.
 struct MeView: View {
     @Environment(AppModel.self) private var model
-    @State private var weightSheet = false
-    @State private var openSource: String?
-    @State private var path = NavigationPath()
-    @State private var opened = false
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: PageTitle.groupSpace) {
-                    top
-                    if let targets = model.targets { yourTargets(targets) }
-                    you
-                    eatingTimes
-                    settings
+        let days = model.loggedDays
+        PageColumn(top: PageTitle.topUnderBar) {
+            PageTitle(title: ScreenLines.me, line: days.of > 0 ? "Logged days: \(days.count) of \(days.of)" : nil)
+            if model.backupOff { WarningLine(text: ScreenLines.backupOff) }
+            if let line = model.expiryLine { WarningLine(text: line) }
+            box {
+                link(.goal, ScreenLines.goal, "heart.fill", 0xC8431F, value: model.targets.map { Words.goal($0.goal) })
+                RowLine(inset: 64)
+                if model.targets != nil {
+                    link(.targets, ScreenLines.dailyTargets, "chart.bar.fill", 0x1F6FC5)
+                    RowLine(inset: 64)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, PageTitle.topSpace)
-                .padding(.bottom, 24)
+                link(.aboutMe, ScreenLines.aboutMe, "person.fill", 0x6B4DE6)
+                RowLine(inset: 64)
+                link(.eatingTimes, ScreenLines.eatingTimes, "clock", 0x0B7F86)
             }
-            .dayPage()
-            .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { value in
-                switch value {
-                case "aiUse": AIUseView()
-                case "hunt": HuntSettingsView()
-                case "notKeen":
-                    FoodWordsView(title: ScreenLines.notKeenOn, words: model.dislikeList.words, add: model.addDisliked,
-                                  remove: model.removeDisliked)
-                default:
-                    FoodWordsView(title: ScreenLines.neverList, words: model.neverList.words, add: model.addNever,
-                                  remove: model.removeNever)
+            box {
+                link(.myFoods, ScreenLines.myFoods, "fork.knife", 0x1B7D44, value: "\(model.ownFoods.count)")
+                RowLine(inset: 64)
+                // N13 route 2: on once the owner has pasted the key. A build without the hunt's ID has no row.
+                if model.hunt.deployment != nil {
+                    link(.weeklyRecipes, ScreenLines.weeklyRecipes, "sparkles", 0xC2347E, value: model.huntOn ? "On" : "Off")
+                    RowLine(inset: 64)
                 }
+                link(.settings, ScreenLines.settings, "gearshape.fill", 0x5C6178)
+            }
+            if let line = UseCheck.line(model.medianLogSeconds) {
+                Text(line).textRole(.detail).foregroundStyle(.quiet)
             }
         }
-        .onAppear {
-            // EZFeedDev: `-openScreen aiUse` opens straight on AI use.
-            guard !opened else { return }
-            opened = true
-            if model.launch.screen == .aiUse { path.append("aiUse") }
-        }
-        .sheet(isPresented: $weightSheet) { WeightSheet() }
+        .dayPage()
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    // MARK: Top
+    private func box<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(spacing: 0, content: rows).surface(padding: 0)
+    }
 
-    @ViewBuilder private var top: some View {
-        let days = model.loggedDays
-        PageTitle(title: "Me", line: days.of > 0 ? "Logged days: \(days.count) of \(days.of)" : nil)
-        if model.backupOff { WarningLine(text: ScreenLines.backupOff) }
-        if let line = model.expiryLine { WarningLine(text: line) }
-        VStack(alignment: .leading, spacing: 6) {
-            if let line = UseCheck.line(model.medianLogSeconds) {
-                Text(line).textRole(.detail).foregroundStyle(.quiet).onPage()
+    private func link(_ route: MeRoute, _ title: String, _ symbol: String, _ colour: UInt32, value: String? = nil)
+        -> some View {
+        NavigationLink(value: route) { MeLine(title: title, value: value, symbol: symbol, colour: Color(hex: colour)) }
+            .buttonStyle(.plain)
+    }
+}
+
+/// One row of Me: a white picture on a coloured square, its name, its value.
+struct MeLine: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let title: String
+    var value: String?
+    var symbol: String?
+    var colour: Color = .clear
+
+    var body: some View {
+        HStack(spacing: 14) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(colour, in: .rect(cornerRadius: 10))
+                    .accessibilityHidden(true)
             }
-            if let off = model.targetsOff {
-                Text(Words.targetsOff(off)).textRole(.body).foregroundStyle(Palette.ink).onPage()
+            AdaptiveStack(spacing: 8) {
+                Text(title).textRole(.headline).foregroundStyle(Palette.ink)
+                if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
+                if let value { Text(value).textRole(.detail).foregroundStyle(.quiet) }
             }
-            if let targets = model.targets {
-                Text(Words.goal(targets.goal)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                Text(Self.aim(targets)).textRole(.body).foregroundStyle(Palette.ink).onPage()
-                Text(Self.need(targets.need)).textRole(.detail).foregroundStyle(.quiet).onPage()
-                if let block = targets.switchedToEatBetter {
-                    Text(Words.switchedToEatBetter(block)).textRole(.detail).foregroundStyle(Palette.cautionText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right").foregroundStyle(.quiet)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 52)
+        .contentShape(.rect)
+    }
+}
+
+/// The goal, its aim and range, and the need it comes from (CEO-13, N5).
+struct GoalPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(Goal.allCases.enumerated()), id: \.element) { index, goal in
+                let chosen = model.profile?.goal == goal.rawValue
+                Button { model.editProfile { $0.goal = goal.rawValue } } label: {
+                    HStack {
+                        Text(Words.goal(goal)).textRole(.headline).foregroundStyle(Palette.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if chosen { Image(systemName: "checkmark").textRole(.headline).foregroundStyle(Palette.link) }
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 52)
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+                if index < Goal.allCases.count - 1 { RowLine(inset: 14) }
+            }
+        }
+        .surface(padding: 0)
+        if let off = model.targetsOff { StateLine(text: Words.targetsOff(off)) }
+        if let targets = model.targets {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(Self.aim(targets)).textRole(.headline).foregroundStyle(Palette.ink)
+                Text(Self.need(targets.need)).textRole(.detail).foregroundStyle(.quiet)
                 if targets.goal == .loseWeight, targets.bmiAlreadyHealthy {
                     Text(ScreenLines.bmiHealthy).textRole(.detail).foregroundStyle(.quiet)
                 }
+                if let block = targets.switchedToEatBetter { CautionBadge(text: Words.switchedToEatBetter(block)) }
             }
+            .surface()
         }
     }
 
@@ -91,10 +157,18 @@ struct MeView: View {
         case .typedLevel: return kcal + "activity level"
         }
     }
+}
 
-    // MARK: Your daily targets
+/// Every daily target, with its source behind a tap (DR-5).
+struct TargetsPage: View {
+    @Environment(AppModel.self) private var model
+    @State private var openSource: String?
 
-    private func yourTargets(_ targets: DayTargets) -> some View {
+    var body: some View {
+        if let targets = model.targets { list(targets) }
+    }
+
+    private func list(_ targets: DayTargets) -> some View {
         var rows: [(name: String, value: String, source: String)] = [
             ("Energy", "\(Words.number(targets.energyKcal)) kcal", "SACN 2011 energy formula."),
             ("Protein", Words.amount(targets.proteinG, .proteinG),
@@ -117,78 +191,73 @@ struct MeView: View {
             // N16: the aim (at least 1) and N3's limit.
             ("Oily fish", "\(limits.oilyFishAimPerWeek) to \(limits.oilyFishPerWeek) a week", "NHS advice."),
         ]
-        return VStack(alignment: .leading, spacing: 8) {
-            // Owner, 9 Dec 2026 (A): "daily" answers "a day or a week?"; weekly rows say "a week".
-            Text("Your daily targets").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    Button {
-                        withAnimation(.snappy) { openSource = openSource == row.name ? nil : row.name }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack {
-                                Text(row.name).textRole(.body).foregroundStyle(Palette.ink)
-                                Spacer()
-                                Text(row.value).textRole(.body).foregroundStyle(Palette.ink)
-                            }
-                            // DR-30: the source shows behind a tap, never repeated on every row.
-                            if openSource == row.name {
-                                Text(row.source).textRole(.small).foregroundStyle(.quiet)
-                            }
+        // Owner, 9 Dec 2026 (A): "daily" answers "a day or a week?"; weekly rows say "a week".
+        return VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                Button {
+                    withAnimation(.snappy) { openSource = openSource == row.name ? nil : row.name }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text(row.name).textRole(.body).foregroundStyle(Palette.ink)
+                            Spacer()
+                            Text(row.value).textRole(.body).foregroundStyle(Palette.ink)
                         }
-                        .frame(minHeight: 50)
-                        .contentShape(.rect)
+                        // DR-30: the source shows behind a tap, never repeated on every row.
+                        if openSource == row.name {
+                            Text(row.source).textRole(.small).foregroundStyle(.quiet)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    if index < rows.count - 1 { Divider() }
-                }
-            }
-            .surface(padding: 14)
-        }
-    }
-
-    // MARK: You
-
-    private var you: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("You").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-            VStack(spacing: 0) {
-                Button { weightSheet = true } label: {
-                    row("Weight", value: model.ruleProfile.map { "\(Words.number($0.weightKg, digits: 1)) kg" } ?? "—",
-                        note: model.weightFromHealth ? "from Apple Health" : nil)
+                    .frame(minHeight: 50)
+                    .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                Divider()
-                row("Height", value: model.ruleProfile.map { "\(Words.number($0.heightCm)) cm" } ?? "—",
-                    note: model.heightFromHealth ? "from Apple Health" : nil)
-                Divider()
-                row("Age", value: model.ageYears.map(String.init) ?? "—", note: nil)
-                Divider()
-                row("Sex", value: model.ruleProfile.map { $0.sex == .female ? "Female" : "Male" } ?? "—", note: nil)
-                Divider()
-                Picker("Activity", selection: profileBinding(\.activity)) {
-                    ForEach(ActivityLevel.allCases, id: \.rawValue) { Text(Words.activity($0)).tag($0.rawValue) }
-                }
-                .frame(minHeight: 50)
-                Divider()
-                Picker("Goal", selection: profileBinding(\.goal)) {
-                    ForEach(Goal.allCases, id: \.rawValue) { Text(Words.goal($0)).tag($0.rawValue) }
-                }
-                .frame(minHeight: 50)
-                if model.ruleProfile?.sex == .female {
-                    Divider()
-                    Toggle("Pregnant", isOn: profileBinding(\.pregnant)).frame(minHeight: 50)
-                    Divider()
-                    Toggle("Breastfeeding", isOn: profileBinding(\.breastfeeding)).frame(minHeight: 50)
-                }
+                if index < rows.count - 1 { RowLine() }
             }
-            .textRole(.body)
-            .tint(Palette.action)
-            .surface(padding: 14)
         }
+        .surface(padding: 14)
+    }
+}
+
+/// What the targets are worked out from (CEO-3, CEO-6).
+struct AboutMePage: View {
+    @Environment(AppModel.self) private var model
+    @State private var weightSheet = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button { weightSheet = true } label: {
+                row("Weight", value: model.ruleProfile.map { "\(Words.number($0.weightKg, digits: 1)) kg" } ?? "—",
+                    note: model.weightFromHealth ? "from Apple Health" : nil, opens: true)
+            }
+            .buttonStyle(.plain)
+            RowLine()
+            row("Height", value: model.ruleProfile.map { "\(Words.number($0.heightCm)) cm" } ?? "—",
+                note: model.heightFromHealth ? "from Apple Health" : nil)
+            RowLine()
+            row("Age", value: model.ageYears.map(String.init) ?? "—", note: nil)
+            RowLine()
+            row("Sex", value: model.ruleProfile.map { $0.sex == .female ? "Female" : "Male" } ?? "—", note: nil)
+            RowLine()
+            Picker("Activity", selection: model.profileBinding(\.activity)) {
+                ForEach(ActivityLevel.allCases, id: \.rawValue) { Text(Words.activity($0)).tag($0.rawValue) }
+            }
+            .pickerStyle(.menu)
+            .choiceRow("Activity")
+            if model.ruleProfile?.sex == .female {
+                RowLine()
+                Toggle("Pregnant", isOn: model.profileBinding(\.pregnant)).frame(minHeight: 50)
+                RowLine()
+                Toggle("Breastfeeding", isOn: model.profileBinding(\.breastfeeding)).frame(minHeight: 50)
+            }
+        }
+        .textRole(.body)
+        .foregroundStyle(Palette.ink)
+        .surface(padding: 14)
+        .sheet(isPresented: $weightSheet) { WeightSheet() }
     }
 
-    private func row(_ name: String, value: String, note: String?) -> some View {
+    private func row(_ name: String, value: String, note: String?, opens: Bool = false) -> some View {
         HStack {
             Text(name).textRole(.body).foregroundStyle(Palette.ink)
             Spacer()
@@ -196,29 +265,42 @@ struct MeView: View {
                 Text(value).textRole(.body).foregroundStyle(Palette.ink)
                 if let note { Text(note).textRole(.small).foregroundStyle(.quiet) }
             }
+            if opens { Image(systemName: "chevron.right").foregroundStyle(.quiet) }
         }
         .frame(minHeight: 50)
         .contentShape(.rect)
     }
+}
 
-    // MARK: Eating times
-
-    private var eatingTimes: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Eating times").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-            VStack(spacing: 0) {
-                time("First meal", \.firstMealMinute)
-                Divider()
-                time("Last meal", \.lastMealMinute)
-                Divider()
-                time("Breakfast ends", \.breakfastEnds)
-                Divider()
-                time("Lunch ends", \.lunchEnds)
-                Divider()
-                time("Evening meal ends", \.eveningMealEnds)
-            }
-            .surface(padding: 14)
+private extension View {
+    /// A picker in a box: its name on the left, its choice on the right.
+    func choiceRow(_ name: String) -> some View {
+        HStack {
+            Text(name).textRole(.body).foregroundStyle(Palette.ink).accessibilityHidden(true)
+            Spacer()
+            self.labelsHidden().tint(Palette.link)
         }
+        .frame(minHeight: 50)
+    }
+}
+
+/// The eating window (N7) and when each meal time ends (DR-12).
+struct EatingTimesPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            time("First meal", \.firstMealMinute)
+            RowLine()
+            time("Last meal", \.lastMealMinute)
+            RowLine()
+            time("Breakfast ends", \.breakfastEnds)
+            RowLine()
+            time("Lunch ends", \.lunchEnds)
+            RowLine()
+            time("Evening meal ends", \.eveningMealEnds)
+        }
+        .surface(padding: 14)
     }
 
     private func time(_ label: String, _ path: ReferenceWritableKeyPath<ProfileRecord, Int>) -> some View {
@@ -226,78 +308,6 @@ struct MeView: View {
             .textRole(.body)
             .foregroundStyle(Palette.ink)
             .frame(minHeight: 50)
-    }
-
-    // MARK: Settings
-
-    private func wordsRow(_ value: String, _ title: String, count: Int) -> some View {
-        NavigationLink(value: value) {
-            HStack {
-                Text(title).foregroundStyle(Palette.ink)
-                Spacer()
-                Text("\(count)").foregroundStyle(.quiet)
-                Image(systemName: "chevron.right").foregroundStyle(.quiet)
-            }
-            .frame(minHeight: 50)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var settings: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Settings").textRole(.sectionTitle).foregroundStyle(Palette.ink)
-            VStack(spacing: 0) {
-                Toggle("Meal reminders", isOn: profileBinding(\.mealReminders))
-                    .frame(minHeight: 50)
-                Divider()
-                wordsRow("never", ScreenLines.neverList, count: model.neverList.words.count)
-                Divider()
-                // Only the hunt uses this list, so a build without the hunt has no row.
-                if model.hunt.deployment != nil {
-                    wordsRow("notKeen", ScreenLines.notKeenOn, count: model.dislikeList.words.count)
-                    Divider()
-                }
-                // N13 route 2: on once the owner has pasted the key. A build without the hunt's ID has no row.
-                if model.hunt.deployment != nil {
-                    NavigationLink(value: "hunt") {
-                        HStack {
-                            Text(ScreenLines.weeklyHunt).foregroundStyle(Palette.ink)
-                            Spacer()
-                            Text(model.huntOn ? "On" : "Off").foregroundStyle(.quiet)
-                            Image(systemName: "chevron.right").foregroundStyle(.quiet)
-                        }
-                        .frame(minHeight: 50)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    Divider()
-                }
-                // DR-28: AI cost lives here, not on the Me page itself.
-                NavigationLink(value: "aiUse") {
-                    HStack {
-                        Text(ScreenLines.aiUse).foregroundStyle(Palette.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.quiet)
-                    }
-                    .frame(minHeight: 50)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
-            .textRole(.body)
-            .tint(Palette.action)
-            .surface(padding: 14)
-        }
-    }
-
-    // MARK: Bindings
-
-    private func profileBinding<Value>(_ path: ReferenceWritableKeyPath<ProfileRecord, Value>) -> Binding<Value>
-        where Value: Equatable {
-        Binding(
-            get: { model.profile.map { $0[keyPath: path] } ?? ProfileRecord()[keyPath: path] },
-            set: { value in model.editProfile { $0[keyPath: path] = value } })
     }
 
     private func minutesBinding(_ path: ReferenceWritableKeyPath<ProfileRecord, Int>) -> Binding<Date> {
@@ -312,6 +322,57 @@ struct MeView: View {
     }
 }
 
+/// Reminders (DR-12), the never list (D14) and AI use (DR-28).
+struct SettingsPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Toggle("Meal reminders", isOn: model.profileBinding(\.mealReminders))
+                .textRole(.headline)
+                .foregroundStyle(Palette.ink)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+            RowLine(inset: 14)
+            NavigationLink(value: MeRoute.never) {
+                MeLine(title: ScreenLines.neverList, value: "\(model.neverList.words.count)")
+            }
+            .buttonStyle(.plain)
+            RowLine(inset: 14)
+            // DR-28: AI cost lives here, not on the Me page itself.
+            NavigationLink(value: MeRoute.aiUse) { MeLine(title: ScreenLines.aiUse) }.buttonStyle(.plain)
+        }
+        .surface(padding: 0)
+    }
+}
+
+private struct NeverPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        FoodWordsView(title: ScreenLines.neverList, words: model.neverList.words, add: model.addNever,
+                      remove: model.removeNever)
+    }
+}
+
+private struct NotKeenPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        FoodWordsView(title: ScreenLines.notKeenOn, words: model.dislikeList.words, add: model.addDisliked,
+                      remove: model.removeDisliked)
+    }
+}
+
+extension AppModel {
+    /// A profile value a control can change; every change is saved at once.
+    func profileBinding<Value: Equatable>(_ path: ReferenceWritableKeyPath<ProfileRecord, Value>) -> Binding<Value> {
+        Binding(
+            get: { self.profile.map { $0[keyPath: path] } ?? ProfileRecord()[keyPath: path] },
+            set: { value in self.editProfile { $0[keyPath: path] = value } })
+    }
+}
+
 /// The "never" list (D14): words that block a food everywhere it is suggested; logging still works. And "Not keen on"
 /// (owner, 11 December 2026): words the weekly hunt leaves out as a main ingredient.
 struct FoodWordsView: View {
@@ -321,32 +382,37 @@ struct FoodWordsView: View {
     let remove: (String) -> Void
     @State private var word = ""
 
+    private struct Word: Identifiable { let id: String }
+
     var body: some View {
-        List {
-            Section {
-                HStack {
-                    TextField("Food or ingredient", text: $word)
-                        .submitLabel(.done)
-                        .onSubmit(addWord)
-                    Button("Add", action: addWord).disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
+        SubPage(title: title) {
+            HStack {
+                TextField("Food or ingredient", text: $word, prompt: .quiet("Food or ingredient"))
+                    .submitLabel(.done)
+                    .onSubmit(addWord)
+                Button("Add", action: addWord)
+                    .buttonStyle(CapsuleButtonStyle())
+                    .fixedSize()
+                    .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            .boxRow()
-            Section {
-                ForEach(words, id: \.self) { word in
-                    Text(word)
-                        .swipeActions {
-                            Button("Remove", role: .destructive) { remove(word) }
+            .textRole(.body)
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 54)
+            .background(.box, in: .rect(cornerRadius: 16))
+            if !words.isEmpty {
+                RowList(items: words.map(Word.init), inset: 14) { word in
+                    Text(word.id).textRole(.body).foregroundStyle(Palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                        .contentShape(.rect)
+                        .swipeActions(allowsFullSwipe: true) {
+                            Button("Remove", systemImage: "trash", role: .destructive) { remove(word.id) }
                         }
                 }
+                .swipeActionsContainer()
+                .smoothChange(words)
             }
-            .boxRow()
         }
-        .textRole(.body)
-        .scrollContentBackground(.hidden)
-        .dayPage()
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func addWord() {

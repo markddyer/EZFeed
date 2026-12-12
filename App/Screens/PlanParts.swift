@@ -1,127 +1,231 @@
 import EZFeedRules
 import SwiftUI
 
-// The plan's parts on Today and the Week tab (DR-1 item 5, DR-3, DR-24, N6, E1, E54). Build step 5.
+// The plan's parts (DR-3, DR-24, DR-31, N6, E1, E54): the week's circles, a day's meals, one meal, the lines about
+// changes, and what cooked dishes ask for.
 
-/// "Today's plan" (DR-1): the lines about the plan, then one surface with the eaten line folded and the rows to eat.
-struct TodayPlan: View {
+/// Monday to Sunday as seven circles (DR-31, shared part 7): the date inside, the day's letter under it. The edge fills
+/// with how close the day is to its targets; the chosen day is filled.
+struct DayCircles: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Binding var chosen: FoodDay?
+    let shown: FoodDay
 
     var body: some View {
-        let rows = model.rows(on: model.today).filter { !model.isEaten($0) }
-        if model.planOn, !rows.isEmpty || !model.planLines.isEmpty || PlanTasks.any(model) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(ScreenLines.todaysPlan).textRole(.sectionTitle).foregroundStyle(Palette.ink)
-                PlanLines()
-                PlanTasks()
-                VStack(spacing: 0) {
-                    EatenLine().padding(.horizontal, 14).padding(.vertical, 12)
-                    if !rows.isEmpty { Divider().padding(.leading, 14) }
-                    PlanRows(rows: rows)
-                }
-                .surface(padding: 0)
+        let days = model.planDays
+        let report = model.weekReport(days)
+        if textSize.isAccessibilitySize {
+            ScrollView(.horizontal) {
+                HStack(spacing: 10) { circles(days, report?.days ?? [:], size: 84) }.padding(.horizontal, 16)
             }
-            .smoothChange(rows)
-        } else if model.todayEntries.isEmpty {
-            EatenLine()
+            .scrollIndicators(.hidden)
+            .sidewaysRow()
         } else {
-            EatenLine().surface(padding: 14)
+            HStack(spacing: 0) { circles(days, report?.days ?? [:], size: 46).frame(maxWidth: .infinity) }
+        }
+    }
+
+    private func circles(_ days: [FoodDay], _ reports: [FoodDay: PlanReport], size: CGFloat) -> some View {
+        ForEach(days, id: \.self) { day in
+            Button { withAnimation(.snappy) { chosen = day } } label: {
+                DayCircle(day: day, share: share(day, reports[day]), chosen: day == shown, size: size)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(day == shown ? .isSelected : [])
+        }
+    }
+
+    /// A day with nothing logged or planned has an empty edge (DR-9).
+    private func share(_ day: FoodDay, _ report: PlanReport?) -> Double {
+        let entries = model.entries(on: day)
+        let used = day < model.today ? LogQueries.isLoggedDay(day, entries: entries)
+            : !(entries.isEmpty && model.rows(on: day).isEmpty)
+        return used ? report?.closeness ?? 0 : 0
+    }
+}
+
+private struct DayCircle: View {
+    @Environment(AppModel.self) private var model
+    let day: FoodDay
+    let share: Double
+    let chosen: Bool
+    let size: CGFloat
+
+    var body: some View {
+        let start = day.start(calendar: model.calendar)
+        let british = Locale(identifier: "en_GB")
+        VStack(spacing: 5) {
+            ZStack {
+                if chosen { Circle().inset(by: 4).fill(Palette.action) }
+                Circle().inset(by: 2.25).stroke(Palette.track, lineWidth: 4.5)
+                Circle().inset(by: 2.25)
+                    .trim(from: 0, to: share)
+                    .stroke(Palette.ink, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(day.day)")
+                    .textRole(.headline)
+                    .foregroundStyle(chosen ? Palette.onAction : Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .padding(.horizontal, 8)
+            }
+            .frame(width: size, height: size)
+            Text(start.formatted(.dateTime.weekday(.narrow).locale(british)))
+                .textRole(.small)
+                .fontWeight(day == model.today ? .bold : .semibold)
+                .foregroundStyle(day == model.today ? Palette.link : Palette.ink)
+        }
+        .contentShape(.rect)
+        .smoothChange(share)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(british)))
+        .accessibilityValue(Words.percent(share))
+    }
+}
+
+/// One day of the plan: its name, then one box with a row for each meal. A day gone by shows what was eaten.
+struct PlanDayMeals: View {
+    @Environment(AppModel.self) private var model
+    let day: FoodDay
+
+    private struct Meal: Identifiable {
+        let id: PlanSlot
+        let rows: [PlanRow]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(Words.weekday(day, calendar: model.calendar)).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+            if day < model.today || !model.planOn {
+                if day <= model.today { EatenList(day: day) } else { StateLine(text: ScreenLines.nothingPlanned) }
+            } else {
+                let meals = PlanSlot.allCases.map { Meal(id: $0, rows: model.meal($0, on: day)) }.filter { !$0.rows.isEmpty }
+                if meals.isEmpty {
+                    StateLine(text: ScreenLines.nothingPlanned)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(Array(meals.enumerated()), id: \.element.id) { index, meal in
+                            PlanMealRow(slot: meal.id, rows: meal.rows)
+                            if index < meals.count - 1 { RowLine(inset: 76) }
+                        }
+                    }
+                    .surface(padding: 0)
+                    .smoothChange(meals.flatMap(\.rows))
+                }
+            }
         }
     }
 }
 
-/// "3 eaten: Oats, Tuna sandwich, Chilli" opens Logged today (DR-13); "Nothing logged today." when empty (DR-9).
-struct EatenLine: View {
+/// One planned meal (DR-31, shared part 8): its picture, "Lunch", its foods, and "Swap", or a tick when it is eaten. A
+/// tap on it shows each food with its amount, and today "Ate it".
+struct PlanMealRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
+    let slot: PlanSlot
+    let rows: [PlanRow]
+    @State private var swapping: PlanRow?
+    @State private var opened = false
 
     var body: some View {
-        let eaten = model.todayEntries
-        if eaten.isEmpty {
-            StateLine(text: ScreenLines.nothingLogged)
-        } else {
-            NavigationLink(value: LoggedRoute(day: model.today)) {
-                HStack(spacing: 10) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
-                    Text("\(eaten.count) eaten: " + eaten.map { Words.short($0.name) }.joined(separator: " · "))
-                        .textRole(.detail)
-                        .foregroundStyle(.quiet)
-                        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").foregroundStyle(.quiet)
+        let open = rows.filter { !model.isEaten($0) }
+        AdaptiveStack(spacing: 10) {
+            Button { opened = true } label: {
+                HStack(spacing: 12) {
+                    FoodThumb(name: rows[0].name, food: rows[0].food,
+                              group: model.savedFood(for: rows[0].food)?.food.group ?? "", size: 50)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(label).textRole(.small).fontWeight(.semibold).foregroundStyle(.quiet)
+                        Text(Words.foods(rows.map(\.name)))
+                            .textRole(.headline)
+                            .foregroundStyle(.quiet(when: open.isEmpty, else: Palette.ink))
+                            .lineLimit(textSize.isAccessibilitySize ? nil : 2)
+                    }
+                    .multilineTextAlignment(.leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-        }
-    }
-}
-
-/// Plan rows with thin dividers (DR-15); the caller gives the surface.
-struct PlanRows: View {
-    let rows: [PlanRow]
-
-    var body: some View {
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            PlanRowView(row: row)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-            if index < rows.count - 1 { Divider().padding(.leading, 62) }
-        }
-    }
-}
-
-/// One planned food: "Chilli con carne, 1 of 4", "Dinner · cook for 4", "Swap", and today "Cooked it" or "Ate it".
-struct PlanRowView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var textSize
-    let row: PlanRow
-    @State private var swapping = false
-
-    var body: some View {
-        let eaten = model.isEaten(row)
-        AdaptiveStack(spacing: 10) {
-            HStack(spacing: 12) {
-                FoodThumb(name: row.name)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.portionWords(row))
-                        .textRole(.headline)
-                        .foregroundStyle(.quiet(when: eaten, else: Palette.ink))
-                        .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                    Text(detail).textRole(.detail).foregroundStyle(.quiet)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if eaten {
-                Image(systemName: "checkmark").foregroundStyle(Palette.fibre)
+            if open.isEmpty {
+                Image(systemName: "checkmark.circle.fill").imageScale(.large).foregroundStyle(Palette.fibre)
+                    .accessibilityLabel(ScreenLines.eaten)
             } else {
-                HStack(spacing: 12) {
-                    Button(ScreenLines.swap) { swapping = true }
-                        .textRole(.detail)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Palette.action)
-                        .frame(minHeight: 44)
-                    if row.day == model.today { action }
-                }
-                .fixedSize()
+                swap(open)
             }
         }
-        .frame(minHeight: 56)
-        .sheet(isPresented: $swapping) { SwapSheet(row: row) }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(minHeight: 76)
+        .sheet(item: $swapping) { SwapSheet(row: $0) }
+        .sheet(isPresented: $opened) { PlanMealSheet(slot: slot, day: rows[0].day) }
     }
 
-    /// E1: a dish is cooked before it is eaten, so its safe time starts with a real tap.
-    @ViewBuilder private var action: some View {
-        if case .cook = model.source(row) {
-            Button(ScreenLines.cookedIt) { model.cooked(row, at: model.now) }.buttonStyle(CapsuleButtonStyle())
-        } else {
-            Button("Ate it") { model.eat(row) }.buttonStyle(CapsuleButtonStyle())
+    /// "Dinner · cook for 4".
+    private var label: String {
+        ([Words.slot(slot)] + [Words.from(model.source(rows[0]))].compactMap { $0 }).joined(separator: " · ")
+    }
+
+    /// A meal of more than one food first asks which one.
+    @ViewBuilder private func swap(_ open: [PlanRow]) -> some View {
+        Group {
+            if open.count == 1 {
+                Button(ScreenLines.swap) { swapping = open[0] }
+            } else {
+                Menu(ScreenLines.swap) {
+                    ForEach(open) { row in Button(Words.few(row.name)) { swapping = row } }
+                }
+                .menuStyle(.button)
+            }
         }
+        .buttonStyle(CapsuleButtonStyle())
+        .fixedSize()
+        .accessibilityLabel("\(ScreenLines.swap) \(Words.slot(slot).lowercased())")
+    }
+}
+
+/// One planned meal: each food with its amount and what it gives. Today's can be eaten early or late from here; a dish
+/// is cooked first (E1).
+struct PlanMealSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let slot: PlanSlot
+    let day: FoodDay
+
+    var body: some View {
+        let rows = model.meal(slot, on: day)
+        let open = rows.filter { !model.isEaten($0) }
+        PageColumn(top: 20) {
+            SheetTitle(text: Words.slot(slot))
+            RowList(items: rows) { row in
+                FoodLine(name: model.portionWords(row), food: row.food,
+                         group: model.savedFood(for: row.food)?.food.group ?? "",
+                         detail: Words.gives(grams: row.grams, kcal: model.nutrient(.energyKcal, in: [row]),
+                                             protein: model.nutrient(.proteinG, in: [row]))) {
+                    if model.isEaten(row) {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)
+                            .accessibilityLabel(ScreenLines.eaten)
+                    }
+                }
+            }
+            if day == model.today, !open.isEmpty {
+                if let dish = model.toCook(open) {
+                    Button(ScreenLines.cookedIt) { act { model.cooked(dish, at: model.now) } }
+                        .buttonStyle(FilledButtonStyle())
+                } else {
+                    Button("Ate it") { act { model.eat(open) } }.buttonStyle(FilledButtonStyle())
+                }
+            }
+        }
+        .dayPage()
+        .presentationDetents([.medium, .large])
+        .halfSheet()
     }
 
-    private var detail: String {
-        let source = model.source(row)
-        return Words.slot(row.slot) + " · " + (Words.from(source) ?? Words.grams(row.grams))
+    private func act(_ action: () -> Void) {
+        dismiss()
+        action()
     }
 }
 
@@ -132,13 +236,10 @@ struct PlanLines: View {
     var body: some View {
         ForEach(model.planLines) { change in
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(change.text ?? "").textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink)
+                Text(change.text ?? "").textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.ink).onPage()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if change.canUndo {
-                    Button("Undo") { model.undo(change) }
-                        .textRole(.detail)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Palette.action)
+                    Button("Undo") { model.undo(change) }.buttonStyle(CapsuleButtonStyle()).fixedSize()
                 }
             }
         }
@@ -200,89 +301,11 @@ struct PlanTasks: View {
                 .textRole(.detail)
                 .fontWeight(.semibold)
                 .foregroundStyle(warning ? Palette.warning : Palette.ink)
+                .padding(.horizontal, warning ? 10 : 0)
+                .padding(.vertical, warning ? 6 : 0)
+                .background(warning ? Palette.warningFill : .clear, in: .rect(cornerRadius: 12))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(button, action: action).buttonStyle(CapsuleButtonStyle()).fixedSize()
         }
-    }
-}
-
-/// One day of the week (DR-3): its name and date, its meals in short, how close it is to its targets, and "Swap".
-struct WeekDayRow: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var textSize
-    let day: FoodDay
-    let report: PlanReport?
-    var chosen = false
-    @State private var swapping: PlanRow?
-
-    var body: some View {
-        AdaptiveStack(spacing: 12) {
-            DayLabel(day: day, chosen: chosen)
-            VStack(alignment: .leading, spacing: 6) {
-                // A line never starts with the dot.
-                Text(words.replacing(" · ", with: "\u{00A0}· "))
-                    .textRole(.detail).fontWeight(isEmpty ? .regular : .semibold)
-                    .foregroundStyle(.quiet(when: isEmpty, else: Palette.ink))
-                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                if let report, !isEmpty {
-                    HStack(spacing: 8) {
-                        GeometryReader { proxy in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(Palette.action.opacity(0.15))
-                                Capsule().fill(Palette.action).frame(width: proxy.size.width * report.closeness)
-                            }
-                        }
-                        .frame(height: 4)
-                        Text(Words.percent(report.closeness)).textRole(.small).foregroundStyle(.quiet)
-                            .fixedSize()
-                    }
-                    .smoothChange(report.closeness)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if !open.isEmpty { swapMenu }
-        }
-        .frame(minHeight: 56)
-        .contentShape(.rect)
-        .sheet(item: $swapping) { SwapSheet(row: $0) }
-    }
-
-    /// The day's rows that can still change.
-    private var open: [PlanRow] {
-        day < model.today || !model.planOn ? [] : model.rows(on: day).filter { !model.isEaten($0) }
-    }
-
-    private var swapMenu: some View {
-        Menu(ScreenLines.swap) {
-            ForEach(open) { row in
-                Button(Words.slot(row.slot) + " · " + Words.few(row.name)) { swapping = row }
-            }
-        }
-        .textRole(.detail)
-        .fontWeight(.semibold)
-        .foregroundStyle(Palette.action)
-        .frame(minHeight: 44)
-        .fixedSize()
-    }
-
-    private var isEmpty: Bool { words == "Not logged" || words == ScreenLines.nothingPlanned }
-
-    /// "Oats · Tuna sandwich · Chilli": each main meal's biggest item. A past day: what was logged (DR-9, CEO-11).
-    private var words: String {
-        let entries = model.entries(on: day)
-        if day < model.today {
-            guard LogQueries.isLoggedDay(day, entries: entries) else { return "Not logged" }
-            let kcal = entries.compactMap { $0.nutrients[.energyKcal] }.reduce(0, +)
-            return "\(Words.number(kcal)) kcal · \(entries.count) items"
-        }
-        let rows = model.rows(on: day)
-        let names = PlanSlot.allCases.filter(\.isMainMeal).compactMap { slot in
-            rows.filter { $0.slot == slot }.max { energy($0) < energy($1) }.map { Words.few($0.name) }
-        }
-        return names.isEmpty ? ScreenLines.nothingPlanned : names.joined(separator: " · ")
-    }
-
-    private func energy(_ row: PlanRow) -> Double {
-        (model.savedFood(for: row.food)?.food.per100g[.energyKcal] ?? 0) * row.grams
     }
 }
