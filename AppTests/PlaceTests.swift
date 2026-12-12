@@ -76,6 +76,14 @@ struct PlaceTests {
 
     /// Owner, 11 December 2026: a new idea shows its own photo. It is kept on the phone only, in the cache folder.
     /// DR-33 (owner, 11 December 2026): never half a card; an even number across the open phone, round the fold.
+    /// CI, 11 December 2026: tests and screenshots (a fixed clock) hold the glow still; the real app's glow drifts.
+    @Test func dr32_aFixedClockHoldsTheGlowStill() {
+        #expect(GlowBackground.moves(reduceMotion: false, clock: nil))
+        #expect(!GlowBackground.moves(reduceMotion: false, clock: Date(timeIntervalSince1970: 0)))
+        #expect(!GlowBackground.moves(reduceMotion: true, clock: nil))
+        #expect(AppLaunch.real.clock == nil)
+    }
+
     @Test func dr33_newIdeasShowOnlyWholeCards() {
         #expect(NewThisWeekSection.across(350) == 1) // closed: 382 points less the page's edges
         #expect(NewThisWeekSection.across(353) == 1) // one app of two on the open phone

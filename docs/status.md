@@ -19,6 +19,11 @@ Built (owner's choice A):
 Checked: label tests (PacketFlowTests, LabelPhotoTests: 20 pass, one with Vision on a drawn table). Left: the owner
 photographs a label on the phone.
 
+Fixed after GitHub's tap-through tests ran out of time (since the time-of-day colours came back): the glow drifts all
+the time, so on GitHub's slower machines the app never went still and a test waited 60 seconds at each tap. Under a
+fixed clock (`-clock`: EZFeedDev's tests and screenshots only) the glow now stands still, as with Reduce Motion. The
+real app is not changed.
+
 ## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
 
 The owner, on the phone: a colour for every tab "went a bit overboard"; the new recipes showed made pictures, not their

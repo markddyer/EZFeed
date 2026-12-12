@@ -16,7 +16,13 @@ struct GlowBackground: View {
     /// Eat and Today: the glow shows at every time of day, not only in the morning.
     var allDay = false
     @Environment(\.dayColours) private var look
+    @Environment(\.glowMoves) private var glowMoves
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Reduce Motion, or a fixed clock (`-clock`, EZFeedDev's tests and screenshots: never the real app), holds the
+    /// glow still. CI, 11 December 2026: on GitHub's slower machines a glow that always moves means the app never goes
+    /// still, so tap-through tests waited 60 seconds at a time and ran out of time.
+    static func moves(reduceMotion: Bool, clock: Date?) -> Bool { !reduceMotion && clock == nil }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -28,26 +34,35 @@ struct GlowBackground: View {
         .allowsHitTesting(false)
     }
 
-    private var drifting: some View {
-        let colour = look.glow
-        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-            let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-            let drift = Float(sin(t / 9)) * 0.08
-            let lift = Float(cos(t / 11)) * 0.05
-            MeshGradient(
-                width: 3, height: 3,
-                points: [
-                    [0, 0], [0.5, 0], [1, 0],
-                    [0, 0.45 + lift], [0.5 + drift, 0.4 - lift], [1, 0.5 + lift],
-                    [0, 1], [0.5, 1], [1, 1],
-                ],
-                colors: [
-                    colour, colour.opacity(0.85), colour,
-                    colour.opacity(0.55), colour.opacity(0.45), colour.opacity(0.5),
-                    .clear, .clear, .clear,
-                ])
+    @ViewBuilder private var drifting: some View {
+        Group {
+            if glowMoves && !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                    mesh(at: context.date.timeIntervalSinceReferenceDate)
+                }
+            } else {
+                mesh(at: 0)
+            }
         }
         .frame(height: 320)
+    }
+
+    private func mesh(at t: Double) -> some View {
+        let colour = look.glow
+        let drift = Float(sin(t / 9)) * 0.08
+        let lift = Float(cos(t / 11)) * 0.05
+        return MeshGradient(
+            width: 3, height: 3,
+            points: [
+                [0, 0], [0.5, 0], [1, 0],
+                [0, 0.45 + lift], [0.5 + drift, 0.4 - lift], [1, 0.5 + lift],
+                [0, 1], [0.5, 1], [1, 1],
+            ],
+            colors: [
+                colour, colour.opacity(0.85), colour,
+                colour.opacity(0.55), colour.opacity(0.45), colour.opacity(0.5),
+                .clear, .clear, .clear,
+            ])
     }
 
     /// Morning light, not a sun (owner, 11 December 2026: "the center of the glow off the screen and just have the
@@ -135,6 +150,8 @@ extension EnvironmentValues {
     @Entry var quietColour: Color = Palette.secondary
     /// A soft shade behind words on the page: the morning's yellow light is behind them in dark mode.
     @Entry var wordShade: Color = .clear
+    /// The glow drifts; false under a fixed clock (`GlowBackground.moves`).
+    @Entry var glowMoves: Bool = true
 }
 
 /// Secondary text, boxes and the page, in the colours of this moment.
@@ -204,6 +221,7 @@ private struct FollowsTheDay: ViewModifier {
             .environment(\.dayColours, look)
             .environment(\.quietColour, look.skyQuiet)
             .environment(\.wordShade, Palette.pageMorning.opacity(scheme == .dark ? look.sun : 0))
+            .environment(\.glowMoves, GlowBackground.moves(reduceMotion: false, clock: model.launch.clock))
             .task {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(60))
