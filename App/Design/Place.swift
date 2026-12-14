@@ -11,7 +11,8 @@ enum Place: String, CaseIterable, Sendable {
 /// same page (owner, 11 December 2026): in dark mode blue from top to bottom, with soft yellow light from above,
 /// because a dark apricot is brown. At midday (sky) and in the evening (indigo) only Eat and Today have the glow: they
 /// were the old Today. The glow drifts slowly, and one time of day blends into the next over an hour, never with a
-/// jump. With Reduce Motion on it stays still.
+/// jump. With Reduce Motion on it stays still. The worktop's grain lies over all of it (DR-41): light falls on the
+/// stone, it does not hide it.
 struct GlowBackground: View {
     /// Eat and Today: the glow shows at every time of day, not only in the morning.
     var allDay = false
@@ -29,6 +30,7 @@ struct GlowBackground: View {
             look.page
             if allDay || look.dawn > 0 { drifting.opacity(allDay ? 1 : look.dawn) }
             if look.sun > 0 { sun.opacity(look.sun) }
+            WorktopGrain()
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .allowsHitTesting(false)
@@ -107,10 +109,10 @@ struct DayColours: Equatable {
                                             skyQuiet: Palette.skyQuietMorning, sun: 1, dawn: 1)
     fileprivate static let midday = DayColours(page: Palette.background, glow: Palette.glowMidday,
                                                box: Palette.surface, quiet: Palette.secondary,
-                                               skyQuiet: Palette.secondary, sun: 0, dawn: 0)
+                                               skyQuiet: Palette.skyQuiet, sun: 0, dawn: 0)
     private static let evening = DayColours(page: Palette.background, glow: Palette.glowEvening,
                                             box: Palette.surface, quiet: Palette.secondary,
-                                            skyQuiet: Palette.secondary, sun: 0, dawn: 0)
+                                            skyQuiet: Palette.skyQuiet, sun: 0, dawn: 0)
     /// Every look the day has, for the contrast test.
     static let all = [morning, midday, evening]
 
@@ -152,6 +154,8 @@ extension EnvironmentValues {
     @Entry var wordShade: Color = .clear
     /// The glow drifts; false under a fixed clock (`GlowBackground.moves`).
     @Entry var glowMoves: Bool = true
+    /// Morning, midday or evening: which ingredients lie on the worktop (DR-42).
+    @Entry var dayPart: DayPart = .midday
 }
 
 /// Secondary text, boxes and the page, in the colours of this moment.
@@ -194,9 +198,13 @@ extension View {
     func onPage() -> some View { modifier(OnPage()) }
 
     /// Words to tap that stand on the page: a small plate behind them, so they can be read on the light. It takes no
-    /// room.
+    /// room. DR-41: the plate has the page's plain colour under it, so the stone does not show through its words.
     func colouredOnPage() -> some View {
-        background { RoundedRectangle(cornerRadius: 10).fill(Palette.pill).padding(.horizontal, -8).padding(.vertical, -4) }
+        background {
+            RoundedRectangle(cornerRadius: 10).fill(Palette.pill)
+                .background(.page, in: .rect(cornerRadius: 10))
+                .padding(.horizontal, -8).padding(.vertical, -4)
+        }
     }
 
     /// Buttons pinned under a page that scrolls: the rows fade into the page's colour above them.
@@ -222,6 +230,7 @@ private struct FollowsTheDay: ViewModifier {
             .environment(\.quietColour, look.skyQuiet)
             .environment(\.wordShade, Palette.pageMorning.opacity(scheme == .dark ? look.sun : 0))
             .environment(\.glowMoves, GlowBackground.moves(reduceMotion: false, clock: model.launch.clock))
+            .environment(\.dayPart, DayPart.at(model.now, calendar: model.calendar))
             .task {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(60))

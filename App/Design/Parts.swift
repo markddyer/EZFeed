@@ -372,6 +372,7 @@ struct PageTitle: View {
     /// Each line is one plain line under the title.
     var lines: [String] = []
     @Environment(\.wordShade) private var wordShade
+    @Environment(\.dayPart) private var dayPart
 
     init(title: String, line: String? = nil) {
         self.title = title
@@ -384,6 +385,28 @@ struct PageTitle: View {
     }
 
     var body: some View {
+        Group {
+            if Strewn.pick(dayPart, page: title, count: 1).isEmpty {
+                words
+            } else {
+                // DR-42: the ingredients lie beside the title, never under its words: the most that fit beside the
+                // words as they are, or none (a long title, large text).
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Strewn.counts, id: \.self) { count in
+                        HStack(alignment: .top, spacing: 16) {
+                            words.fixedSize(horizontal: true, vertical: false)
+                            Spacer(minLength: 0)
+                            StrewnFood(page: title, count: count)
+                        }
+                    }
+                    words
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .textRole(.pageTitle)
@@ -399,7 +422,6 @@ struct PageTitle: View {
             .contentTransition(.numericText())
             .animation(.smooth, value: lines)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

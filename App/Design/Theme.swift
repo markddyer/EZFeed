@@ -37,6 +37,9 @@ enum Palette {
     /// Secondary text in the boxes, and on the page, where the yellow light is: lighter than `secondary` in dark mode.
     static let quietMorning = Color("quietMorning")
     static let skyQuietMorning = Color("skyQuietMorning")
+    /// Secondary text on the page at midday and in the evening (DR-41): a little stronger than `secondary`, because
+    /// the page has the worktop's grain and a box has none.
+    static let skyQuiet = Color("skyQuiet")
     /// The morning's soft yellow light, and the rose it fades through.
     static let glowSun = Color("glowSun")
     static let glowRose = Color("glowRose")
@@ -50,7 +53,7 @@ enum Palette {
         ("track", track), ("calories", calories), ("protein", protein), ("fibre", fibre), ("warning", warning),
         ("warningFill", warningFill), ("cautionText", cautionText), ("cautionFill", cautionFill), ("glowSun", glowSun),
         ("glowRose", glowRose), ("glowMorning", glowMorning), ("pageMorning", pageMorning), ("boxMorning", boxMorning),
-        ("quietMorning", quietMorning), ("skyQuietMorning", skyQuietMorning), ("glowMidday", glowMidday),
+        ("quietMorning", quietMorning), ("skyQuietMorning", skyQuietMorning), ("skyQuiet", skyQuiet), ("glowMidday", glowMidday),
         ("glowEvening", glowEvening),
     ]
 }

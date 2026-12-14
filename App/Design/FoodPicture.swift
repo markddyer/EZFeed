@@ -35,6 +35,22 @@ struct FoodPicture: Equatable {
 
     static let other = FoodPicture(emoji: "🍽️", tint: .grain)
 
+    /// DR-43: the name of this kind of food's picture on a plate ("plate-soup"), for Eat's card. Nil: no such kind.
+    /// The picture itself may not be there yet: `PlatePictures.image`.
+    var plate: String? {
+        if emoji == "🥣" { return tint == .dairy ? "plate-yogurt" : "plate-porridge" }
+        return Self.plates.first { $0.emojis.contains(emoji) }.map { "plate-" + $0.name }
+    }
+
+    /// About twenty kinds: a plate for each kind of meal, not for each food.
+    static let plates: [(name: String, emojis: [String])] = [
+        ("soup", ["🍲"]), ("sandwich", ["🥪", "🥯"]), ("pizza", ["🍕"]), ("pasta", ["🍝"]), ("noodles", ["🍜"]),
+        ("curry", ["🍛"]), ("stew", ["🥘", "🌶️"]), ("salad", ["🥗", "🥬", "🥒", "🍅", "🥑"]), ("pie", ["🥧"]),
+        ("eggs", ["🍳", "🥚"]), ("beans", ["🫘"]), ("rice", ["🍚"]), ("toast", ["🍞", "🥖"]), ("oatcakes", ["🫓"]),
+        ("fish", ["🐟"]), ("chicken", ["🍗"]), ("meat", ["🥩", "🍖"]), ("potato", ["🥔"]),
+        ("fruit", ["🍎", "🍐", "🍌", "🍊", "🍓", "🫐", "🍇", "🍑", "🍒"]), ("vegetables", ["🥦", "🥕", "🫛"]),
+    ]
+
     /// The main food's words come first in the UK food table ("Yogurt, low fat, toffee"), so the words before the first
     /// comma are tried before the whole name.
     static func of(_ name: String, group: String = "") -> FoodPicture {
@@ -236,11 +252,12 @@ struct WidePicture: View {
 
     var body: some View {
         Group {
-            if let photo {
-                // The photo fills the frame and is cut to it; it never makes the card wider.
+            let picture = FoodPicture.of(name, group: group)
+            if let photo = photo ?? PlatePictures.image(picture.plate) {
+                // The photo fills the frame and is cut to it; it never makes the card wider. DR-43: a food with no
+                // photo of its own has its kind's picture on a plate; with no such picture, the emoji as before.
                 Color.clear.overlay { Image(uiImage: photo).resizable().scaledToFill() }
             } else {
-                let picture = FoodPicture.of(name, group: group)
                 Text(verbatim: picture.emoji).font(.system(size: height * 0.55))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(picture.tint.gradient)

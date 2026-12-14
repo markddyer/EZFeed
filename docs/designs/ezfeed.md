@@ -942,7 +942,8 @@ shadow under each worktop ingredient (DR-42).
 | `background` | #F4F5FA | #1C1A17 |
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
-| `secondary` | #5C6178 | #BDB4A6 |
+| `secondary` (quiet words in a box) | #5C6178 | #BDB4A6 |
+| `skyQuiet` (quiet words on the page, DR-41: stronger, because the page has the stone's grain) | #444A5E | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
 | `link` (words to tap: "Swap", "Save") | #4A3AB8 | #F2B441 |
@@ -954,7 +955,7 @@ shadow under each worktop ingredient (DR-42).
 | `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
 | glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #444A5E, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
@@ -1117,22 +1118,42 @@ on" (was Me > Weekly recipes).
 - The "Log food" sheet has the search box itself (the phone's own search, no AI). Results take the place of the tiles
   and "Recent"; a tap opens Check and log, as in "Type it".
 
-**DR-41. A worktop under every page (R20).** The page is a kitchen worktop seen from above. A fine stone grain covers
-every page: one grey tile that repeats with no seam, laid over the page colour so it takes each time of day's colour
-(D11). It is plain to see at arm's length and never louder than a box's edge. Boxes, sheets and the tab bar stay
-plain, so words never sit on the grain. The contrast test also checks the page's lightest and darkest grain.
+**DR-41. A worktop under every page (R20).** The page is a kitchen worktop seen from above: honed stone (the owner,
+14 December 2026: "a nice texture to it, as though the work surface has texture"). Three grey tiles lie over the page
+colour and its glow, so the stone takes each time of day's colour (D11) and the light falls on it:
 
-**DR-42. Ingredients at the page's edges (R21).** A few real-looking ingredients lie on the worktop, as in a food
-photo from above: cut out, lit from the top left, each with one soft shadow. They sit at the page's edges and tuck
-under the boxes; words never sit on them. They change with the time of day: breakfast things in the morning (04:00 to
-11:00), fresh things at midday, dinner things in the evening. Every screen has them (the owner's rule: a look change
-is for all screens). Closed, only the top corners have room; open, the outer edges and the fold's side margins. The
-pictures are made by AI from general words only ("a lemon from above on white") and cut out on this Mac; none is
-another person's photo (the repository is public). No picture, no ingredient: never an emoji in its place.
+| Tile | Repeats every | Deepest mark, light mode | Dark mode |
+|---|---|---|---|
+| Fine grain | 256 pt | 5% | 3.6% |
+| Small flecks (2 to 4 pt) | 640 pt | 10% | 8% |
+| Soft clouds and long thin veins | 1024 pt | 7% | 5.5% |
+
+The three sizes differ, so the eye finds no pattern that repeats. The marks are dark on the light page and pale on the
+dark page; a tile holds only black or white. `tools/worktop/grain.py` makes the tiles. Boxes, sheets, the bands of
+buttons at the bottom of a page, the plate behind words to tap on the page, and the tab bar stay plain: their words
+never stand on the grain. With "Increase Contrast" on, the page is plain. Quiet words on the page are a little stronger
+than in a box: #444A5E in light mode, #D6CFC3 in dark mode (the morning's dark page keeps white). The contrast test
+reads the tiles themselves and checks every word on the page three times: on the plain colour, on the darkest stone and
+on the lightest (4.5 to 1). On the glow at its strongest: ink 4.5 to 1; quiet words 4.5 to 1, and 3 to 1 on the
+stone's worst point.
+
+**DR-42. Ingredients beside the page's title (R21).** A few real-looking ingredients lie on the worktop, as in a food
+photo from above: cut out, lit from the top left, each with one soft shadow. They lie beside each page's title and
+move with it; they tuck under the first box and the bar's buttons; words never stand on them. As many lie there as fit
+beside the title's words: 5 (the open phone), 3 (closed), 1, or none (a long title, large text). They change with the
+time of day: breakfast things in the morning (04:00 to 11:00), fresh things at midday (to 17:00), dinner things in the
+evening; each page starts at another one, and a page always has the same ones. Every page with a title has them (the
+owner's rule: a look change is for all screens). The pictures are made by AI from general words only ("a lemon from
+above on white") and cut out on this Mac; none is another person's photo (the repository is public). No picture, no
+ingredient: never an emoji in its place. Claude's choice, 14 December 2026: beside the title, not at the page's edges
+as first written, because the boxes fill the edges and words move over them when the page scrolls; the owner can
+change it. **As built, 14 December 2026:** the row is in the app; the pictures are not made yet, so no ingredient shows.
 
 **DR-43. Eat's card for a plain food: the food on a plate (R22).** A food with no photo of its own shows a real-looking
-picture of that kind of food on a plate, from above, in place of the emoji on a tint. The small squares in lists keep
-their emoji (DR-31).
+picture of that kind of food on a plate, from above, in place of the emoji on a tint. There are about twenty kinds
+(soup, sandwich, pasta, curry, salad, eggs, porridge, yogurt, fish, fruit and more), not one for each food. The small
+squares in lists keep their emoji (DR-31). No picture for a kind: the emoji, as before. **As built, 14 December 2026:**
+the card looks for the picture; the pictures are not made yet, so the card shows the emoji.
 
 **Depth, changed for DR-42:** the cut-out ingredients have one soft shadow each. Boxes are as before. Nothing else
 gains a shadow or blur.

@@ -24,6 +24,19 @@ Code: `App/Design/Theme.swift` (`Palette`, `TextRole`), `App/Design/Place.swift`
     From 10:00 to 11:00 the yellow goes first, then the blue: dim yellow over charcoal is brown.
   - **At midday and in the evening only Eat and Today have the glow** (they were the old Today). Each time of day
     blends into the next over an hour, never with a jump. Half-height sheets are one plain colour.
+- **The page is a stone worktop (DR-41, 14 December 2026).** Three grey tiles lie over the page colour and its glow:
+  a fine grain (repeats every 256 pt; deepest mark 5% in light mode, 3.6% in dark), small flecks (640 pt; 10%, 8%)
+  and soft clouds with long thin veins (1024 pt; 7%, 5.5%). Dark marks on the light page, pale marks on the dark
+  page. `tools/worktop/grain.py` makes the tiles (`worktopGrain`, `worktopFlecks`, `worktopVeins`); `WorktopGrain`
+  (`App/Design/Worktop.swift`) draws them in every `dayPage()`. Boxes, sheets, bands of buttons, the plate behind
+  words to tap and the tab bar stay plain. "Increase Contrast" on: a plain page. A test reads the tiles and checks the
+  words on the darkest and the lightest stone.
+- **Ingredients beside the title (DR-42).** Real-looking cut-outs, seen from above, lit from the top left, one soft
+  shadow each (black at 22%, blur 5 pt, 3 pt right, 4 pt down). 5, 3, 1 or none: as many as fit beside the title's
+  words. Morning, midday and evening have their own (`Strewn.names`); the pictures are "strewn-<name>" in
+  `Assets.xcassets`. No picture, no ingredient: never an emoji. Not made yet on 14 December 2026.
+- **A plain food on Eat's card (DR-43):** its kind's picture on a plate ("plate-<kind>", about twenty kinds,
+  `FoodPicture.plates`), else the emoji on its tint. Not made yet on 14 December 2026.
 - **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
   the food's name, else from its group in the UK food table. A recipe with its own photo shows the photo. Eat's card
   and the new recipes' cards have one picture across their width (the owner, 11 December 2026: "just the one image
@@ -105,7 +118,8 @@ sheets use the system's shape.
 
 **Depth:** light mode: boxes and list surfaces are white with a 1 pt edge in #E3E5EE and a soft offset shadow (y 2 pt,
 blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode: #28241F on #1C1A17 (blue
-in the morning), no shadow. No other shadows or blur, except the system's own glass on the tab bubble.
+in the morning), no shadow. The cut-out ingredients have one soft shadow each (DR-42). No other shadows or blur,
+except the system's own glass on the tab bubble.
 
 **Colour tokens** (values from D11, DR-9; DR-32)
 
@@ -114,7 +128,8 @@ in the morning), no shadow. No other shadows or blur, except the system's own gl
 | `background` | #F4F5FA | #1C1A17 |
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
-| `secondary` | #5C6178 | #BDB4A6 |
+| `secondary` (quiet words in a box) | #5C6178 | #BDB4A6 |
+| `skyQuiet` (quiet words on the page, DR-41: stronger, because the page has the stone's grain) | #444A5E | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
 | `link` (words to tap: "Swap", "Save") | #4A3AB8 | #F2B441 |
@@ -126,7 +141,7 @@ in the morning), no shadow. No other shadows or blur, except the system's own gl
 | `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
 | glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #444A5E, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
