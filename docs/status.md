@@ -26,6 +26,11 @@ On the owner's Duo (EZFeed Dev) since 14 December 2026, 18:20: build `b1ffd17`. 
 `ai: attest ok`, and it kept running. The owner looked at it on the phone the same evening and said it looks right. The two checks in
 `docs/phone-checks.md` (DR-45, DR-46) stay open: he did not say which parts he tried.
 
+On GitHub since 14 December 2026, late evening (the owner's yes): the branch `focused-screens`, pull request 2, with
+all the work up to here. Before the send: no secrets in the 25 new commits (gitleaks), no place or camera data in the
+new pictures, and no file on the accuracy test's list changed after its baseline. GitHub's tests were running when
+this was written. The pull request is not merged.
+
 ## 14 December 2026: the review's changes, R1 to R26
 
 The owner read the app review (`docs/reviews/2026-12-14-app-review.md`) and chose: BBC Good Food A (the phone finds
