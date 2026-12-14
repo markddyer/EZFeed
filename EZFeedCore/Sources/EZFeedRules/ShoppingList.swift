@@ -105,7 +105,7 @@ public enum ShoppingList {
         let words = Set(CoFIDTable.words(CoFIDTable.fold(food.name)).map(String.init))
         guard case .cofid = food.id, words.isDisjoint(with: ["canned", "tinned"]),
               Yields.state(ofFoodNamed: food.name) == .cooked else { return (grams, false) }
-        if words.contains("boiled"), !Set(Yields.dryGoods.keys).isDisjoint(with: words) {
+        if words.contains("boiled"), Yields.dryYield(words) != nil {
             return (Yields.convert(grams, from: .cooked, to: .dry, words: food.name, saysTin: false), false)
         }
         return (grams, aisle == .meatFish || words.contains("porridge"))

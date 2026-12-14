@@ -178,8 +178,7 @@ public struct IngredientLine: Sendable, Equatable {
     static func stateWord(in words: [String]) -> WeightState? {
         if words.contains("drained") { return .drained }
         if words.contains(where: ["cooked", "boiled", "leftover", "roasted", "steamed"].contains) { return .cooked }
-        if words.contains(where: ["uncooked", "dry", "dried"].contains),
-           words.contains(where: Yields.dryGoods.keys.contains) {
+        if words.contains(where: ["uncooked", "dry", "dried"].contains), Yields.dryYield(Set(words)) != nil {
             return .dry
         }
         return nil

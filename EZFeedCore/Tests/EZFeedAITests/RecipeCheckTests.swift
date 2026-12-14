@@ -218,6 +218,10 @@ private let good = [
         let expected = [
             "500g lean minced beef": "Beef, mince, raw, extra lean",
             "500g sweet potatoes": "Sweet potato, raw, flesh only",
+            // Accuracy test, 14 December 2026: fresh beans are not dried beans.
+            "300 g pack extra fine beans, cut into 3cm lengths": "Beans, green, raw",
+            "100g green beans trimmed and halved": "Beans, green, raw",
+            "200g runner beans": "Beans, runner, raw",
             "2 x 150g skinless free-range chicken breasts": "Chicken, light meat, raw",
             "1kg Boneless Skinless Chicken Thigh": "Chicken, dark meat, raw",
             "1l hot vegetable stock (from a cube is fine)": "Stock cubes, vegetable",

@@ -36,7 +36,7 @@ public enum Yields {
 
     /// E55: the cooked weight from 1 g of a dried food named in these words; nil for any other food. Never for fresh
     /// beans, and never for a food called fresh ("fresh egg noodles").
-    static func dryYield(_ names: Set<String>) -> Double? {
+    public static func dryYield(_ names: Set<String>) -> Double? {
         guard !names.contains("fresh") else { return nil }
         if names.contains("beans"), !names.isDisjoint(with: freshBeans) { return nil }
         return dryGoods.filter { names.contains($0.key) }.min { $0.key < $1.key }?.value

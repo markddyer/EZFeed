@@ -407,9 +407,10 @@ public enum RecipeShortlist {
     public static func make(for line: IngredientLine, own: [Food], table: CoFIDTable?) -> [Food] {
         let words = line.foodWords.isEmpty ? line.text : line.foodWords
         var state = line.state
-        // A weighed dried good with no word for its state is weighed dry ("300 g basmati rice").
+        // A weighed dried good with no word for its state is weighed dry ("300 g basmati rice"). Fresh beans are not
+        // dried goods: "300 g pack extra fine beans" must find "Beans, green, raw" (accuracy test, 14 December 2026).
         if state == nil, line.unit != nil, line.unit != .tin,
-           Yields.dryGoods.keys.contains(where: CoFIDFold.words(words).contains) {
+           Yields.dryYield(Set(CoFIDFold.words(words).map { String($0) })) != nil {
             state = .dry
         }
         let mine = Yields.preferring(state, Shortlist.make(for: words, own: own, table: nil, limit: limit)) { $0.name }
