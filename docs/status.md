@@ -2,6 +2,26 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 14 December 2026, evening: no band behind pinned buttons (DR-45), light or dark (DR-46)
+
+The owner looked at the build on the phone and asked for two changes. On the open phone the plain band behind "Log
+food" ended in the middle of the screen as a hard line. And the owner wants to choose light or dark.
+
+Built:
+- **No band (DR-45).** Buttons pinned at the bottom of a page have nothing behind them: the stone shows there. The
+  page's rows fade out over the 28 points above the buttons, and at the screen's bottom edge when nothing is pinned
+  (`FootFade`, `fadesAtFoot()`). This is on every screen and sheet: 8 bars lost their band. The corner's food lies
+  above the pinned buttons, no small bit lies under them, and a word's plate fades with its word.
+- **Light or dark (DR-46).** Me > Settings > "Appearance": "Auto" (the start), "Light", "Dark". The phone keeps the
+  choice; the stored data did not change. The share sheet still follows the phone.
+
+Checked: the full tests pass (core 278; app 223 in 30 suites; 28 tap-through tests). By eye in the simulator: the five
+tabs, a recipe's page and two sheets, phone closed and open, light and dark, and very large text. "Dark", "Light" and
+"Auto" each change the whole app.
+
+Not checked: how smooth the scroll is on the phone. Each scrolling page is now drawn through a mask, which costs a
+little; the simulator cannot show this (`docs/phone-checks.md`).
+
 ## 14 December 2026: the review's changes, R1 to R26
 
 The owner read the app review (`docs/reviews/2026-12-14-app-review.md`) and chose: BBC Good Food A (the phone finds

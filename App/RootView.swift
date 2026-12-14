@@ -6,6 +6,8 @@ struct RootView: View {
     let launch: AppLaunch
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// DR-46: light, dark, or as the phone is set.
+    @AppStorage(Appearance.key) private var appearance = Appearance.auto
     @State private var tab: Place
 
     init(launch: AppLaunch) {
@@ -26,6 +28,7 @@ struct RootView: View {
             #endif
         }
         .followsTheDay()
+        .preferredColorScheme(appearance.scheme)  // DR-46: the whole app, with its sheets
         .task {
             model.activeSince = Date()
             await model.start()

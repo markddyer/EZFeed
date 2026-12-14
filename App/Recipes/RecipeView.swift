@@ -112,6 +112,7 @@ struct RecipeView: View {
                 }
                 .padding(16)
             }
+            .fadesAtFoot()  // DR-45
             .environment(\.fold, open ? proxy.reservedRegions(kind: .division, options: .includeInactive).first?.frame : nil)
         }
         .safeAreaInset(edge: .bottom) {
@@ -166,10 +167,9 @@ struct RecipeView: View {
                 Button(ScreenLines.cookToday) { add(record, todayOnly: true) }.buttonStyle(OutlinedButtonStyle())
             }
             .disabled(adding)
+            .pinnedBand()  // DR-42: the corner's food lies above them
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.page)
+        .pinnedBottom()  // DR-45: no band behind them
         .smoothChange(model.banner)
     }
 

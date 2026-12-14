@@ -321,12 +321,29 @@ struct EatingTimesPage: View {
     }
 }
 
-/// Reminders (DR-12) and AI use (DR-28). The never list is in Me > Food rules (DR-39).
+/// Light or dark (DR-46), reminders (DR-12) and AI use (DR-28). The never list is in Me > Food rules (DR-39).
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(Appearance.key) private var appearance = Appearance.auto
 
     var body: some View {
         VStack(spacing: 0) {
+            // DR-46: "Auto" follows the phone.
+            AdaptiveStack(spacing: 10) {
+                Text(ScreenLines.appearance).textRole(.headline).foregroundStyle(Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(true)
+                Picker(ScreenLines.appearance, selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 230)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .frame(minHeight: 52)
+            RowLine(inset: 14)
             Toggle("Meal reminders", isOn: model.profileBinding(\.mealReminders))
                 .textRole(.headline)
                 .foregroundStyle(Palette.ink)

@@ -50,6 +50,14 @@ Code: `App/Design/Theme.swift` (`Palette`, `TextRole`), `App/Design/Place.swift`
   plain colour (`pillBack`). Small round buttons and text fields stay plain. "Reduce Transparency" or "Increase
   Contrast" on: a plain box. A test checks the words in a box (ink, quiet, caution, "tap here") with the darkest and
   the lightest food behind it: 4.5 to 1. For this, quiet words in a box are #444A5E in light mode.
+- **No band behind pinned buttons (DR-45).** Buttons pinned under a page (`pinnedBottom()`, or a bar in
+  `safeAreaInset(edge: .bottom)`) have no back. The rows of the page fade out above them (`fadesAtFoot()`; a
+  `PageColumn` does it by itself), and at the screen's bottom edge when nothing is pinned. Never put `.background(.page)`
+  behind a pinned bar: on the open phone its edge is a hard line across the stone. Mark the pinned buttons with
+  `pinnedBand()`: the corner's food then lies above them, and no small bit lies under them.
+- **Appearance (DR-46).** Me > Settings: "Auto", "Light" or "Dark" (`Appearance`, kept on the phone with
+  `@AppStorage`). `RootView` sets it for the whole app. Never read the phone's own setting to pick a colour: read
+  `colorScheme`, which follows the choice.
 - **A plain food on Eat's card (DR-43):** its kind's picture on a plate ("plate-<kind>", about twenty kinds,
   `FoodPicture.plates`), else the emoji on its tint. Not made yet on 14 December 2026.
 - **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
@@ -178,8 +186,8 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
    (DR-9).
 8. **Day circles (Plan, DR-31):** 46 pt, a 4.5 pt ring that fills with how close the day is to its targets, the date
    inside and the day's letter under it; the chosen day is filled with `action`. At the accessibility sizes they scroll sideways.
-9. **Pinned bottom buttons ("Log food", "Add to this week"):** 8 pt above and below; the page behind them fades into the
-   page colour, so no row shows through.
+9. **Pinned bottom buttons ("Log food", "Add to this week"):** 8 pt above and below. Nothing is behind them (DR-45):
+   the stone shows there, and the page's rows fade out over the 28 pt above them, so no row shows through.
 10. **Search field:** its hint is in `secondary` (`prompt: .quiet(...)`), not the system's paler grey.
 
 **Movement:** DR-17.

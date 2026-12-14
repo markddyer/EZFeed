@@ -112,14 +112,15 @@ struct KitchenListView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .fadesAtFoot()  // DR-45: no band behind "Add"
         .safeAreaInset(edge: .bottom) {
             Button("Add") {
                 model.addKitchenFoods(finds.filter { !unticked.contains($0.id) })
                 step = .scan
             }
             .buttonStyle(FilledButtonStyle())
+            .pinnedBand()  // DR-42: the corner's food lies above it
             .padding(16)
-            .background(.page)
         }
     }
 

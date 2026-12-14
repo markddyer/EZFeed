@@ -479,6 +479,7 @@ enum ScreenLines {
     static let aboutMe = "About me"
     static let eatingTimes = "Eating times"
     static let settings = "Settings"
+    static let appearance = "Appearance"  // DR-46
     // Build step 3: scanning, label photos, the kitchen list and AI use (DR-10, DR-11, DR-28, N12).
     static let notFound = "Not found."
     static let photographLabel = "Photograph the label"
@@ -534,7 +535,8 @@ enum ScreenLines {
     static let searchFoods = "Search foods"
     static let dayBefore = "Day before"
     static let dayAfter = "Day after"
-    static let reviewLines = [sortRecipes, searchFoods, dayBefore, dayAfter] + RecipeSort.allCases.map(\.name)
+    static let reviewLines = [sortRecipes, searchFoods, dayBefore, dayAfter, appearance]
+        + RecipeSort.allCases.map(\.name) + Appearance.allCases.map(\.name)
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, eatNow, today, plan,

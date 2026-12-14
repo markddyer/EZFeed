@@ -203,6 +203,7 @@ struct IdeaPreview: View {
                     }
                     .padding(16)
                 }
+                .fadesAtFoot()  // DR-45
                 .dayPage()
                 .safeAreaInset(edge: .bottom) { copyButton }
                 .toolbar {
@@ -259,9 +260,8 @@ struct IdeaPreview: View {
             }
         }
         .buttonStyle(FilledButtonStyle())
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.page)
+        .pinnedBand()  // DR-42: the corner's food lies above it
+        .pinnedBottom()  // DR-45: no band behind it
     }
 
     private func load() async {

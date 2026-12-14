@@ -787,8 +787,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   (weight and height marked "from Apple Health" when they come from Health (CEO-6), age, sex, activity), "Eating times"
   (default 07:00 to 21:00, rule N7). Second box: "My foods", "Weekly recipes" (the hunt, N13, and "Not keen on"),
   "Settings" (meal reminders, never list, AI use). **Changed 14 December 2026 (DR-39):** the second box is "Food rules"
-  ("Never" and "Not keen on"), "Weekly recipes" (the hunt and "BBC Good Food", N17) and "Settings" (meal reminders,
-  AI use); "My foods" is on the Recipes tab. "Logged days: 9 of 10" (CEO-11) is the line under the title. Example
+  ("Never" and "Not keen on"), "Weekly recipes" (the hunt and "BBC Good Food", N17) and "Settings" ("Appearance":
+  "Auto", "Light" or "Dark", DR-46; meal reminders; AI use); "My foods" is on the Recipes tab. "Logged days: 9 of 10" (CEO-11) is the line under the title. Example
   figures here are made up; the plan never holds the owner's real data.
 - **AI cost, hidden in Settings (DR-28):** not on the Me page itself. Me > Settings > "AI use" opens one page:
   "AI this month: about US$1.84 of US$10", then the jobs by type with count and cost (recipe checks, typed meals,
@@ -978,8 +978,8 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
    (DR-9).
 8. **Day circles (Plan, DR-31):** 46 pt, a 4.5 pt ring that fills with how close the day is to its targets, the date
    inside and the day's letter under it; the chosen day is filled with `action`. At the accessibility sizes they scroll sideways.
-9. **Pinned bottom buttons ("Log food", "Add to this week"):** 8 pt above and below; the page behind them fades into the
-   page colour, so no row shows through.
+9. **Pinned bottom buttons ("Log food", "Add to this week"):** 8 pt above and below. Nothing is behind them (DR-45):
+   the stone shows there, and the page's rows fade out over the 28 pt above them, so no row shows through.
 10. **Search field:** its hint is in `secondary` (`prompt: .quiet(...)`), not the system's paler grey.
 
 **Movement:** DR-17.
@@ -1216,6 +1216,21 @@ have 4.2 to 1 over the darkest food), and quiet words in a box are darker in lig
 which has 3.2 to 1 there). The small plate behind words to tap in a
 box ("Swap") keeps the box's plain colour under it. The rows of system lists are the same glass. Small round buttons
 and text fields stay plain. With "Reduce Transparency" or "Increase Contrast" on, a box is plain.
+
+**DR-45. No band behind pinned buttons (the owner, 14 December 2026).** On the open phone a plain band behind "Log
+food" ended in the middle of the screen: "quite a jarring vertical line ... The background is so nice that it should
+be more visible and not jarring in that way." So buttons pinned under a page that scrolls ("Log food", "Add to this
+week", the Logged bar, "Save", "Add", "Start") have nothing behind them: the stone shows there, as on the rest of the
+page. The page's rows fade out over the 28 points above the pinned buttons, so no row shows under them; with nothing
+pinned, the rows fade out in the same way at the screen's bottom edge. Only the rows fade: the page, its stone and its
+food do not. The plate behind a word that crosses food (DR-42) fades with its word. The food in the bottom left corner
+lies above the pinned buttons, and no small bit of food lies under them. This is for every screen and sheet.
+
+**DR-46. The owner chooses light or dark (the owner, 14 December 2026).** "I'd like a way to choose whether or not I
+use light or dark mode rather than have it automatically happen." Me > Settings has "Appearance" with three choices:
+"Auto" (the app follows the phone; the default), "Light" and "Dark". The choice is for the whole app, with its sheets.
+The phone keeps it: it is not in the stored data and not in iCloud. The time-of-day colours and the food follow the
+choice. A page shared from another app (the share sheet) still follows the phone.
 
 **Depth, changed for DR-42 and DR-44:** each piece of food throws its shadows on the stone (DR-42). Boxes are frosted
 glass (DR-44). Nothing else gains a shadow or blur.

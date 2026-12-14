@@ -103,7 +103,7 @@ enum Strewn {
 
     /// Where the bottom left food lies: past the left edge and the bottom edge. The open phone has room: the food is
     /// a little larger there. `band`: the top of the first button pinned under the page, when the page has one
-    /// (Eat's "Log food"): the food lies whole just above the band's fade, and the band does not hide it.
+    /// (Eat's "Log food"): the food lies whole just above the button, clear of it.
     static func cornerFrame(picture: CGSize, page: CGSize, band: CGFloat?) -> CGRect {
         let zoom: CGFloat = open(page) ? 1.2 : 1
         let size = CGSize(width: picture.width * zoom, height: picture.height * zoom)
@@ -111,7 +111,7 @@ enum Strewn {
         return CGRect(x: -14, y: bottom - size.height, width: size.width, height: size.height)
     }
 
-    /// From a pinned band's first button up to where the band's fade into the page starts (`pinnedBottom()`).
+    /// The clear stone between the corner's food and a pinned button under it.
     static let bandFade: CGFloat = 20
 }
 
@@ -141,7 +141,8 @@ extension View {
         }
     }
 
-    /// DR-42: this is the first button of the band pinned under the page: the corner's food lies above it.
+    /// DR-42, DR-45: these are the buttons pinned under the page (not a Logged bar that comes and goes above them):
+    /// the corner's food lies above them, and no small bit lies under them.
     func pinnedBand() -> some View {
         transformAnchorPreference(key: PageFactsKey.self, value: .bounds) { facts, bounds in facts.band = bounds }
     }
@@ -275,11 +276,15 @@ struct FoodOnStone: View {
     }
 
     /// A plate for each line of words that crosses food. With 4% of the words' space on food the plate is whole.
-    static func plates(words: [CGRect], food: [(frame: CGRect, shape: FoodShape)]) -> [Plate] {
+    /// DR-45: `foot`: where the page's rows are gone (the top of the pinned buttons, or the screen's bottom edge). A
+    /// plate fades out with its words above it; words pinned below it keep their plate.
+    static func plates(words: [CGRect], food: [(frame: CGRect, shape: FoodShape)], foot: CGFloat = .infinity)
+        -> [Plate] {
         words.compactMap { line in
             let cover = food.map { $0.shape.cover(of: line, in: $0.frame) }.max() ?? 0
-            guard cover > 0 else { return nil }
-            return Plate(frame: line.insetBy(dx: -8, dy: -4), strength: min(1, cover * 25))
+            let shows = line.minY >= foot ? 1 : FootFade.shows(at: line.midY, foot: foot)
+            guard cover > 0, shows > 0 else { return nil }
+            return Plate(frame: line.insetBy(dx: -8, dy: -4), strength: min(1, cover * 25) * shows)
         }
     }
 
@@ -291,7 +296,8 @@ struct FoodOnStone: View {
                 let lays = Self.lays(part, page: box.size, topFood: topFood, band: facts.band.map { box[$0].minY })
                 let crumbs = Strewn.crumbs(part)
                 if !crumbs.isEmpty {
-                    CrumbsLayer(names: crumbs).mask { ClearOfWords(words: words) }
+                    // DR-45: a pinned button has no band behind it, so no small bit lies under the button either.
+                    CrumbsLayer(names: crumbs).mask { ClearOfWords(words: words + (facts.band.map { [box[$0]] } ?? [])) }
                 }
                 ForEach(lays) { lay in
                     Image(lay.name).resizable()
@@ -300,7 +306,10 @@ struct FoodOnStone: View {
                         .position(x: lay.frame.midX, y: lay.frame.midY)
                 }
                 let food = lays.compactMap { lay in FoodShape.of(lay.name, dark: scheme == .dark).map { (lay.frame, $0) } }
-                ForEach(Self.plates(words: words, food: food), id: \.self) { plate in
+                // DR-45: the rows fade out above the pinned buttons, or at the screen's bottom edge.
+                let foot = facts.band.map { box[$0].minY }
+                    ?? box.size.height - FootFade.parts(under: box.safeAreaInsets.bottom).gone
+                ForEach(Self.plates(words: words, food: food, foot: foot), id: \.self) { plate in
                     RoundedRectangle(cornerRadius: 10).fill(look.page)
                         .opacity(plate.strength)
                         .frame(width: plate.frame.width, height: plate.frame.height)

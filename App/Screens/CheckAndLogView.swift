@@ -110,7 +110,8 @@ struct CheckAndLogView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
+        .fadesAtFoot()  // DR-45: no band behind the buttons
+        .safeAreaInset(edge: .bottom) { buttons.pinnedBand().padding(16) }  // DR-42: the corner's food lies above them
         .dayPage()
         .onAppear(perform: start)
     }

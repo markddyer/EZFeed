@@ -152,8 +152,11 @@ struct MealReviewView: View {
             .smoothChange(items)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .fadesAtFoot()  // DR-45: no band behind the buttons
         .safeAreaInset(edge: .bottom) {
-            buttons(ready: !lines.isEmpty && entries.count == lines.count).padding(16).background(.page)
+            buttons(ready: !lines.isEmpty && entries.count == lines.count)
+                .pinnedBand()  // DR-42: the corner's food lies above them
+                .padding(16)
         }
         .navigationDestination(item: $editing) { item in
             MealItemView(item: item, isNew: !items.contains { $0.id == item.id }, save: save) {

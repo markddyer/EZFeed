@@ -205,6 +205,7 @@ struct PageColumn<Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        .fadesAtFoot()  // DR-45
     }
 }
 

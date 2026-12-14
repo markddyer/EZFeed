@@ -17,7 +17,8 @@ recipes show their own photos (DR-32) and "New this week" shows only whole cards
 The app review of 14 December 2026 (`docs/reviews/2026-12-14-app-review.md`, R1 to R26; the plan's "Changes after the
 owner's review") was built the same day: N17 to N21, DR-35 to DR-43, E62, E63, DX19. The same day the look changed again with the owner, by
 eye: real-looking stone and food on every page (DR-41, DR-42) and frosted boxes (DR-44). The plates for Eat's card
-(DR-43) are not made yet: the card shows the emoji.
+(DR-43) are not made yet: the card shows the emoji. Also that day, from the owner's phone: no band behind pinned
+buttons (DR-45) and a light or dark choice in Me > Settings (DR-46).
 The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
@@ -64,6 +65,10 @@ The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and prog
   frosted glass (DR-44; `BoxBack`, `surface()`). `tools/worktop/README.md` says how to make every picture; run the look
   tests (`PlaceTests`, `WorktopPictureTests`) after any change. Eat's plates (`PlatePictures`, DR-43, "plate-<kind>")
   show only when their pictures are in `Assets.xcassets`.
+- Pinned bottom buttons have nothing behind them (DR-45): `pinnedBottom()` or a bar in `safeAreaInset(edge: .bottom)`,
+  never with `.background(.page)`. The page's rows fade out above them (`fadesAtFoot()`, `FootFade`; `PageColumn` does
+  it by itself). Mark the buttons with `pinnedBand()`. Light or dark (DR-46): `Appearance` (`App/Design/Appearance.swift`),
+  kept on the phone with `@AppStorage`, set for the whole app in `RootView`, chosen in Me > Settings.
 - `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
   holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;

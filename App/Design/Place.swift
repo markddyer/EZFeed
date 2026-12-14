@@ -260,8 +260,13 @@ extension View {
         }
     }
 
-    /// Buttons pinned under a page that scrolls: the rows fade into the page's colour above them.
-    func pinnedBottom() -> some View { modifier(PinnedBottom()) }
+    /// DR-45: buttons pinned under a page that scrolls. Nothing is behind them: the stone shows there, and the page's
+    /// rows fade out above them (`fadesAtFoot()`).
+    func pinnedBottom() -> some View { padding(.horizontal, 16).padding(.vertical, FootFade.into) }
+
+    /// DR-45: the rows of a page that scrolls fade out at its foot. For a `ScrollView` or a `List`, before the page
+    /// and the pinned bar are set on it; a `PageColumn` does it by itself.
+    func fadesAtFoot() -> some View { mask { FootFade() } }
 
     /// Inside a box: its own quiet colour, and no shade. Its words do not stand on the stone (DR-42).
     func inBox(_ colours: DayColours) -> some View {
@@ -320,19 +325,36 @@ private struct OnPage: ViewModifier {
     }
 }
 
-private struct PinnedBottom: ViewModifier {
-    @Environment(\.dayColours) private var dayColours
+/// DR-45 (owner, 14 December 2026: the plain band behind "Log food" made "quite a jarring vertical line" on the open
+/// phone; "the background is so nice that it should be more visible"): the rows of a page that scrolls fade out at
+/// its foot: above what is pinned under the page, or above the screen's bottom edge. Only the rows fade. The page
+/// behind them (stone, food) does not, so nothing pinned needs a band behind it. The boxes' frosted glass still sees
+/// the page through this (checked by eye and by colour, 14 December 2026).
+struct FootFade: View {
+    /// The rows fade out over this height.
+    static let height: CGFloat = 28
+    /// Pinned buttons start this far under the top of their bar (`pinnedBottom()`): the rows are gone there.
+    static let into: CGFloat = 8
 
-    func body(content: Content) -> some View {
-        content
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background {
-                LinearGradient(stops: [.init(color: dayColours.page.opacity(0), location: 0),
-                                       .init(color: dayColours.page, location: 0.2)], startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -12)
-                    .ignoresSafeArea(edges: .bottom)
+    /// From the foot up: the height with no row, then the height of the fade. `under`: what is pinned under the page,
+    /// with the screen's own bottom edge (the page's bottom safe area).
+    static func parts(under: CGFloat) -> (gone: CGFloat, fade: CGFloat) { (max(0, under - into), height) }
+
+    /// How much of a row at `y` shows, 0 to 1, when the rows are gone from `foot` down.
+    static func shows(at y: CGFloat, foot: CGFloat) -> Double { Double(min(1, max(0, (foot - y) / height))) }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let parts = Self.parts(under: proxy.safeAreaInsets.bottom)
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: parts.fade)
+                Color.clear.frame(height: parts.gone)
             }
+            // The boxes' shadows at the sides stay whole.
+            .padding(.horizontal, -16)
+            .ignoresSafeArea()
+        }
     }
 }
 

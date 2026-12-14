@@ -71,12 +71,14 @@ struct ProfileSetupView: View {
             .textRole(.body)
             .tint(Palette.action)
             .scrollContentBackground(.hidden)
+            .fadesAtFoot()  // DR-45: no band behind "Start"
             .dayPage()
             .navigationTitle("About you")
             .safeAreaInset(edge: .bottom) {
                 Button("Start", action: save)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!complete)
+                    .pinnedBand()  // DR-42: the corner's food lies above it
                     .padding(16)
             }
         }

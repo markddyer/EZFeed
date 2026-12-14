@@ -66,6 +66,10 @@ These need the new build on the phone first. Ask Claude to put it there.
 - [ ] **Smooth scroll.** Scroll Today, Plan and Shopping fast. Tell Claude if the page moves in jumps (the simulator
   cannot show this).
 - [ ] **The cards (DR-44).** The cards are a little see-through. Tell Claude if any word in a card is hard to read.
+- [ ] **No sharp line (DR-45).** Phone open, Eat: no line beside "Log food", and the stone shows behind it. Scroll a
+  long page: the rows fade out above the bottom buttons. Tell Claude if a scroll moves in jumps.
+- [ ] **Light or dark (DR-46).** Me > Settings > Appearance: "Light" and "Dark" each change the whole app at once, and
+  stay after you close the app. "Auto" follows the phone again.
 
 ## Already known (no need to report)
 

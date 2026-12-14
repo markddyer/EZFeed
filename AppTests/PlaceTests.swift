@@ -300,6 +300,39 @@ struct PlaceTests {
         let (high, low) = (max(light(a), light(b)), min(light(a), light(b)))
         return (high + 0.05) / (low + 0.05)
     }
+
+    /// DR-46 (owner, 14 December 2026: "a way to choose whether or not I use light or dark mode rather than have it
+    /// automatically happen"): Me > Settings has "Auto", "Light" and "Dark". The phone keeps the choice.
+    @Test func dr46_theOwnerChoosesLightOrDark() throws {
+        #expect(Appearance.allCases.map(\.name) == ["Auto", "Light", "Dark"])
+        #expect(Appearance.auto.scheme == nil)  // as the phone is set
+        #expect(Appearance.light.scheme == .light)
+        #expect(Appearance.dark.scheme == .dark)
+        // The whole app follows it, with its sheets; "Auto" is the start.
+        let root = try String(contentsOf: projectRoot.appending(path: "App/RootView.swift"), encoding: .utf8)
+        #expect(root.contains("@AppStorage(Appearance.key) private var appearance = Appearance.auto"))
+        #expect(root.contains(".preferredColorScheme(appearance.scheme)"))
+        let me = try String(contentsOf: projectRoot.appending(path: "App/Screens/MeView.swift"), encoding: .utf8)
+        #expect(me.contains("Picker(ScreenLines.appearance, selection: $appearance)"))
+        // The phone keeps it: it is not a stored field (E26: the stored data did not change).
+        let schema = try String(contentsOf: projectRoot.appending(path: "Schema/ezfeed-schema.json"), encoding: .utf8)
+        #expect(!schema.lowercased().contains("appearance"))
+        // A screen reads `colorScheme`, which follows the choice; no screen asks the phone's own setting.
+        for file in try swiftFiles(in: "App") {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            #expect(!source.contains("UITraitCollection.current"), "\(file.lastPathComponent)")
+            #expect(!source.contains("UIScreen.main.traitCollection"), "\(file.lastPathComponent)")
+        }
+    }
+}
+
+/// Every Swift file under one of the project's folders.
+func swiftFiles(in folder: String) throws -> [URL] {
+    let root = projectRoot.appending(path: folder)
+    let all = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+    let files = all.filter { $0.pathExtension == "swift" }
+    try #require(!files.isEmpty)
+    return files
 }
 
 /// DR-31: a small picture beside each food.
@@ -499,6 +532,69 @@ struct WorktopPictureTests {
         #expect(place.contains("background(.box(when: !onStone, else: .clear), in: outline)"))
         // "Reduce Transparency" and "Increase Contrast" give a plain box.
         #expect(place.contains("if reduceTransparency || contrast == .increased {"))
+    }
+
+    /// DR-45 (owner, 14 December 2026: the plain band behind "Log food" made "quite a jarring vertical line" on the
+    /// open phone; "the background is so nice that it should be more visible"): nothing is behind pinned buttons, and
+    /// the page's rows fade out above them.
+    @Test func dr45_noBandBehindPinnedButtons() throws {
+        // With "Log food" pinned (its bar: 8 + 54 + 8 points, and the screen's own 21): no row from the button's top
+        // down, and a fade over the 28 points above that.
+        let pinned = FootFade.parts(under: 91)
+        #expect(pinned.gone == 83)
+        #expect(pinned.fade == 28)
+        // Nothing pinned: the rows fade out at the screen's bottom edge.
+        #expect(FootFade.parts(under: 21).gone == 13)
+        #expect(FootFade.parts(under: 0).gone == 0)
+        #expect(FootFade.parts(under: 0).fade == 28)
+        #expect(FootFade.shows(at: 100, foot: 200) == 1)
+        #expect(FootFade.shows(at: 186, foot: 200) == 0.5)
+        #expect(FootFade.shows(at: 200, foot: 200) == 0)
+
+        // A plate behind words on food fades out with its words; words pinned below the foot keep theirs.
+        let shape = FoodShape(across: 10, down: 10, solid: [Bool](repeating: true, count: 100))
+        let food = [(frame: CGRect(x: 0, y: 0, width: 200, height: 400), shape: shape)]
+        let above = CGRect(x: 20, y: 100, width: 80, height: 16)
+        let fading = CGRect(x: 20, y: 278, width: 80, height: 16)  // its middle is 14 points above the foot
+        let gone = CGRect(x: 20, y: 292, width: 80, height: 16)  // a row that has scrolled under the buttons
+        let button = CGRect(x: 20, y: 300, width: 80, height: 54)
+        let plates = FoodOnStone.plates(words: [above, fading, gone, button], food: food, foot: 300)
+        #expect(plates.map(\.strength) == [1, 0.5, 1])
+        #expect(plates.last?.frame.contains(button) == true)
+
+        let place = try String(contentsOf: projectRoot.appending(path: "App/Design/Place.swift"), encoding: .utf8)
+        // The pinned bar is its buttons and their space, with nothing behind them.
+        #expect(place.contains("func pinnedBottom() -> some View { padding(.horizontal, 16).padding(.vertical, FootFade.into) }"))
+        #expect(place.contains("func fadesAtFoot() -> some View { mask { FootFade() } }"))
+        // Every page column fades by itself.
+        let parts = try String(contentsOf: projectRoot.appending(path: "App/Design/Parts.swift"), encoding: .utf8)
+        let column = try #require(parts.range(of: "struct PageColumn"))
+        let next = try #require(parts.range(of: "\nextension View", range: column.upperBound..<parts.endIndex))
+        #expect(parts[column.lowerBound..<next.lowerBound].contains(".fadesAtFoot()"))
+
+        // Every screen with a bar pinned at the bottom: no band of the page's colour behind it (on the open phone
+        // its edge is a hard line across the stone), and its rows fade.
+        var screens = 0
+        for file in try swiftFiles(in: "App") {
+            let source = try String(contentsOf: file, encoding: .utf8)
+            guard source.contains(".safeAreaInset(edge: .bottom") else { continue }
+            screens += 1
+            #expect(!source.contains(".background(.page)"), "\(file.lastPathComponent)")
+            #expect(source.contains(".fadesAtFoot()") || source.contains("PageColumn") || source.contains("TabPage"),
+                    "\(file.lastPathComponent)")
+        }
+        #expect(screens >= 10)
+
+        // With no band to hide it, the corner's food lies above the pinned buttons on each of these screens.
+        for name in ["Screens/EatView", "Recipes/RecipeView", "Hunt/HuntViews", "Screens/KitchenListView",
+                     "Screens/CheckAndLogView", "Screens/ProfileSetupView", "Recipes/RecipeLineSheet",
+                     "Meals/MealFlowView"] {
+            let source = try String(contentsOf: projectRoot.appending(path: "App/\(name).swift"), encoding: .utf8)
+            #expect(source.contains(".pinnedBand()"), "\(name)")
+        }
+        // No small bit of food lies under the pinned buttons.
+        let worktop = try String(contentsOf: projectRoot.appending(path: "App/Design/Worktop.swift"), encoding: .utf8)
+        #expect(worktop.contains("ClearOfWords(words: words + (facts.band.map { [box[$0]] } ?? []))"))
     }
 
     @Test func dr43_aPlainFoodNamesItsPlate() {

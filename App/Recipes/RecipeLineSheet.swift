@@ -43,13 +43,14 @@ struct RecipeLineSheet: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            .fadesAtFoot()  // DR-45: no band behind "Save"
             .dayPage()
             .safeAreaInset(edge: .bottom) {
                 Button("Save", action: save)
                     .buttonStyle(FilledButtonStyle())
                     .disabled(!negligible && (foodID == nil || grams <= 0))
+                    .pinnedBand()  // DR-42: the corner's food lies above it
                     .padding(16)
-                    .background(.page)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
