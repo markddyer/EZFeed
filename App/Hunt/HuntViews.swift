@@ -301,13 +301,23 @@ struct HuntSettingsView: View {
                     .frame(minHeight: 52)
                     .surface(padding: 0)
                 }
+                // N17: the phone's own ideas from BBC Good Food. No key, no AI, no cost.
+                Toggle(ScreenLines.siteIdeas, isOn: Binding(get: { model.siteIdeasOn },
+                                                            set: { model.setSiteIdeas(on: $0) }))
+                    .textRole(.body)
+                    .foregroundStyle(Palette.ink)
+                    .tint(Palette.action)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 52)
+                    .surface(padding: 0)
                 // Only the hunt uses this list (owner, 11 December 2026).
                 NavigationLink(value: MeRoute.notKeen) {
                     MeLine(title: ScreenLines.notKeenOn, value: "\(model.dislikeList.words.count)")
                 }
                 .buttonStyle(.plain)
                 .surface(padding: 0)
-                if !model.huntOn || model.hunt.problem == .badKey { keyField }
+                // A build without the hunt's ID has no hunt to turn on.
+                if model.hunt.deployment != nil, !model.huntOn || model.hunt.problem == .badKey { keyField }
                 if working {
                     ProgressView()
                 } else if let line = line ?? model.hunt.problem.map(Words.hunt) {
@@ -427,7 +437,9 @@ extension ScreenLines {
     // DR-33: the arrows under the new cards (VoiceOver names; the arrows show no words).
     static let previousIdea = "Previous idea"
     static let nextIdea = "Next idea"
+    // N17: the switch in Me > Weekly recipes. The site's own name.
+    static let siteIdeas = "BBC Good Food"
 
     static let huntLines = [firstIdeas, noNewIdeas, huntKey, save, open, preview, weeklyRecipes, huntTime, huntPaused, turnOn, turnOff,
-                            turnOffThere, makeKey, notKeenOn, neverList, previousIdea, nextIdea]
+                            turnOffThere, makeKey, notKeenOn, neverList, previousIdea, nextIdea, siteIdeas]
 }

@@ -1,5 +1,7 @@
+import EZFeedAI
 import EZFeedRules
 import Foundation
+import Synchronization
 import Testing
 @testable import EZFeedDev
 
@@ -200,5 +202,186 @@ struct ServingsTests {
         #expect(Words.servings(1) == "1 serving")
         #expect(Words.servings(2.75) == "2¾ servings")
         #expect(AmountField.servingShares == [0.5, 1, 1.5, 2])
+    }
+}
+
+/// A made-up copy of BBC Good Food: pages by path. Nothing leaves the simulator.
+final class FakeSite: Sendable {
+    private let state = Mutex<(pages: [String: Result<String, DownloadProblem>], read: [String])>(([:], []))
+    /// The pages asked for, by path, in order.
+    var read: [String] { state.withLock { $0.read } }
+
+    func set(_ path: String, _ result: Result<String, DownloadProblem>) { state.withLock { $0.pages[path] = result } }
+
+    var page: @Sendable (URL) async -> Result<String, DownloadProblem> {
+        { link in
+            self.state.withLock { state in
+                state.read.append(link.path())
+                return state.pages[link.path()] ?? .failure(.notFound)
+            }
+        }
+    }
+
+    /// A list page that links to these made-up recipes.
+    func list(_ name: String, _ recipes: [String]) {
+        let links = recipes.map { "<a href=\"/recipes/\($0)\">\($0)</a>" }.joined()
+        set("/recipes/collection/\(name)", .success("<html><body><a href=\"/recipes/collection\">Lists</a>\(links)</body></html>"))
+    }
+
+    func recipe(_ name: String, prep: Int, ingredients: [String] = ["200 g made-up rice", "1 onion"]) {
+        let lines = ingredients.map { "\"\($0)\"" }.joined(separator: ",")
+        set("/recipes/\(name)", .success(#"""
+        <html><head><title>\#(name)</title><script type="application/ld+json">{"@type":"Recipe","name":"\#(name)",
+        "prepTime":"PT\#(prep)M","recipeYield":"4","recipeIngredient":[\#(lines)],"recipeInstructions":"Cook it."}
+        </script></head></html>
+        """#))
+    }
+
+    static let lists = ["quick-and-easy-family-recipes", "one-pot-recipes", "quick-and-healthy-recipes"]
+}
+
+/// N17 (R1): BBC Good Food ideas, found by the phone, through the app. Every page is made up.
+@MainActor
+struct SiteIdeasFlowTests {
+    let site = FakeSite()
+    let service = FakeHuntService()
+
+    /// Monday 14 December 2026: the hunt week began on Sunday 13 December, 16:00.
+    func model(huntOn: Bool = false, sample: SampleData = .day) async -> AppModel {
+        // BBC Good Food's pages come from the made-up site; the hunt's own sites from the made-up service.
+        let (sitePage, huntPage) = (site.page, service.page)
+        var hunt = HuntState(key: MemoryHuntKey(huntOn ? HuntFlowTests.key : nil), send: service.send,
+                             page: { $0.host() == SiteIdeas.host ? await sitePage($0) : await huntPage($0) },
+                             deployment: "depl_1")
+        if huntOn { hunt.memory = HuntMemory(turnedOnAt: at("2026-12-09T12:00")) }
+        hunt.readsSite = true
+        let model = AppModel(launch: AppLaunch(sample: sample, screen: .today, clock: at("2026-12-14T09:00")),
+                             calendar: london, hunt: hunt)
+        await model.start()
+        return model
+    }
+
+    /// Three lists of 6 made-up recipes each; a recipe's number is its preparation minutes.
+    func fill() {
+        for (index, list) in FakeSite.lists.enumerated() {
+            let names = (1...6).map { "made-up-\(["a", "b", "c"][index])-\($0 * 5)" }
+            site.list(list, names)
+            for (at, name) in names.enumerated() { site.recipe(name, prep: (at + 1) * 5 + index) }
+        }
+    }
+
+    @Test func n17_thePhoneKeepsTheEasiestThreeWithNoKeyAndNoAI() async throws {
+        fill()
+        let model = await model()
+        #expect(model.newThisWeek == nil)
+        await model.siteIdeasIfDue()
+
+        // 3 lists, then 4 pages from each list, in the list's order.
+        #expect(site.read.count == 15)
+        #expect(Array(site.read.prefix(3)) == FakeSite.lists.map { "/recipes/collection/\($0)" })
+        #expect(site.read.contains("/recipes/made-up-a-20") && !site.read.contains("/recipes/made-up-a-25"))
+        let new = try #require(model.newThisWeek)
+        // N18: the least preparation first.
+        #expect(new.ideas.map(\.name) == ["made-up-a-5", "made-up-b-5", "made-up-c-5"])
+        #expect(new.ideas.map(\.reason) == ["5 min prep", "6 min prep", "7 min prep"])
+        #expect(new.ideas.allSatisfy { $0.link.hasPrefix("https://www.bbcgoodfood.com/recipes/made-up-") })
+        #expect(!new.first && !new.nothingNew)
+        // No key, no hunt service, no AI job; nothing copied (E19).
+        #expect(service.sent.isEmpty)
+        #expect(model.gateway.log.entries.isEmpty)
+        #expect(model.recipes.isEmpty)
+        #expect(model.siteRuns.map(\.runID) == [SiteIdeas.runID(week: HuntWeek.newest(now: model.now))])
+
+        // Once a week: a second open reads nothing.
+        await model.siteIdeasIfDue()
+        #expect(site.read.count == 15)
+        #expect(model.siteRuns.count == 1)
+    }
+
+    @Test func n17_theSitesTakeTurnsWithTheHuntAndTheHuntKeepsItsOwnTiming() async throws {
+        fill()
+        service.finished(HuntFlowTests.ideas(1...10), at: HuntFlowTests.sunday)
+        let model = await model(huntOn: true)
+        // The phone's ideas come first here; the hunt's Sunday is still read.
+        await model.siteIdeasIfDue()
+        #expect(model.newThisWeek?.ideas.count == 3)
+        await model.huntIfDue()
+
+        let new = try #require(model.newThisWeek)
+        #expect(new.ideas.map(\.name) == ["Made-up dish 1", "made-up-a-5", "Made-up dish 2", "made-up-b-5",
+                                          "Made-up dish 3", "made-up-c-5", "Made-up dish 4", "Made-up dish 5"])
+        #expect(model.huntRuns.count == 1 && model.siteRuns.count == 1)
+        // The hunt is told its own links, never the phone's BBC Good Food ideas.
+        #expect(model.huntMessage.contains("https://www.nhs.uk/recipes/made-up-1"))
+        #expect(!model.huntMessage.contains("bbcgoodfood"))
+        // Both are seen: none comes twice.
+        #expect(model.seenLinks.contains("https://www.bbcgoodfood.com/recipes/made-up-a-5"))
+    }
+
+    @Test func n17_e5_aFoodOnTheOwnersListsIsDroppedAndNotReadAgain() async throws {
+        fill()
+        site.recipe("made-up-a-5", prep: 5, ingredients: ["200 g made-up prawns", "1 onion"])
+        let model = await model()
+        model.addNever("prawns")
+        await model.siteIdeasIfDue()
+        let new = try #require(model.newThisWeek)
+        #expect(!new.ideas.contains { $0.name == "made-up-a-5" })
+        #expect(new.ideas.count == 3)
+        #expect(model.hunt.site.skipped == ["https://www.bbcgoodfood.com/recipes/made-up-a-5"])
+        // A word put on the list later hides a kept idea at once.
+        model.addNever("onion")
+        #expect(model.newThisWeek == nil)
+    }
+
+    @Test func n17_theSwitchStopsTheReadingAndHidesTheIdeas() async throws {
+        fill()
+        let model = await model()
+        #expect(model.siteIdeasOn)
+        model.setSiteIdeas(on: false)
+        await model.siteIdeasIfDue()
+        #expect(site.read.isEmpty)
+        #expect(model.newThisWeek == nil)
+
+        model.hunt.site.off = nil
+        await model.siteIdeasIfDue()
+        #expect(model.newThisWeek?.ideas.count == 3)
+        model.setSiteIdeas(on: false)
+        #expect(model.newThisWeek == nil)
+        // DX15: nothing is deleted.
+        #expect(model.siteRuns.count == 1)
+    }
+
+    @Test func n17_e17_aRefusedSiteIsTriedFourTimesAWeekAndNoSignalIsNotATry() async {
+        for list in FakeSite.lists { site.set("/recipes/collection/\(list)", .failure(.noSignal)) }
+        let model = await model()
+        await model.siteIdeasIfDue()
+        // N12: the first list had no signal: it stops there, and that is no try.
+        #expect(site.read.count == 1)
+        #expect(model.hunt.site.tries == 0)
+
+        for list in FakeSite.lists { site.set("/recipes/collection/\(list)", .failure(.blocked)) }
+        for _ in 1...6 { await model.siteIdeasIfDue() }
+        #expect(model.hunt.site.tries == 4)
+        // 1 with no signal, then 4 tries of 3 lists.
+        #expect(site.read.count == 1 + 12)
+        #expect(model.newThisWeek == nil)
+        #expect(model.siteRuns.isEmpty)
+    }
+
+    @Test func n17_dr26_noTargetsNoReading() async {
+        fill()
+        let model = await model()
+        model.editProfile { $0.sex = Sex.female.rawValue; $0.pregnant = true }
+        await model.siteIdeasIfDue()
+        #expect(site.read.isEmpty)
+    }
+
+    @Test func n17_sampleModeNeverReadsTheSite() async {
+        let model = await sampleModel(.week)
+        #expect(!model.hunt.readsSite)
+        await model.siteIdeasIfDue()
+        #expect(model.siteRuns.isEmpty)
+        // The made-up hunt's ideas show as before.
+        #expect(model.newThisWeek?.ideas.count == 5)
     }
 }

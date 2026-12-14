@@ -327,11 +327,15 @@ extension AppModel {
         await importSharedPages()
         // N13: Sunday's recipe ideas. Its own key and service, so it does not wait for the gateway.
         await huntIfDue()
-        guard gateway.canCallAI else { return }
-        await retryWaitingMeals()
-        await retryWaitingReads()
-        await matchWaitingPackets()
-        await retryWaitingRecipes()
+        // N17: BBC Good Food ideas use no AI, so they never hold the AI jobs back.
+        async let site: Void = siteIdeasIfDue()
+        if gateway.canCallAI {
+            await retryWaitingMeals()
+            await retryWaitingReads()
+            await matchWaitingPackets()
+            await retryWaitingRecipes()
+        }
+        await site
     }
 
     func finishKitchenStep() {

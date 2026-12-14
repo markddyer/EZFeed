@@ -45,11 +45,10 @@ struct MeView: View {
             box {
                 link(.myFoods, ScreenLines.myFoods, "fork.knife", 0x1B7D44, value: "\(model.ownFoods.count)")
                 RowLine(inset: 64)
-                // N13 route 2: on once the owner has pasted the key. A build without the hunt's ID has no row.
-                if model.hunt.deployment != nil {
-                    link(.weeklyRecipes, ScreenLines.weeklyRecipes, "sparkles", 0xC2347E, value: model.huntOn ? "On" : "Off")
-                    RowLine(inset: 64)
-                }
+                // N13 route 2: the hunt is on once the owner has pasted the key. N17: BBC Good Food needs no key.
+                link(.weeklyRecipes, ScreenLines.weeklyRecipes, "sparkles", 0xC2347E,
+                     value: model.huntOn || model.siteIdeasOn ? "On" : "Off")
+                RowLine(inset: 64)
                 link(.settings, ScreenLines.settings, "gearshape.fill", 0x5C6178)
             }
             if let line = UseCheck.line(model.medianLogSeconds) {

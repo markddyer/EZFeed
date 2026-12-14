@@ -1034,12 +1034,16 @@ here differs from a rule above, this one wins.
 - **When:** Me > Weekly recipes > "BBC Good Food" is on (it starts on; this phone only); targets are on (DR-26); never
   in sample mode. It needs no key, so it also runs with the hunt off.
 - **Faults:** no signal or a refused page: nothing is shown and nothing is said; the next open tries again, at most 4
-  times a week (E17's count).
+  times a week (E17's count; no signal is not a try, N12).
 - **Terms (read 14 December 2026):** the site's terms are Immediate Media's
   (`https://www.immediate.co.uk/terms-and-conditions/`): the content is for "your own personal and non-commercial
   use". No clause about automatic reading was found. `robots.txt` allows `/recipes/` pages and forbids `/search` and
-  `/api/`. The phone reads at most 15 pages a week and keeps only the link, the name, the picture's link and its own
-  reason. A recipe is copied only when the owner taps "Save".
+  `/api/`. The phone reads at most 15 pages a week. For each of the 3 ideas it keeps what it keeps for any idea
+  (N13): the link, the name, its own reason, and the page's ingredients, method and picture link, for the owner's two
+  lists and the look before "Save". A recipe is copied only when the owner taps "Save".
+- **Pages that give no idea** (no recipe data, or a food on the owner's lists) are remembered on this phone (the
+  newest 300) and not read again. The lists hold about 65 recipes, so after about 5 months they may give nothing new;
+  then nothing is shown and nothing is said (`TODOS.md`).
 - **N13, one more rule (R2):** a hunt offers at most 3 ideas from one site (`tools/hunt/prompt.txt`).
 
 **E62. A list page is not a recipe (R3).** A page whose `Recipe` data has no method, and fewer than 2 ingredient
