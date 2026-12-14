@@ -54,10 +54,24 @@ Left:
   page's bottom left corner), with trial code in `App/Design/` (`Worktop.swift`, `Parts.swift`, `Place.swift`). He
   then asked for more space between the pieces and for crumbs "spread around the place", and then for a look that
   is "more random", not evenly spaced. The third trial does that: loosely strewn pictures with uneven gaps, and 8
-  small crumb spills that the code puts at random places, turns and sizes. Known faults of the trial: on a long page
-  a heading can stand on the corner's food, and bits can lie under words and numbers (worst in dark mode, where the
-  rings have no box). 17 pictures left the week's Codex figure at 14% (it shows whole numbers only). No tests ran on
-  the trial. The plan (DR-42), `DESIGN.md`, the tests and the other times of day wait for his answer.
+  small crumb spills that the code puts at random places, turns and sizes. On that third trial he said three things:
+  the food is "too tightly packed" and "weirdly interspersed" (look at good food photography: "sometimes grouped
+  together, sometimes not"); the top right food must lie in the top right corner of the phone itself, behind the
+  camera, and on the open phone in the corner of the whole screen; and the page "still doesn't look very textured",
+  not like a tabletop. The fourth trial (14 December, working copy only): (1) I looked at about 50 flat-lay photos
+  (Pinterest boards, Flickr, Bing). The classy ones keep like with like (each kind in its own small group), use few
+  kinds, leave more than half of the surface bare, let one or two pieces stray, keep small bits beside the food
+  they came from, and show a real surface lit from one side. (2) Two new midday pictures by those rules:
+  "lay-midday-top" (tomatoes on the vine, a cut tomato, basil, two cherry tomatoes) and "lay-midday-corner" (lemons,
+  olives, a salt heap). `GlowBackground` draws both in the SCREEN's corners (top right, bottom left), cut by its
+  edges; a page with a title asks for the top one (`dayPage(topFood: true)`). The title has no food of its own now.
+  (3) `WorktopStone`: a real photograph of pale concrete ("worktopStone", a light and a dark picture, from Codex)
+  under the grain, multiplied over the page's colour (screened in dark mode). Known faults of the trial: bits can
+  lie under words and numbers (worst in dark mode, where the rings have no box); on the open phone the top food is
+  cut more by the top edge, to stay above the first line of words; Eat's bottom band hides the bottom corner's
+  food; `PlaceTests` does not yet check the words against the new stone. 21 pictures left the week's Codex figure at
+  14% (it shows whole numbers only). No tests ran on the trial. The plan (DR-41, DR-42), `DESIGN.md`, the tests and
+  the other times of day wait for his answer.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").
