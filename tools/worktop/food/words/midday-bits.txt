@@ -1,0 +1,12 @@
+Use your built-in image generation tool (image_gen) to make ONE picture. Do not draw it with code and do not use any other service.
+
+Style: an editorial flat-lay food photograph seen from directly above, like a page of a premium cookbook: the small accidental mess left on a cook's worktop. Photorealistic, true natural colours, matte, soft window daylight from the top left, fine real detail. The background is GENUINELY TRANSPARENT (PNG with an alpha channel): no table, no surface, no ground shadow, no text, no border. Nothing is cut off by the edge of the picture.
+
+The picture, landscape, save as ./lay-crumbs2.png: ONLY small bits, no big pieces at all. Think of the picture as four quarters (top left, top right, bottom left, bottom right). In EACH quarter there is exactly one small uneven spill, well inside that quarter and away from the lines between the quarters, and each spill is a different thing with a different shape and size:
+- top left: a loose pinch of golden breadcrumbs of mixed sizes, thinning out to one side;
+- top right: three or four small torn bits of green basil leaf with a few flakes of sea salt among them;
+- bottom left: a few thin curls and shreds of yellow lemon zest lying in a short loose streak;
+- bottom right: a small smear of pale tomato seeds with two or three tiny red tomato skin bits.
+Then six or seven single stray bits (one breadcrumb, one salt flake, one peppercorn, one zest shred, one basil speck) lying far from the spills at random. Most of the picture, more than three quarters of it, is completely empty and transparent. Every bit is tiny: the largest single bit is no more than 3 percent of the picture's width, and each spill is no wider than 15 percent of the picture's width.
+
+After the picture is made, copy it into the current directory under the given name, keeping the alpha channel and the full generated size (do not resize). At the end reply with one line: its path, its pixel size, and yes or no for a truly transparent background.

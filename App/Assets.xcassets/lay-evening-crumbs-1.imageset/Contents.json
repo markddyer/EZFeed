@@ -1,0 +1,16 @@
+{
+  "images": [
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "lay-evening-crumbs-1.png"
+    },
+    {
+      "idiom": "universal",
+      "scale": "3x",
+      "filename": "lay-evening-crumbs-1-dark.png",
+      "appearances": [{ "appearance": "luminosity", "value": "dark" }]
+    }
+  ],
+  "info": { "author": "xcode", "version": 1 }
+}

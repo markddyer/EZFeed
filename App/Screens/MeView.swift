@@ -55,7 +55,7 @@ struct MeView: View {
                 Text(line).textRole(.detail).foregroundStyle(.quiet)
             }
         }
-        .dayPage()
+        .dayPage(topFood: true)
         .navigationBarTitleDisplayMode(.inline)
     }
 

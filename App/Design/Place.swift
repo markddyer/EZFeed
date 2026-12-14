@@ -16,6 +16,10 @@ enum Place: String, CaseIterable, Sendable {
 struct GlowBackground: View {
     /// Eat and Today: the glow shows at every time of day, not only in the morning.
     var allDay = false
+    /// DR-42: a tab's page and a page opened from a tab have food in the screen's top right corner too.
+    var topFood = false
+    /// DR-42: where the page's words stand, so no food lies under them.
+    var facts = PageFacts()
     @Environment(\.dayColours) private var look
     @Environment(\.glowMoves) private var glowMoves
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,9 +34,12 @@ struct GlowBackground: View {
             look.page
             if allDay || look.dawn > 0 { drifting.opacity(allDay ? 1 : look.dawn) }
             if look.sun > 0 { sun.opacity(look.sun) }
+            WorktopStone()
             WorktopGrain()
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        // DR-42: the food lies on the stone, under the boxes.
+        .overlay { FoodOnStone(topFood: topFood, facts: facts) }
         .allowsHitTesting(false)
     }
 
@@ -154,8 +161,10 @@ extension EnvironmentValues {
     @Entry var wordShade: Color = .clear
     /// The glow drifts; false under a fixed clock (`GlowBackground.moves`).
     @Entry var glowMoves: Bool = true
-    /// Morning, midday or evening: which ingredients lie on the worktop (DR-42).
+    /// Morning, midday or evening: which food lies on the worktop (DR-42).
     @Entry var dayPart: DayPart = .midday
+    /// DR-42: these words stand on the bare page, not in a box: the page keeps its food away from them.
+    @Entry var onStone: Bool = true
 }
 
 /// Secondary text, boxes and the page, in the colours of this moment.
@@ -181,12 +190,55 @@ extension ShapeStyle where Self == DayInk {
     static func box(when box: Bool, else colour: Color) -> DayInk { DayInk(part: box ? .box : .plain(colour)) }
 }
 
+/// DR-44 (owner, 14 December 2026: the cards "stick out a little bit too much now that we have a good background";
+/// "very semi-translucent so that the background slightly shows through them and is diffused", but not "to the point
+/// where it affects readability"): a box is frosted glass in the box's own colour. What lies under it shows through
+/// a little, out of focus. `strength`: how much of the box is its own colour; `PlaceTests` checks the words in a box
+/// with the darkest and the lightest food behind it. With "Reduce Transparency" or "Increase Contrast" on (Settings >
+/// Accessibility) a box is plain.
+struct BoxBack<Outline: Shape>: View {
+    static var strength: Double { 0.85 }
+    let outline: Outline
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if reduceTransparency || contrast == .increased {
+            outline.fill(.box)
+        } else {
+            outline.fill(.ultraThinMaterial).overlay { outline.fill(.box).opacity(Self.strength) }
+        }
+    }
+}
+
+/// DR-44: the small plate behind words to tap. In a box the plate has the box's plain colour under it, so what shows
+/// through the frosted glass never comes under its words.
+struct PillBack<Outline: Shape>: ViewModifier {
+    let outline: Outline
+    @Environment(\.onStone) private var onStone
+
+    func body(content: Content) -> some View {
+        content.background(Palette.pill, in: outline).background(.box(when: !onStone, else: .clear), in: outline)
+    }
+}
+
 extension View {
+    /// DR-44: a box's back: frosted glass in the box's colour.
+    func boxBack(in outline: some Shape) -> some View { background { BoxBack(outline: outline) } }
+
+    /// DR-44: the small plate behind words to tap.
+    func pillBack(in outline: some Shape) -> some View { modifier(PillBack(outline: outline)) }
+
     /// The whole app's colours follow the time of day; every screen and sheet inherits them.
     func followsTheDay() -> some View { modifier(FollowsTheDay()) }
 
-    /// A screen's page. `allDay`: Eat and Today keep the glow after the morning.
-    func dayPage(allDay: Bool = false) -> some View { background { GlowBackground(allDay: allDay).ignoresSafeArea() } }
+    /// A screen's page. `allDay`: Eat and Today keep the glow after the morning. `topFood`: a tab's page and a page
+    /// opened from a tab have food in the top right corner too (DR-42). The page learns where its words stand.
+    func dayPage(allDay: Bool = false, topFood: Bool = false) -> some View {
+        backgroundPreferenceValue(PageFactsKey.self) { facts in
+            GlowBackground(allDay: allDay, topFood: topFood, facts: facts).ignoresSafeArea()
+        }
+    }
 
     /// A half-height sheet: the plain page colour. The morning light comes from above the screen, not from its middle.
     func halfSheet() -> some View { modifier(HalfSheet()) }
@@ -210,9 +262,9 @@ extension View {
     /// Buttons pinned under a page that scrolls: the rows fade into the page's colour above them.
     func pinnedBottom() -> some View { modifier(PinnedBottom()) }
 
-    /// Inside a box: its own quiet colour, and no shade.
+    /// Inside a box: its own quiet colour, and no shade. Its words do not stand on the stone (DR-42).
     func inBox(_ colours: DayColours) -> some View {
-        environment(\.quietColour, colours.quiet).environment(\.wordShade, .clear)
+        environment(\.quietColour, colours.quiet).environment(\.wordShade, .clear).environment(\.onStone, false)
     }
 }
 
@@ -255,7 +307,7 @@ private struct BoxRow: ViewModifier {
     @Environment(\.dayColours) private var dayColours
 
     func body(content: Content) -> some View {
-        content.inBox(dayColours).listRowBackground(dayColours.box)
+        content.inBox(dayColours).listRowBackground(BoxBack(outline: Rectangle()))
     }
 }
 

@@ -31,7 +31,7 @@ struct MyFoodsView: View {
                 }
             }
         }
-        .dayPage()
+        .dayPage(topFood: true)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $adding) { TypeItView(purpose: .add) }
         .sheet(isPresented: $scanning) { ScanView() }

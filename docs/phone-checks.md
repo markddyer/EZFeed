@@ -59,7 +59,13 @@ These need the new build on the phone first. Ask Claude to put it there.
 - [ ] **My foods.** It is on Recipes now. "Food rules" (Never, Not keen on) is in Me.
 - [ ] **Past days.** On Today, the arrows by the date show the 6 days before.
 - [ ] **Search in Log food.** Eat > Log food has a "Search foods" box.
-- [ ] **The stone.** Each page has a faint stone texture. Tell Claude if it is too strong or too faint.
+- [ ] **The stone and the food (DR-41, DR-42).** Every page is stone with food on it: fruit in the morning, tomatoes
+  and lemons at midday, garlic and onions in the evening. Look in light mode and in dark mode, phone closed and open.
+  The food must look as if it lies on the stone.
+- [ ] **Words and food.** Scroll Shopping and Recipes slowly. No word stands on food or on a small bit.
+- [ ] **Smooth scroll.** Scroll Today, Plan and Shopping fast. Tell Claude if the page moves in jumps (the simulator
+  cannot show this).
+- [ ] **The cards (DR-44).** The cards are a little see-through. Tell Claude if any word in a card is hard to read.
 
 ## Already known (no need to report)
 

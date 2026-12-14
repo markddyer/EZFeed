@@ -53,7 +53,8 @@ struct RingsRow: View {
         } else if scheme == .light {
             rings.padding(.vertical, 14).padding(.horizontal, 6).surface(padding: 0)
         } else {
-            rings
+            // DR-42: in dark mode the rings stand on the bare page: no food lies under them.
+            rings.wordsOnStone()
         }
     }
 

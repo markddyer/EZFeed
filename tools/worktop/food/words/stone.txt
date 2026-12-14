@@ -1,0 +1,9 @@
+Use your built-in image generation tool (image_gen) to make TWO pictures, one after the other. Do not draw them with code and do not use any other service.
+
+Both pictures: a photograph taken from directly above of an EMPTY kitchen worktop that fills the whole frame, as a background for a food flat-lay. Photorealistic, fine real detail, in neutral grey tones only (no colour cast, no warm or blue tint). The light is flat, soft and even: no shadows, no bright spot, no dark corners, no vignette, no gradient from one side to the other; the average brightness is the same in every part of the frame. NOTHING lies on the worktop: no food, no crumbs, no objects, no cloth, no hands, no edge of the table, no joins, no tiles, no text, no border. The surface is seen from about one metre above, so the frame shows a piece of worktop about one metre wide.
+
+Picture 1, save as ./stone-a.png (landscape, 3:2): pale honed CONCRETE, like a cast concrete kitchen worktop: light grey, clearly mottled with cloudy lighter and darker patches of different sizes, soft trowel marks, many tiny pinholes and pores, a few faint hairline marks, fine sandy speckle. It must clearly read as a real, slightly rough, matte stone surface, not as a plain colour.
+
+Picture 2, save as ./stone-b.png (landscape, 3:2): pale honed LIMESTONE or soft grey marble, matte (not glossy): light grey with gentle cloudy mottling, a few thin soft veins that wander at different angles, small fossil-like flecks and fine pores. Calm, classy, clearly a real natural stone slab.
+
+After each picture is made, copy it into the current directory under the given name at the full generated size (do not resize). At the end reply with one line for each file: its path and its pixel size.

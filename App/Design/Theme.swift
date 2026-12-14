@@ -91,9 +91,13 @@ extension View {
 private struct TextRoleModifier: ViewModifier {
     @Environment(\.wordShade) private var wordShade
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.onStone) private var onStone
     let role: TextRole
 
-    func body(content: Content) -> some View {
+    /// DR-42: words that stand on the bare page tell the page where, so no food lies under them.
+    func body(content: Content) -> some View { styled(content).wordsOnStone(onStone) }
+
+    @ViewBuilder private func styled(_ content: Content) -> some View {
         switch role {
         case .pageTitle:
             content.font(Font(Brand.font(size: 34, weight: 700, style: .largeTitle, dynamicTypeSize))).monospacedDigit()

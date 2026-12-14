@@ -28,9 +28,13 @@ struct PlaceTests {
     }
 
     /// Words 4.5 to 1 or better, at every time of day, light and dark: on the page, in a box, and on every filled part.
-    /// DR-41: the page has the worktop's grain, so each check on the page runs three times: on the plain colour, on the
-    /// darkest stone (the deepest dark mark of every tile on one point) and on the lightest.
-    @Test func dr19_dr41_allWordsCanBeRead() throws {
+    /// DR-41: the page is stone: a photograph of stone, and the three tiles of grain over it. The test reads the
+    /// pictures themselves. Each check on the page runs on the plain colour ("Increase Contrast"), on the stone (its
+    /// mean), on the stone's worst 1% (the darkest on the light page, the lightest on the dark page), and on the stone
+    /// with the deepest mark of every tile on one point. Ink: 4.5 to 1 on all of them. Quiet words: 4.5 to 1 on the
+    /// plain colour and on the stone, 3 to 1 on its worst points (specks smaller than a letter's stroke).
+    /// DR-44: a box is frosted glass, so the check in a box also runs with the darkest and the lightest food behind it.
+    @Test func dr19_dr41_dr44_allWordsCanBeRead() throws {
         for look in [UIUserInterfaceStyle.light, .dark] {
             func check(_ words: Color, on back: [CGFloat], least: Double = 4.5, _ name: String) {
                 let value = Self.contrast(Self.over(Self.parts(words, look), back), back)
@@ -38,35 +42,56 @@ struct PlaceTests {
             }
             func flat(_ colour: Color, over back: [CGFloat]) -> [CGFloat] { Self.over(Self.parts(colour, look), back) }
             let marks = try WorktopGrain.tiles.map { try Self.marks($0, look) }
-            func stone(_ colour: [CGFloat]) -> [(name: String, colour: [CGFloat])] {
-                [("plain", colour),
-                 ("darkest", marks.reduce(colour) { Self.over([0, 0, 0, $1.dark], $0) }),
-                 ("lightest", marks.reduce(colour) { Self.over([1, 1, 1, $1.light], $0) })]
+            let photo = try Self.stone(look)
+            // The photograph darkens the light page and lightens the dark page (`WorktopStone`).
+            func lies(_ grey: CGFloat, on colour: [CGFloat]) -> [CGFloat] {
+                colour.map { look == .dark ? 1 - (1 - $0) * (1 - grey) : $0 * grey }
             }
-
+            func stone(_ colour: [CGFloat]) -> [(name: String, colour: [CGFloat], worst: Bool)] {
+                let mean = lies(photo.mean, on: colour)
+                return [("plain", colour, false),
+                        ("stone", mean, false),
+                        ("worst 1% of the stone", lies(photo.worst, on: colour), true),
+                        ("stone with every dark mark", marks.reduce(mean) { Self.over([0, 0, 0, $1.dark], $0) }, true),
+                        ("stone with every light mark", marks.reduce(mean) { Self.over([1, 1, 1, $1.light], $0) }, true)]
+            }
+            // DR-44: a box is its own colour at `BoxBack.strength` over what lies behind it, out of focus.
+            func box(_ colour: Color, over back: [CGFloat]) -> [CGFloat] {
+                var glass = Self.parts(colour, look)
+                glass[3] = BoxBack<Rectangle>.strength
+                return Self.over(glass, back)
+            }
             for (index, day) in DayColours.all.enumerated() {
                 let name = ["morning", "midday", "evening"][index]
                 let plain = Array(Self.parts(day.page, look).prefix(3))
-                for (grain, page) in stone(plain) {
-                    let place = "the \(name) page, \(grain) stone"
+                for (grain, page, worst) in stone(plain) {
+                    let place = "the \(name) page, \(grain)"
                     check(Palette.ink, on: page, "ink on \(place)")
-                    check(day.skyQuiet, on: page, "quiet on \(place)")
+                    check(day.skyQuiet, on: page, least: worst ? 3 : 4.5, "quiet on \(place)")
                     // The plate hides the stone (`colouredOnPage`).
                     check(Palette.link, on: flat(Palette.pill, over: plain), "link on its plate on the \(name) page")
                     check(Palette.ink, on: flat(Palette.ghost, over: page), "outlined button on \(place)")
                     check(Palette.warning, on: flat(Palette.warningFill, over: page), "warning on \(place)")
-                    // A box hides the stone under it, or the stone would show through its words.
-                    let box = flat(day.box, over: page)
-                    check(Palette.ink, on: box, "ink in a box on \(place)")
-                    check(day.quiet, on: box, "quiet in a box on \(place)")
-                    check(Palette.link, on: flat(Palette.pill, over: box), "link on its plate in a box on \(place)")
-                    check(Palette.cautionText, on: flat(Palette.cautionFill, over: box), "caution in a box on \(place)")
                 }
-                // The glow at its strongest, at the top of Eat and Today (and of every page in the morning). It was not
-                // checked before DR-41. Ink: 4.5 to 1. Quiet words: 3 to 1 on its worst point, 4.5 with no mark there.
-                for (grain, glow) in stone(flat(day.glow, over: plain)) {
-                    check(Palette.ink, on: glow, "ink on the \(name) glow, \(grain) stone")
-                    check(day.skyQuiet, on: glow, least: grain == "plain" ? 4.5 : 3, "quiet on the \(name) glow, \(grain) stone")
+                // DR-44: in a box, with the stone behind it, and with the darkest and the lightest food behind it.
+                // Each time of day has its own food.
+                let food = try Self.foodPatches(look, DayPart.allCases[index])
+                let behind = stone(plain).map { ($0.name, $0.colour) }
+                    + [("the darkest food", food.darkest), ("the lightest food", food.lightest)]
+                for (what, back) in behind {
+                    let place = "a box on the \(name) page, over \(what)"
+                    let glass = box(day.box, over: back)
+                    check(Palette.ink, on: glass, "ink in \(place)")
+                    check(day.quiet, on: glass, "quiet in \(place)")
+                    // The plate has the box's plain colour under it (`pillBack`): the glass does not show through it.
+                    check(Palette.link, on: flat(Palette.pill, over: Array(Self.parts(day.box, look).prefix(3))),
+                          "link on its plate in \(place)")
+                    check(Palette.cautionText, on: flat(Palette.cautionFill, over: glass), "caution in \(place)")
+                }
+                // The glow at its strongest, at the top of Eat and Today (and of every page in the morning).
+                for (grain, glow, worst) in stone(flat(day.glow, over: plain)) {
+                    check(Palette.ink, on: glow, "ink on the \(name) glow, \(grain)")
+                    check(day.skyQuiet, on: glow, least: worst ? 3 : 4.5, "quiet on the \(name) glow, \(grain)")
                 }
             }
             check(Palette.onAction, on: Array(Self.parts(Palette.action, look).prefix(3)), "filled button")
@@ -76,8 +101,9 @@ struct PlaceTests {
         }
     }
 
-    /// DR-41: the stone is plain to see, and it is not loud: each tile's deepest mark is in its range, and a tile holds
-    /// only black and white.
+    /// DR-41: the stone is plain to see, and it is not loud. Each tile's deepest mark is in its range, and a tile holds
+    /// only black and white. The photograph of stone is grey only; it is pale for the light page and dark for the dark
+    /// page; its worst 1% is far enough from its mean to see, and not far enough to hide words.
     @Test func dr41_theStoneIsThereAndIsNotLoud() throws {
         #expect(WorktopGrain.tiles == ["worktopVeins", "worktopFlecks", "worktopGrain"])
         for look in [UIUserInterfaceStyle.light, .dark] {
@@ -91,6 +117,17 @@ struct PlaceTests {
             // On the light page the marks are dark; on the dark page they are pale.
             let (dark, light) = (marks.map(\.dark).reduce(0, +), marks.map(\.light).reduce(0, +))
             #expect(look == .light ? dark > light : light > dark)
+
+            let photo = try Self.stone(look)
+            #expect(photo.coloured == 0, "the stone's photograph has \(photo.coloured) points that are not grey")
+            let step = abs(photo.mean - photo.worst)
+            #expect(step >= 0.05, "the stone is too flat to see: \(step)")
+            #expect(step <= 0.18, "the stone is too loud: \(step)")
+            if look == .light {
+                #expect(photo.mean >= 0.84 && photo.mean <= 0.93, "the light stone's mean: \(photo.mean)")
+            } else {
+                #expect(photo.mean >= 0.03 && photo.mean <= 0.10, "the dark stone's mean: \(photo.mean)")
+            }
         }
     }
 
@@ -173,6 +210,74 @@ struct PlaceTests {
         return (CGFloat(dark) / 255, CGFloat(light) / 255, grey)
     }
 
+    /// A picture from the app, as the points the app shows: red, green, blue, alpha, the colours multiplied by the alpha.
+    static func points(_ name: String, _ look: UIUserInterfaceStyle) throws -> (width: Int, height: Int, bytes: [UInt8]) {
+        let image = try #require(UIImage(named: name, in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: look)))
+        let picture = try #require(image.cgImage)
+        let (width, height) = (picture.width, picture.height)
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        try bytes.withUnsafeMutableBytes { raw in
+            let context = try #require(CGContext(data: raw.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                                 bytesPerRow: width * 4, space: space,
+                                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(picture, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        return (width, height, bytes)
+    }
+
+    /// DR-41: the photograph of stone for one look, as grey from 0 to 1: its mean, and its worst 1% for words (the
+    /// darkest on the light page, the lightest on the dark page). `coloured`: points that are not grey.
+    private static func stone(_ look: UIUserInterfaceStyle) throws -> (mean: CGFloat, worst: CGFloat, coloured: Int) {
+        let picture = try points(WorktopStone.name, look)
+        var counts = [Int](repeating: 0, count: 256)
+        var coloured = 0
+        for start in stride(from: 0, to: picture.bytes.count, by: 4) {
+            let (red, green, blue) = (Int(picture.bytes[start]), Int(picture.bytes[start + 1]), Int(picture.bytes[start + 2]))
+            if abs(red - green) > 3 || abs(green - blue) > 3 { coloured += 1 }
+            counts[green] += 1
+        }
+        let all = picture.width * picture.height
+        let mean = CGFloat(counts.enumerated().reduce(0) { $0 + $1.offset * $1.element }) / CGFloat(all) / 255
+        // The level that 1% of the points are past.
+        var (seen, worst) = (0, 0)
+        for level in (look == .dark ? Array((0...255).reversed()) : Array(0...255)) {
+            seen += counts[level]
+            if seen * 100 >= all { worst = level; break }
+        }
+        return (mean, CGFloat(worst) / 255, coloured)
+    }
+
+    /// DR-44: what a box can have behind it, out of focus: the darkest and the lightest patch of food, 24 points
+    /// square, in the large food pictures of this look and time of day (the dark page has the dark-room pictures).
+    private static func foodPatches(_ look: UIUserInterfaceStyle, _ part: DayPart) throws -> (darkest: [CGFloat], lightest: [CGFloat]) {
+        func light(_ colour: [CGFloat]) -> Double { contrast(colour, [0, 0, 0]) }
+        var darkest: [CGFloat]?, lightest: [CGFloat]?
+        do {
+            for name in [Strewn.topLay(part), Strewn.cornerLay(part)].compactMap({ $0 }) {
+                let picture = try points(name, look)
+                let side = 72  // 24 points at 3x
+                for top in stride(from: 0, to: picture.height - side, by: side / 2) {
+                    for left in stride(from: 0, to: picture.width - side, by: side / 2) {
+                        var sums = [0, 0, 0, 0]
+                        for y in top..<(top + side) {
+                            let row = (y * picture.width + left) * 4
+                            for x in 0..<side {
+                                for channel in 0..<4 { sums[channel] += Int(picture.bytes[row + x * 4 + channel]) }
+                            }
+                        }
+                        // Food fills the patch.
+                        guard sums[3] >= side * side * 250 else { continue }
+                        let colour = (0..<3).map { CGFloat(sums[$0]) / CGFloat(sums[3]) }
+                        if darkest.map({ light(colour) < light($0) }) ?? true { darkest = colour }
+                        if lightest.map({ light(colour) > light($0) }) ?? true { lightest = colour }
+                    }
+                }
+            }
+        }
+        return (try #require(darkest), try #require(lightest))
+    }
+
     // MARK: Contrast (WCAG 2)
 
     private static func parts(_ colour: Color, _ look: UIUserInterfaceStyle) -> [CGFloat] {
@@ -215,11 +320,13 @@ struct FoodPictureTests {
     }
 }
 
-/// DR-42, DR-43: the ingredients beside a title and the plate on Eat's card. They show only when their pictures are in
-/// the app, so these tests hold before the pictures are made and after.
+/// DR-42, DR-43, DR-44: the food on the worktop, the plate on Eat's card, and the frosted boxes.
 @MainActor
 struct WorktopPictureTests {
-    @Test func dr42_theIngredientsFollowTheTimeOfDay() throws {
+    private static let closed = CGSize(width: 466, height: 678)
+    private static let open = CGSize(width: 951, height: 669)
+
+    @Test func dr42_theFoodFollowsTheTimeOfDay() throws {
         func part(_ hour: Int) throws -> DayPart {
             .at(try #require(london.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: hour))), calendar: london)
         }
@@ -229,44 +336,166 @@ struct WorktopPictureTests {
         #expect(try part(11) == .midday)
         #expect(try part(16) == .midday)
         #expect(try part(17) == .evening)
+        // Every time of day has its own food: the two corners and the eight pictures of small bits.
+        var names: Set<String> = []
         for part in DayPart.allCases {
-            let names = try #require(Strewn.names[part])
-            #expect(names.count >= 5)
-            #expect(Set(names).count == names.count)
+            let large = [try #require(Strewn.topLay(part)), try #require(Strewn.cornerLay(part))]
+            let bits = Strewn.crumbs(part)
+            #expect(bits.count == Strewn.bitPictures, "\(part): \(bits.count) pictures of small bits")
+            for name in large + bits {
+                #expect(names.insert(name).inserted)
+                // One scale for all: a picture's points are its pixels by 3.
+                #expect(try #require(UIImage(named: name)).scale == 3, "\(name)")
+            }
+            // The large ones are large and the bits are small.
+            for name in large { #expect(try #require(UIImage(named: name)).size.width >= 250, "\(name)") }
+            for name in bits { #expect(try #require(UIImage(named: name)).size.width <= 260, "\(name)") }
         }
-        // No ingredient is in two times of day.
-        #expect(Set(Strewn.names.values.joined()).count == Strewn.names.values.joined().count)
+        #expect(names.count == 30)
     }
 
-    @Test func dr42_noPictureNoIngredient() {
-        #expect(Strewn.pick(.midday, page: "Eat now", count: 3, has: { _ in false }).isEmpty)
-        // Only the pictures that exist are picked, and a page always has the same ones.
-        let two = Strewn.pick(.midday, page: "Eat now", count: 3, has: { ["strewn-lemon", "strewn-basil"].contains($0) })
-        #expect(Set(two) == ["strewn-lemon", "strewn-basil"])
-        #expect(two == Strewn.pick(.midday, page: "Eat now", count: 3, has: { ["strewn-lemon", "strewn-basil"].contains($0) }))
-        let all = Strewn.pick(.evening, page: "Plan", count: 5, has: { _ in true })
-        #expect(all.count == 5 && Set(all).count == 5)
-        #expect(all.allSatisfy { $0.hasPrefix("strewn-") })
-        // Two pages do not start at the same one.
-        #expect(Strewn.pick(.evening, page: "Plan", count: 1, has: { _ in true })
-            != Strewn.pick(.evening, page: "Today", count: 1, has: { _ in true }))
-        // A name that is not a picture in the app.
-        #expect(!Strewn.has("strewn-made-up-name"))
-    }
-
-    @Test func dr42_theIngredientsStayInTheirRow() {
-        #expect(Strewn.counts == [5, 3, 1])
-        for count in Strewn.counts {
-            let spots = Strewn.spots(count)
-            #expect(spots.count == count)
-            for spot in spots {
-                #expect(spot.x >= 0)
-                // The last one can hang over the page's edge, by less than half of itself.
-                #expect(spot.x + spot.size / 2 <= Strewn.width(count) + 16)
-                // Not far above the title, not far under the first box.
-                #expect(spot.y >= -PageTitle.topSpace && spot.y + spot.size <= 80)
+    /// Owner, 14 December 2026: in dark mode "deeper shadows on the food ... it needs to look as though it belongs
+    /// there". Each picture has its own dark-room version: less light on the food, not the light picture again.
+    @Test func dr42_theDarkPageHasDarkRoomPictures() throws {
+        func light(_ name: String, _ look: UIUserInterfaceStyle) throws -> Double {
+            let picture = try PlaceTests.points(name, look)
+            var (sum, alpha) = (0, 0)
+            for start in stride(from: 0, to: picture.bytes.count, by: 4) {
+                sum += Int(picture.bytes[start]) + Int(picture.bytes[start + 1]) + Int(picture.bytes[start + 2])
+                alpha += Int(picture.bytes[start + 3])
+            }
+            return Double(sum) / Double(max(alpha, 1)) / 3
+        }
+        for part in DayPart.allCases {
+            let names = [Strewn.topLay(part), Strewn.cornerLay(part)].compactMap { $0 } + Strewn.crumbs(part)
+            for name in names {
+                let (day, night) = (try light(name, .light), try light(name, .dark))
+                #expect(night < day * 0.92, "\(name): the dark-room picture is not darker, \(night) and \(day)")
+                #expect(night > day * 0.35, "\(name): the dark-room picture is too dark to see, \(night) and \(day)")
             }
         }
+    }
+
+    @Test func dr42_noPictureNoFood() {
+        #expect(!Strewn.has("lay-made-up-name"))
+        #expect(PlatePictures.image("plate-made-up-name") == nil)
+        // No large picture: nothing is laid, and nothing is asked of the page.
+        #expect(FoodOnStone.plates(words: [CGRect(x: 0, y: 0, width: 100, height: 20)], food: []).isEmpty)
+    }
+
+    /// Owner, 14 December 2026: food in two corners of the screen, cut by its edges: the top right corner "of the
+    /// phone", and the bottom left corner.
+    @Test func dr42_theFoodLiesInTwoCorners() throws {
+        for part in DayPart.allCases {
+            let (topName, cornerName) = (try #require(Strewn.topLay(part)), try #require(Strewn.cornerLay(part)))
+            let top = try #require(UIImage(named: topName)).size
+            let corner = try #require(UIImage(named: cornerName)).size
+            for page in [Self.closed, Self.open] {
+                let name = "\(part), \(Int(page.width)) wide"
+                let high = Strewn.topFrame(picture: top, page: page)
+                #expect(high.size == top, "\(name): the top food keeps its size")
+                #expect(high.maxX > page.width && high.maxX < page.width + 40, "\(name): past the right edge")
+                #expect(high.minY < 0 && high.minY > -top.height / 3, "\(name): past the top edge")
+                // The open phone has wider pages: the food ends before the middle of the screen.
+                #expect(high.minX > (Strewn.open(page) ? page.width / 2 : 0), "\(name): the top food is too wide")
+
+                let low = Strewn.cornerFrame(picture: corner, page: page, band: nil)
+                #expect(low.minX < 0 && low.minX > -40, "\(name): past the left edge")
+                #expect(low.maxY > page.height && low.maxY < page.height + corner.height / 4, "\(name): past the bottom edge")
+                #expect(low.width == corner.width * (Strewn.open(page) ? 1.2 : 1), "\(name): the corner's size")
+                // Bare stone between the two.
+                #expect(!high.intersects(low), "\(name): the two lie on each other")
+
+                // Eat: the food lies whole above the band of buttons pinned under the page.
+                let lifted = Strewn.cornerFrame(picture: corner, page: page, band: page.height - 90)
+                #expect(lifted.maxY == page.height - 90 - Strewn.bandFade, "\(name): above the band")
+                #expect(lifted.size == low.size)
+            }
+        }
+    }
+
+    /// DR-42: words never stand on food. A soft clear space opens in the small bits round each line of words on the
+    /// page; where words cross a large piece, a plate in the page's colour comes under them.
+    @Test func dr42_wordsNeverStandOnFood() throws {
+        // A picture of 60 by 60 points with food in its right half only.
+        let shape = FoodShape(across: 10, down: 10, solid: (0..<100).map { $0 % 10 >= 5 })
+        let frame = CGRect(x: 100, y: 100, width: 60, height: 60)
+        let onFood = CGRect(x: 135, y: 110, width: 20, height: 16)
+        let onClear = CGRect(x: 102, y: 110, width: 20, height: 16)
+        let away = CGRect(x: 0, y: 0, width: 80, height: 16)
+        #expect(shape.cover(of: onFood, in: frame) == 1)
+        #expect(shape.cover(of: onClear, in: frame) == 0)
+        #expect(shape.cover(of: away, in: frame) == 0)
+        let half = shape.cover(of: CGRect(x: 110, y: 110, width: 40, height: 16), in: frame)
+        #expect(half > 0.3 && half < 0.7)
+
+        let plates = FoodOnStone.plates(words: [onFood, onClear, away], food: [(frame, shape)])
+        #expect(plates.count == 1)
+        #expect(plates.first?.strength == 1)
+        // The plate is larger than the words.
+        #expect(plates.first?.frame.contains(onFood) == true)
+        // Words that only touch the food get a faint plate.
+        let edge = FoodOnStone.plates(words: [CGRect(x: 0, y: 110, width: 132, height: 16)], food: [(frame, shape)])
+        #expect(try #require(edge.first).strength < 1)
+
+        // The clear space in the small bits is larger than the words too.
+        let space = ClearOfWords.space(onFood)
+        #expect(space.contains(onFood) && space.width > onFood.width && space.height > onFood.height)
+
+        // The app's own pictures: each has food and clear space, in both looks.
+        for part in DayPart.allCases {
+            for name in [Strewn.topLay(part), Strewn.cornerLay(part)].compactMap({ $0 }) {
+                for dark in [false, true] {
+                    let real = try #require(FoodShape.of(name, dark: dark))
+                    let food = real.solid.filter { $0 }.count
+                    #expect(food > real.solid.count / 10 && food < real.solid.count * 9 / 10, "\(name): \(food) of \(real.solid.count)")
+                }
+            }
+        }
+
+        // Every word with a text style tells the page where it stands; in a box it does not (the box hides the food).
+        let theme = try String(contentsOf: projectRoot.appending(path: "App/Design/Theme.swift"), encoding: .utf8)
+        #expect(theme.contains("styled(content).wordsOnStone(onStone)"))
+        let place = try String(contentsOf: projectRoot.appending(path: "App/Design/Place.swift"), encoding: .utf8)
+        #expect(place.contains("environment(\\.onStone, false)"))
+        #expect(place.contains("backgroundPreferenceValue(PageFactsKey.self)"))
+    }
+
+    /// Owner, 14 December 2026: the small bits lie "spread around the place ... a bit more random", not in a pattern.
+    /// A fixed chance places them, so a page looks the same each time.
+    @Test func dr42_theSmallBitsLieAtRandom() {
+        for page in [Self.closed, Self.open] {
+            let places = CrumbsLayer.places(width: page.width, height: page.height, pictures: Strewn.bitPictures)
+            #expect(places == CrumbsLayer.places(width: page.width, height: page.height, pictures: Strewn.bitPictures))
+            #expect(places.count == Int((page.width * page.height / 26_000).rounded()))
+            // Each picture comes once before any comes again.
+            #expect(Set(places.prefix(Strewn.bitPictures).map(\.picture)).count == Strewn.bitPictures)
+            // No rows and no columns: no two share a place across or down.
+            #expect(Set(places.map { Int($0.x * 1000) }).count == places.count)
+            #expect(Set(places.map { Int($0.y * 1000) }).count == places.count)
+            #expect(places.allSatisfy { (0...1).contains($0.x) && (0...1).contains($0.y) && (0.6...1.05).contains($0.scale) })
+            // Some are turned over, some are not.
+            #expect(places.contains { $0.flipped } && places.contains { !$0.flipped })
+        }
+        #expect(CrumbsLayer.places(width: 466, height: 678, pictures: 0).isEmpty)
+        // The closed and the open phone do not have the same layout.
+        #expect(CrumbsLayer.places(width: 466, height: 678, pictures: 8).first
+            != CrumbsLayer.places(width: 951, height: 669, pictures: 8).first)
+    }
+
+    /// DR-44 (owner, 14 December 2026): the cards are "very semi-translucent", not "to the point where it affects
+    /// readability". `PlaceTests.dr19_dr41_dr44_allWordsCanBeRead` checks the words; here: every card is the frosted one.
+    @Test func dr44_aBoxIsFrostedGlass() throws {
+        #expect(BoxBack<Rectangle>.strength >= 0.8 && BoxBack<Rectangle>.strength < 1)
+        let parts = try String(contentsOf: projectRoot.appending(path: "App/Design/Parts.swift"), encoding: .utf8)
+        #expect(parts.contains(".boxBack(in: .rect(cornerRadius: 22))"))
+        let place = try String(contentsOf: projectRoot.appending(path: "App/Design/Place.swift"), encoding: .utf8)
+        #expect(place.contains("listRowBackground(BoxBack(outline: Rectangle()))"))
+        // The plate behind words to tap keeps the box's plain colour under it.
+        #expect(parts.contains(".pillBack(in: .capsule)"))
+        #expect(place.contains("background(.box(when: !onStone, else: .clear), in: outline)"))
+        // "Reduce Transparency" and "Increase Contrast" give a plain box.
+        #expect(place.contains("if reduceTransparency || contrast == .increased {"))
     }
 
     @Test func dr43_aPlainFoodNamesItsPlate() {

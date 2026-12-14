@@ -26,7 +26,7 @@ private struct SurfaceModifier: ViewModifier {
             .inBox(dayColours)
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.box, in: .rect(cornerRadius: 22))
+            .boxBack(in: .rect(cornerRadius: 22))  // DR-44
             .overlay {
                 if scheme == .light {
                     RoundedRectangle(cornerRadius: 22).strokeBorder(Palette.edge, lineWidth: 1)
@@ -92,7 +92,7 @@ struct CapsuleButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.link)
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .background(Palette.pill, in: .capsule)
+            .pillBack(in: .capsule)
             .contentShape(.capsule)
             .opacity(configuration.isPressed ? 0.7 : isEnabled ? 1 : 0.4)
     }
@@ -246,7 +246,7 @@ struct TabPage<First: View, Second: View>: View {
             }
             .smoothChange(shape)
         }
-        .dayPage(allDay: allDay)
+        .dayPage(allDay: allDay, topFood: true)
     }
 }
 
@@ -282,7 +282,7 @@ struct SubPage<Content: View>: View {
             PageTitle(title: title, line: line)
             content()
         }
-        .dayPage()
+        .dayPage(topFood: true)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -372,7 +372,6 @@ struct PageTitle: View {
     /// Each line is one plain line under the title.
     var lines: [String] = []
     @Environment(\.wordShade) private var wordShade
-    @Environment(\.dayPart) private var dayPart
 
     init(title: String, line: String? = nil) {
         self.title = title
@@ -384,27 +383,7 @@ struct PageTitle: View {
         self.lines = lines
     }
 
-    var body: some View {
-        Group {
-            if Strewn.pick(dayPart, page: title, count: 1).isEmpty {
-                words
-            } else {
-                // DR-42: the ingredients lie beside the title, never under its words: the most that fit beside the
-                // words as they are, or none (a long title, large text).
-                ViewThatFits(in: .horizontal) {
-                    ForEach(Strewn.counts, id: \.self) { count in
-                        HStack(alignment: .top, spacing: 16) {
-                            words.fixedSize(horizontal: true, vertical: false)
-                            Spacer(minLength: 0)
-                            StrewnFood(page: title, count: count)
-                        }
-                    }
-                    words
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    var body: some View { words.frame(maxWidth: .infinity, alignment: .leading) }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 4) {

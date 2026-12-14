@@ -16,7 +16,7 @@ struct EatView: View {
                 layout(shape)
                     .smoothChange(shape)
             }
-            .dayPage(allDay: true)
+            .dayPage(allDay: true, topFood: true)
             .toolbarVisibility(.hidden, for: .navigationBar)
         }
         .sheet(item: $sheet) { sheet in
@@ -101,6 +101,7 @@ struct EatView: View {
             Button { sheet = .logFood } label: { Label(ScreenLines.logFood, systemImage: "plus") }
                 .buttonStyle(OutlinedButtonStyle())
                 .labelStyle(RoomyLabelStyle())
+                .pinnedBand()  // DR-42: the corner's food lies above the band
         }
         .pinnedBottom()
         .smoothChange(model.banner)

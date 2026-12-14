@@ -334,7 +334,7 @@ struct WaitingMealRow: View {
             Image(systemName: meal.isRead ? "checklist" : "clock")
                 .foregroundStyle(Palette.link)
                 .frame(width: 36, height: 36)
-                .background(Palette.pill, in: .rect(cornerRadius: 10))
+                .pillBack(in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.mealName(meal.words)).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(when + " · " + Words.mealState(meal, reading: reading))

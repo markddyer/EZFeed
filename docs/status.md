@@ -22,9 +22,13 @@ Built:
 - **Screens (DR-38 to DR-40).** A recipe's page starts with its ingredients and method; open, they sit side by side.
   "My foods" is on Recipes. "Food rules" (Never, Not keen on) is in Me. Today's arrows show the 6 days before; Plan's
   "Last week" is gone. "Log food" has a search box.
-- **The look (DR-41 to DR-43).** A stone worktop under every page: three faint tiles made by `tools/worktop/grain.py`.
-  There is room for ingredients beside a page's title and for a plate on Eat's card, but no food picture is made
-  yet, so the app shows none.
+- **The look (DR-41 to DR-44).** A stone worktop under every page: a photograph of stone and three faint tiles.
+  Real-looking food lies on it (DR-42, built 14 December 2026 after four trials that the owner judged by eye): a group
+  in the screen's top right corner, a group in the bottom left corner, and small bits at random, for morning, midday
+  and evening. One window lights it from the top left; the dark page has dark-room pictures with deep shadows. Words
+  never stand on food. Boxes are frosted glass (DR-44, the owner's request of the same day): the stone shows through
+  a little, out of focus. Quiet words on the light page are a little darker (#3A3F52). Eat's plates (DR-43) are not
+  made yet.
 - **Tools (DX19).** The online tests run once for each push. The tap test that failed now and then (undo after a swipe)
   passed 5 of 5. The screenshot tool waits for a still screen, and says `SHOW_SCREEN_CLOSED` when the Duo is closed.
 
@@ -48,44 +52,14 @@ Checked on the final code (`0b682d4`):
   found nothing to change: the launch screen is set, no full-screen key, and no old screen-size code.
 
 Left:
-- The food pictures (DR-42, DR-43). The owner signed in to Codex again on 14 December. He saw one test picture (a
-  single tomato, cut out) and asked for a flat-lay look in its place, with 6 example photos: "a little messier". A
-  trial is in the working copy, not in a commit: midday scatter pictures from Codex (beside the title, and in the
-  page's bottom left corner), with trial code in `App/Design/` (`Worktop.swift`, `Parts.swift`, `Place.swift`). He
-  then asked for more space between the pieces and for crumbs "spread around the place", and then for a look that
-  is "more random", not evenly spaced. The third trial does that: loosely strewn pictures with uneven gaps, and 8
-  small crumb spills that the code puts at random places, turns and sizes. On that third trial he said three things:
-  the food is "too tightly packed" and "weirdly interspersed" (look at good food photography: "sometimes grouped
-  together, sometimes not"); the top right food must lie in the top right corner of the phone itself, behind the
-  camera, and on the open phone in the corner of the whole screen; and the page "still doesn't look very textured",
-  not like a tabletop. The fourth trial (14 December, working copy only): (1) I looked at about 50 flat-lay photos
-  (Pinterest boards, Flickr, Bing). The classy ones keep like with like (each kind in its own small group), use few
-  kinds, leave more than half of the surface bare, let one or two pieces stray, keep small bits beside the food
-  they came from, and show a real surface lit from one side. (2) Two new midday pictures by those rules:
-  "lay-midday-top" (tomatoes on the vine, a cut tomato, basil, two cherry tomatoes) and "lay-midday-corner" (lemons,
-  olives, a salt heap). `GlowBackground` draws both in the SCREEN's corners (top right, bottom left), cut by its
-  edges; a page with a title asks for the top one (`dayPage(topFood: true)`). The title has no food of its own now.
-  (3) `WorktopStone`: a real photograph of pale concrete ("worktopStone", a light and a dark picture, from Codex)
-  under the grain, multiplied over the page's colour (screened in dark mode). He liked that trial "a lot", with one
-  change: the food was lit evenly, so it did not look real on the stone; he asked for "a soft diffuse light coming
-  from a single direction", like a table next to a window. Done the same day (working copy only): Codex relit the
-  two pictures from the top left with each picture as its own input (no piece moved), a small tool added a mild
-  light of the same direction from each piece's own shape, and `liesOnStone()` throws a tight shadow and a long soft
-  one to the bottom right. He then said the light page looks good, but in dark mode the food is "slightly too
-  brightly lit", so it stands out: "as though the tabletop is in a slightly darker room". A first try dimmed all of the
-  food by code; he said no: "Rather than dimming down the whole thing, it probably needs simply to have deeper
-  shadows on the food. And to match the background luminance properly ... it needs to not look as though the food
-  has been superimposed on the tabletop. It needs to look as though it belongs there." Done (working copy only): the
-  dimming is gone; each food picture has a dark-room version for the dark page (the picture set's dark appearance):
-  Codex relit the two large pictures as low-key photographs (window side in true colour, far side in deep shadow,
-  no glare on the salt and the cut faces, no piece moved), a small tool made the far side a little deeper and made
-  the eight crumb pictures the same way, and `StoneShadow` throws deeper shadows on the dark stone. The light page
-  is the same as before. Known faults of the trial: bits can
-  lie under words and numbers (worst in dark mode, where the rings have no box); on the open phone the top food is
-  cut more by the top edge, to stay above the first line of words; Eat's bottom band hides the bottom corner's
-  food; `PlaceTests` does not yet check the words against the new stone. 25 pictures left the week's Codex figure at
-  14% (it shows whole numbers only). No tests ran on the trial. The plan (DR-41, DR-42), `DESIGN.md`, the tests and
-  the other times of day wait for his answer.
+- The plates for Eat's card (DR-43) are not made: the card shows the emoji. The pictures for the worktop (DR-42)
+  are done; `tools/worktop/README.md` has the steps and the words, and Codex's source pictures are in
+  `Private/worktop/`. The first 25 pictures left the week's Codex figure at 14%; the last 22 took it to 15%.
+- The owner has not yet said how strong the frosted boxes must be (DR-44). In the app: the box's colour at 85%, the
+  most that keeps the quiet words in a box at 4.5 to 1 with dark food behind. A stronger sample (70%) is in
+  `build/screens/cards-*.png`; it needs darker quiet words in the boxes.
+- The contrast rule changed with the stone's photograph (DR-41): quiet words 4.5 to 1 on the stone, 3 to 1 on its
+  worst specks. Before: 4.5 to 1 on the tiles' worst point.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").

@@ -1,0 +1,25 @@
+Use your built-in image generation tool (image_gen) to make TWO pictures, one after the other. Do not draw them with code and do not use any other service.
+
+Both pictures share this style: a classy editorial flat-lay food photograph seen from directly above, like a page of a premium cookbook, styled by a good food stylist. Photorealistic, true natural colours, a little matte (no water drops, no wet gloss), soft window daylight from the top left, fine real detail. The background is GENUINELY TRANSPARENT (PNG with an alpha channel): no table, no surface, no board, no cloth, no bowl, no cutlery, no ground shadow, no text, no border, no hands. Every piece lies fully inside the frame: nothing is cut off by the edge of the picture. All pieces are at ONE true scale (a cherry tomato is much smaller than a vine tomato; a basil leaf is about as long as a vine tomato is wide).
+
+THE MOST IMPORTANT RULES (this is what makes it look classy and not like stock art):
+1. LIKE LIES WITH LIKE. Each kind of food makes its own small group: the tomatoes together, the basil together, the lemons together, the olives together. The kinds are NOT mixed through each other and NOT sprinkled evenly. Inside a group the pieces lie naturally close, some touching or overlapping, at different angles.
+2. BARE SPACE. Between one group and the next there is a clear gap of EMPTY transparent space, and the gaps are of different widths. More than half of the picture is completely empty.
+3. NOT EVERYTHING IS IN A GROUP: one or two single pieces have strayed and lie alone, far from the rest.
+4. Small bits (flaky sea salt, tomato seeds, lemon zest, peppercorns) lie ONLY right beside the food they came from, in one small uneven spill. There are no bits anywhere else. No confetti.
+5. It must not look arranged: no rows, no grid, no ring, no symmetry, no even spacing.
+
+Picture 1, save as ./lay-topright.png (landscape, twice as wide as it is tall). The food hugs the TOP RIGHT corner and the top edge; the whole lower left half of the picture is EMPTY.
+- In the top right corner: one truss of five ripe red vine tomatoes still on their green stalk, lying at a slant. This is the main group.
+- Directly under the truss, at the right edge: one tomato cut in two, both halves cut side up, lying together, with a little flaky sea salt and a few seeds on and right beside them.
+- Left of the truss along the top edge, after a small gap: a loose bunch of fresh basil, one short sprig with its stem and five loose leaves lying together, some overlapping. Only basil.
+- Further left along the top edge, after a WIDE empty gap: two cherry tomatoes lying together.
+- Far left, alone near the top edge: one single small basil leaf.
+
+Picture 2, save as ./lay-bottomleft.png (square). The food hugs the BOTTOM LEFT corner, the left edge and the bottom edge; the whole upper right half of the picture is EMPTY.
+- In the bottom left corner: one whole lemon, two lemon halves cut side up and one lemon wedge, lying together and touching, with three thin curls of lemon zest right beside them. This is the main group.
+- Along the bottom edge to the right, after a clear gap: about nine green and black olives lying close together as if tipped from a jar; two more have rolled a little way off.
+- Up the left edge above the lemons, after a clear gap: a small heap of flaky sea salt with a few whole black peppercorns beside it.
+- Alone, toward the middle of the picture: one single basil leaf. Alone, further out along the bottom edge: one single olive.
+
+After each picture is made, copy it into the current directory under the given name, keeping the alpha channel and the full generated size (do not resize). At the end reply with one line for each file: its path, its pixel size, and yes or no for a truly transparent background.

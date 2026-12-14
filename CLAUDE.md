@@ -15,8 +15,9 @@ the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; t
 Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
 recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
 The app review of 14 December 2026 (`docs/reviews/2026-12-14-app-review.md`, R1 to R26; the plan's "Changes after the
-owner's review") was built the same day: N17 to N21, DR-35 to DR-43, E62, E63, DX19. Its food pictures (DR-42, DR-43)
-are not made yet: the app shows none until they are in `Assets.xcassets`.
+owner's review") was built the same day: N17 to N21, DR-35 to DR-43, E62, E63, DX19. The same day the look changed again with the owner, by
+eye: real-looking stone and food on every page (DR-41, DR-42) and frosted boxes (DR-44). The plates for Eat's card
+(DR-43) are not made yet: the card shows the emoji.
 The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
@@ -55,10 +56,14 @@ The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and prog
   Recipes, and Me has "Food rules" (both lists, DR-39). Today's arrows show the 6 days before (DR-40); Plan has no
   "Last week". The colours follow the time of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a
   screen never names a page or box colour. Food pictures: `App/Design/FoodPicture.swift`.
-- The page is a stone worktop (DR-41): `WorktopGrain` in `App/Design/Worktop.swift` draws three tiles in every
-  `dayPage()`; `tools/worktop/grain.py` makes them (run it, then the look tests, after any change). The same file has
-  the ingredients beside a title (`Strewn`, DR-42) and the plate on Eat's card (`PlatePictures`, DR-43): both show
-  only pictures that are in `Assets.xcassets` ("strewn-<name>", "plate-<kind>").
+- The page is a stone worktop (DR-41): `App/Design/Worktop.swift` draws a photograph of stone (`WorktopStone`) and
+  three tiles of grain (`WorktopGrain`) in every `dayPage()`. Food lies on it (DR-42; `Strewn`, `FoodOnStone`): a group
+  in the screen's top right corner, a group in the bottom left corner and small bits, for morning, midday and evening,
+  each with a dark-room picture for dark mode ("lay-<time>-top", "lay-<time>-corner", "lay-<time>-crumbs-1" to "-8").
+  Words never stand on food: every word with a `textRole` on the bare page tells the page where it stands. Boxes are
+  frosted glass (DR-44; `BoxBack`, `surface()`). `tools/worktop/README.md` says how to make every picture; run the look
+  tests (`PlaceTests`, `WorktopPictureTests`) after any change. Eat's plates (`PlatePictures`, DR-43, "plate-<kind>")
+  show only when their pictures are in `Assets.xcassets`.
 - `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
   holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;

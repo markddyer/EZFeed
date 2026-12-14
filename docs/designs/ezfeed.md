@@ -853,8 +853,9 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   and the new recipes' cards have one picture across their width (the owner, 11 December 2026: "just the one image
   stretched across the width of the card"): the recipe's own photo from its page, else the food's picture (DR-43, 14
   December 2026: a real-looking plate of that kind of food).
-- **The page is a worktop (DR-41, DR-42; the owner, 14 December 2026):** a fine stone grain under every page, in the
-  time of day's colour, with a few real-looking ingredients at its edges.
+- **The page is a worktop (DR-41, DR-42, DR-44; the owner, 14 December 2026):** real-looking stone under every page,
+  in the time of day's colour. Real-looking food lies in two corners of the screen, with small bits between. Boxes
+  are frosted glass: the stone shows through them a little, out of focus.
 - **Fonts (DR-16):** **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a font file), bold, only
   for page titles, section titles and the food's name on Eat's card; Apple's **SF Pro** for everything else, with
   fixed-width digits (`.monospacedDigit()`) for every number. Every size scales with Dynamic Type (`relativeTo:` a text
@@ -930,10 +931,10 @@ list rows at least 56 pt tall.
 pictures a third of their size;
 sheets use the system's shape.
 
-**Depth:** light mode: boxes and list surfaces are white with a 1 pt edge in #E3E5EE and a soft offset shadow (y 2 pt,
-blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode: #28241F on #1C1A17 (blue
-in the morning), no shadow. No other shadows or blur, except the system's own glass on the tab bubble and the one soft
-shadow under each worktop ingredient (DR-42).
+**Depth:** light mode: boxes and list surfaces are white frosted glass (DR-44) with a 1 pt edge in #E3E5EE and a soft
+offset shadow (y 2 pt, blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode:
+#28241F glass on #1C1A17 (blue in the morning), no shadow. No other shadows or blur, except the system's own glass on
+the tab bubble and the shadows under the food on the worktop (DR-42).
 
 **Colour tokens** (values from D11, DR-9; DR-32)
 
@@ -943,7 +944,7 @@ shadow under each worktop ingredient (DR-42).
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
 | `secondary` (quiet words in a box) | #5C6178 | #BDB4A6 |
-| `skyQuiet` (quiet words on the page, DR-41: stronger, because the page has the stone's grain) | #444A5E | #D6CFC3 |
+| `skyQuiet` (quiet words on the page, DR-41: stronger, because the page is stone) | #3A3F52 | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
 | `link` (words to tap: "Swap", "Save") | #4A3AB8 | #F2B441 |
@@ -955,7 +956,7 @@ shadow under each worktop ingredient (DR-42).
 | `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
 | glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #444A5E, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
@@ -1137,25 +1138,65 @@ colour and its glow, so the stone takes each time of day's colour (D11) and the 
 | Soft clouds and long thin veins | 1024 pt | 7% | 5.5% |
 
 The three sizes differ, so the eye finds no pattern that repeats. The marks are dark on the light page and pale on the
-dark page; a tile holds only black or white. `tools/worktop/grain.py` makes the tiles. Boxes, sheets, the bands of
-buttons at the bottom of a page, the plate behind words to tap on the page, and the tab bar stay plain: their words
-never stand on the grain. With "Increase Contrast" on, the page is plain. Quiet words on the page are a little stronger
-than in a box: #444A5E in light mode, #D6CFC3 in dark mode (the morning's dark page keeps white). The contrast test
-reads the tiles themselves and checks every word on the page three times: on the plain colour, on the darkest stone and
-on the lightest (4.5 to 1). On the glow at its strongest: ink 4.5 to 1; quiet words 4.5 to 1, and 3 to 1 on the
-stone's worst point.
+dark page; a tile holds only black or white. `tools/worktop/grain.py` makes the tiles.
 
-**DR-42. Ingredients beside the page's title (R21).** A few real-looking ingredients lie on the worktop, as in a food
-photo from above: cut out, lit from the top left, each with one soft shadow. They lie beside each page's title and
-move with it; they tuck under the first box and the bar's buttons; words never stand on them. As many lie there as fit
-beside the title's words: 5 (the open phone), 3 (closed), 1, or none (a long title, large text). They change with the
-time of day: breakfast things in the morning (04:00 to 11:00), fresh things at midday (to 17:00), dinner things in the
-evening; each page starts at another one, and a page always has the same ones. Every page with a title has them (the
-owner's rule: a look change is for all screens). The pictures are made by AI from general words only ("a lemon from
-above on white") and cut out on this Mac; none is another person's photo (the repository is public). No picture, no
-ingredient: never an emoji in its place. Claude's choice, 14 December 2026: beside the title, not at the page's edges
-as first written, because the boxes fill the edges and words move over them when the page scrolls; the owner can
-change it. **As built, 14 December 2026:** the row is in the app; the pictures are not made yet, so no ingredient shows.
+**The stone's photograph (changed 14 December 2026).** The owner, after the third trial of DR-42: "The background still
+doesn't look very textured ... as though the food is scattered across some kind of tabletop." A real-looking picture of
+pale honed stone lies under the three tiles, as wide as the screen, with no repeat. It is grey only: it darkens the
+light page's own colour and lightens the dark page's, so the stone keeps each time of day's colour (D11).
+`tools/worktop/stone.swift` makes the two pictures (`worktopStone`; mean 88% white for the light page, 6% for the dark
+page) from one picture that AI made from general words.
+
+Sheets, the bands of buttons at the bottom of a page, the plate behind words to tap on the page, and the tab bar stay
+plain: their words never stand on the stone. Boxes are frosted glass (DR-44): the stone under them is out of focus.
+With "Increase Contrast" on, the page is plain. Quiet words on the page are stronger than in a box: #3A3F52 in light
+mode, #D6CFC3 in dark mode (the morning's dark page keeps white).
+
+**The contrast rule (changed 14 December 2026).** The test reads the photograph and the tiles themselves. It checks
+every word on the page on: the plain colour; the stone (the photograph's mean); the stone's worst 1% (the darkest on
+the light page, the lightest on the dark page); and the stone with every tile's deepest mark on one point. Ink: 4.5 to
+1 on all of them. Quiet words: 4.5 to 1 on the plain colour and on the stone, and 3 to 1 on the stone's worst points,
+which are specks smaller than a letter's stroke. The same holds on the glow at its strongest. Before the photograph
+the rule was 4.5 to 1 on the tiles' worst point (3 to 1 on the glow). To keep 4.5 to 1 on the stone under the glow,
+quiet words on the light page went from #444A5E to #3A3F52.
+
+**DR-42. Food on the worktop (R21; changed 14 December 2026, after four trials that the owner judged by eye).**
+Real-looking food lies on the stone, as in a food photograph from above (the owner: "lay-flat food images ... a little
+messier").
+
+- **Two corners of the screen.** One group lies in the top right corner of the screen itself, behind the camera and
+  the clock ("move it all the way over to the top right corner of the phone"; on the open phone, the corner of the
+  whole screen). One group lies in the bottom left corner. The screen's edges cut both. Like lies with like, with bare
+  stone between (the third trial was "too tightly packed ... weirdly interspersed"). A tab's page and a page opened
+  from a tab have both groups; the other full pages have the bottom left one. On the open phone the bottom left group
+  is 1.2 times larger. On Eat the bottom left group lies above the band with "Log food", so the band does not hide it.
+- **Small bits** ("bits and pieces and crumbs ... just spread around the place", "a bit more random"): eight small
+  pictures for each time of day, each a small spill and a few strays. About one copy for each 26,000 square points
+  lies at a place, a turn and a size that a fixed chance picks. A page looks the same each time, and no pattern repeats.
+- **The time of day:** breakfast things in the morning (04:00 to 11:00: strawberries, blueberries, mint; oranges,
+  almonds, oats), fresh things at midday (to 17:00: tomatoes on the vine, basil; lemons, olives, salt), things for
+  cooking dinner in the evening (garlic, chillies, rosemary, shallots; red onion, mushrooms, thyme).
+- **One light** ("a soft diffuse light coming from a single direction so that all of the food looks like it's lit in
+  the same way"): a window at the top left. The pictures are lit from there. Each large piece throws two shadows on
+  the stone: a tight one where it touches (black at 34%, blur 1.5 pt) and a long soft one to the bottom right (26%,
+  blur 11 pt, 10 pt right, 11 pt down). The small bits throw one short shadow (22%).
+- **Dark mode** (the owner: not a dimmer picture; "deeper shadows on the food ... it needs to not look as though the
+  food has been superimposed on the tabletop. It needs to look as though it belongs there"): each picture has its own
+  dark-room version, with less light and deep shadows on the far side of each piece. The shadows on the stone are
+  deeper too (80% and 62%; small bits 70%). The dark-room version of the small bits has no window side, because the
+  app turns each bit.
+- **Words never stand on food.** Every word on the bare page tells the page where it stands. No small bit lies under
+  words: a soft clear space opens round each line (6 pt of room). Where words cross a large piece (a long page that
+  scrolls, very large text), a small plate in the page's colour comes under them, as under words to tap. Boxes lie
+  over the food.
+- **One scale.** A picture is shown at 3x, at about 10 points for each centimetre of real food, so a lemon beside a
+  tomato has a lemon's size.
+- With "Increase Contrast" on there is no food. No picture, no food: never an emoji in its place.
+- The pictures are made by AI (the picture maker in Codex) from general words only, then cut out, lit and darkened on
+  this Mac (`tools/worktop/README.md`). None is another person's photo (the repository is public).
+
+**As built, 14 December 2026:** in the app for the three times of day, light and dark. This replaces the row of
+ingredients beside each page's title (Claude's first choice for DR-42), which is removed.
 
 **DR-43. Eat's card for a plain food: the food on a plate (R22).** A food with no photo of its own shows a real-looking
 picture of that kind of food on a plate, from above, in place of the emoji on a tint. There are about twenty kinds
@@ -1163,8 +1204,18 @@ picture of that kind of food on a plate, from above, in place of the emoji on a 
 squares in lists keep their emoji (DR-31). No picture for a kind: the emoji, as before. **As built, 14 December 2026:**
 the card looks for the picture; the pictures are not made yet, so the card shows the emoji.
 
-**Depth, changed for DR-42:** the cut-out ingredients have one soft shadow each. Boxes are as before. Nothing else
-gains a shadow or blur.
+**DR-44. Boxes are frosted glass (the owner, 14 December 2026).** "Can we also make all of the cards very
+semi-translucent so that the background slightly shows through them and is diffused? I don't want to do it to the point
+where it affects readability, but I find the elements on the screen stick out a little bit too much now that we have a
+good background." A box is the system's thinnest frosted glass with the box's own colour over it at 85%. What lies
+under it (stone, food) shows through a little, out of focus. The quiet words in a box set the limit. The contrast test
+puts the stone, and the darkest and the lightest 24-point patch of that time of day's food, behind a box; ink, quiet
+words and caution words must still have 4.5 to 1. The small plate behind words to tap in a box ("Swap") keeps the
+box's plain colour under it. The rows of system lists are the same glass. Small round buttons and text fields stay
+plain. With "Reduce Transparency" or "Increase Contrast" on, a box is plain.
+
+**Depth, changed for DR-42 and DR-44:** each piece of food throws its shadows on the stone (DR-42). Boxes are frosted
+glass (DR-44). Nothing else gains a shadow or blur.
 
 **DX19. Tools (R23 to R25).** The online tests run once for each push: on a pull request, and on `main`. The commit
 guard still runs on every push to every branch: it is quick, and a private file must be seen at once. The swipe test

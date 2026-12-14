@@ -1,0 +1,16 @@
+Two pictures are attached. They are also in the current directory as ./lay-topright.png and ./lay-bottomleft.png. Each one is a flat-lay food photograph seen from directly above, with a transparent background, lit by soft daylight from the top left.
+
+Use your built-in image generation tool (image_gen) to EDIT each picture, with the picture itself as the input image. Do not draw with code and do not use any other service. Do one picture, then the other.
+
+THE ONLY CHANGE IS THE LIGHT: make a DARK, MOODY, LOW-KEY version, as in dark food photography on a black slate table in a dim room. The food will be placed on a very dark charcoal slate tabletop, and it must look as if it truly lies there, not pasted on.
+- The same ONE soft window light from the top left, but the room is dark: there is almost NO fill light from any other side.
+- The top left side of each piece, where the window light lands, keeps its true rich colour, a little less bright than now, with a soft highlight.
+- From about the middle of each piece toward the bottom right, the surface falls smoothly into DEEP shadow. The bottom right side and bottom right edge of every piece are very dark, close to black, so that this side would melt into the dark table.
+- Where one piece lies beside or over another, it throws a deep soft shadow onto its neighbour toward the bottom right. The gaps inside a group, between one piece and the next, are dark.
+- Pale things (salt, garlic, oats, cut faces, the white of a mushroom) are NOT bright white or glowing: they are lit gently on their top left parts and shaded toward the bottom right, like everything else.
+- Colours stay true and rich in the lit parts. No grey veil, no haze, no fog, no glow, no rim light, no halo around the pieces. It is not simply a darker copy: the lit side and the shadow side are clearly different.
+- The light is EXACTLY the same on every piece in both pictures.
+
+KEEP EVERYTHING ELSE EXACTLY AS IT IS: every piece in the same place, with the same size, shape and angle; the same number of pieces; nothing added, nothing removed, nothing moved. The background stays GENUINELY TRANSPARENT (PNG with an alpha channel): no table, no surface, and NO cast shadow on the ground around the pieces (another program adds the cast shadows).
+
+Save the pictures in the current directory as ./dark-topright.png and ./dark-bottomleft.png, at the full generated size (do not resize), keeping the alpha channel. At the end reply with one line for each file: its path, its pixel size, and yes or no for a truly transparent background.
