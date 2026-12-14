@@ -38,7 +38,10 @@ The paid accuracy test, 4 runs, US$1.44 in all (the owner's yes: "Go ahead with 
 Checked on the final code (`0b682d4`):
 - All core tests: 278 pass (205 and 73).
 - All app tests: 217 pass in 30 groups. All tap tests: 28 pass, 0 fail (one run, iPhone 18 Pro simulator).
-- The stone, by eye, on Recipes (light, midday), Today (dark, evening) and Eat (light, morning).
+- By eye, closed Duo: Eat, Today, Plan, Shopping, Recipes, a recipe and Me, each in light and in dark, at morning,
+  midday or evening (14 pictures). The stone shows on each; no words are hard to read.
+- By eye, iPhone 18 Pro simulator: Food rules, Weekly recipes with the BBC Good Food switch, a past day on Today, the
+  search box in Log food, "My foods" and the sort on Recipes, a recipe's ingredients before its figures.
 
 Left:
 - The food pictures (DR-42, DR-43). The owner chose Codex's picture maker; Codex needs him to sign in again
