@@ -22,6 +22,9 @@ tabs, a recipe's page and two sheets, phone closed and open, light and dark, and
 Not checked: how smooth the scroll is on the phone. Each scrolling page is now drawn through a mask, which costs a
 little; the simulator cannot show this (`docs/phone-checks.md`).
 
+On the owner's Duo (EZFeed Dev) since 14 December 2026, 18:20: build `b1ffd17`. It started, the log said
+`ai: attest ok`, and it kept running. The owner's look at it is left.
+
 ## 14 December 2026: the review's changes, R1 to R26
 
 The owner read the app review (`docs/reviews/2026-12-14-app-review.md`) and chose: BBC Good Food A (the phone finds
