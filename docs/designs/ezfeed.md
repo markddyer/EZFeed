@@ -741,7 +741,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - **Open phone (DR-33):** one column across the whole inner screen: the cards across the top, "My recipes" under
     them in two columns, one each side of the fold (newest first, down the left, then down the right). Scrolling cards
     may cross the fold (Apple's Duo design talk); a list may not.
-- **My foods (DR-31: now in Me):** the food library, liked first, with "Add" (scan or type) at the top. A tap opens a
+- **My foods (DR-31: in Me; DR-39, 14 December 2026: a row on the Recipes tab):** the food library, liked first, with "Add" (scan or type) at the top. A tap opens a
   food to change its usual portion, mark it liked or put it on the "never" list (D14).
 - **A scanned food's own name (owner, 10 December 2026: "I'd like to be able to edit the name of that food within the
   app"):** a pencil beside the name, on the screen after a scan and on the food's own page, opens "Edit name". Built
@@ -786,7 +786,9 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   14-day average", CEO-13), "Daily targets" (each with its source behind a tap; the weekly rows say "a week"), "About me"
   (weight and height marked "from Apple Health" when they come from Health (CEO-6), age, sex, activity), "Eating times"
   (default 07:00 to 21:00, rule N7). Second box: "My foods", "Weekly recipes" (the hunt, N13, and "Not keen on"),
-  "Settings" (meal reminders, never list, AI use). "Logged days: 9 of 10" (CEO-11) is the line under the title. Example
+  "Settings" (meal reminders, never list, AI use). **Changed 14 December 2026 (DR-39):** the second box is "Food rules"
+  ("Never" and "Not keen on"), "Weekly recipes" (the hunt and "BBC Good Food", N17) and "Settings" (meal reminders,
+  AI use); "My foods" is on the Recipes tab. "Logged days: 9 of 10" (CEO-11) is the line under the title. Example
   figures here are made up; the plan never holds the owner's real data.
 - **AI cost, hidden in Settings (DR-28):** not on the Me page itself. Me > Settings > "AI use" opens one page:
   "AI this month: about US$1.84 of US$10", then the jobs by type with count and cost (recipe checks, typed meals,
@@ -849,7 +851,10 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
   the food's name, else from its group in the UK food table. A recipe with its own photo shows the photo. Eat's card
   and the new recipes' cards have one picture across their width (the owner, 11 December 2026: "just the one image
-  stretched across the width of the card"): the recipe's own photo from its page, else the food's picture.
+  stretched across the width of the card"): the recipe's own photo from its page, else the food's picture (DR-43, 14
+  December 2026: a real-looking plate of that kind of food).
+- **The page is a worktop (DR-41, DR-42; the owner, 14 December 2026):** a fine stone grain under every page, in the
+  time of day's colour, with a few real-looking ingredients at its edges.
 - **Fonts (DR-16):** **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a font file), bold, only
   for page titles, section titles and the food's name on Eat's card; Apple's **SF Pro** for everything else, with
   fixed-width digits (`.monospacedDigit()`) for every number. Every size scales with Dynamic Type (`relativeTo:` a text
@@ -927,7 +932,8 @@ sheets use the system's shape.
 
 **Depth:** light mode: boxes and list surfaces are white with a 1 pt edge in #E3E5EE and a soft offset shadow (y 2 pt,
 blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode: #28241F on #1C1A17 (blue
-in the morning), no shadow. No other shadows or blur, except the system's own glass on the tab bubble.
+in the morning), no shadow. No other shadows or blur, except the system's own glass on the tab bubble and the one soft
+shadow under each worktop ingredient (DR-42).
 
 **Colour tokens** (values from D11, DR-9; DR-32)
 
@@ -1000,6 +1006,127 @@ have no special needs.").** No VoiceOver labels, 44 pt tap-area minimum or Reduc
 the first version. Two related rules stay because they were approved on their own: Reduce Motion wins (DR-17) and
 large text stacks (DR-22). Colour never carries meaning alone (Look and colour) also stays.
 
+### Changes after the owner's review (14 December 2026)
+
+The review is `docs/reviews/2026-12-14-app-review.md` (changes R1 to R26). The owner's answers, 14 December 2026: BBC
+Good Food "A" (the phone finds the ideas); the lazy score "B" (tonight's work, plus a point when one cook gives several
+meals); the look "B, photorealistic though rather than emojis", then "make sure that the images look classy and the
+background has a nice texture to it, as though the work surface has texture"; and "B": build all of it. Where a rule
+here differs from a rule above, this one wins.
+
+**N17. BBC Good Food ideas, found by the phone (R1).**
+- **Why:** Anthropic's search cannot read BBC Good Food (Open Question 7), so the weekly hunt never offers it. The
+  phone reads the site itself: no AI, no cost, and nothing about the owner is sent.
+- **What it reads:** once in each hunt week (from Sunday 16:00, N13), at the first open: three list pages
+  (`/recipes/collection/quick-and-easy-family-recipes`, `/recipes/collection/one-pot-recipes`,
+  `/recipes/collection/quick-and-healthy-recipes`), then at most 12 recipe pages it has not seen (4 from each list, in
+  the list's order), one at a time, a second apart.
+- **Which links count:** only `https://www.bbcgoodfood.com/recipes/<one name>` (never `collection` or `category`),
+  after the same safe-link check as a copied page.
+- **What it keeps:** an idea needs a name and at least 2 ingredient lines in its `Recipe` data (an app-only recipe has
+  none, so it is dropped). A "never" or "not keen on" food in the name or the ingredients drops it. The easiest 3 are
+  kept, by N18's score from the page's preparation minutes and its count of ingredients (the washing up is not
+  known). The reason on the card comes from the page: "15 min prep".
+- **Where they show:** in "New this week", one site after another with the hunt's ideas, so no site fills the row: at
+  most 5 from the hunt and 3 from BBC Good Food. "Save" copies one like any idea (E19).
+- **Stored** as a hunt record whose run ID starts `site:` (no new stored field, E26). Its links join the seen links, so
+  none comes twice. The hunt's own timing reads only records without `site:`.
+- **When:** Me > Weekly recipes > "BBC Good Food" is on (it starts on; this phone only); targets are on (DR-26); never
+  in sample mode. It needs no key, so it also runs with the hunt off.
+- **Faults:** no signal or a refused page: nothing is shown and nothing is said; the next open tries again, at most 4
+  times a week (E17's count).
+- **Terms (read 14 December 2026):** the site's terms are Immediate Media's
+  (`https://www.immediate.co.uk/terms-and-conditions/`): the content is for "your own personal and non-commercial
+  use". No clause about automatic reading was found. `robots.txt` allows `/recipes/` pages and forbids `/search` and
+  `/api/`. The phone reads at most 15 pages a week and keeps only the link, the name, the picture's link and its own
+  reason. A recipe is copied only when the owner taps "Save".
+- **N13, one more rule (R2):** a hunt offers at most 3 ideas from one site (`tools/hunt/prompt.txt`).
+
+**E62. A list page is not a recipe (R3).** A page whose `Recipe` data has no method, and fewer than 2 ingredient
+lines or more than 40, gives "No recipe on this page." with no AI call. (A BBC Good Food list page names itself one
+`Recipe` with every ingredient of every recipe on it: 77 lines and no method, 14 December 2026.)
+
+**N18. The lazy score (R10, owner's choice B; closes Open Question 8).** 1 to 10, worked out on the phone from facts it
+already has, so saved recipes get it at once.
+- Start at 10.
+- Hands-on minutes: take off 1 for each 6 minutes, 5 at most.
+- Washing up: the first 2 things are free; take off ¾ for each one more, 3 at most.
+- Ingredients: the first 6 are free; take off 1 for each 5 more, 2 at most. A line marked negligible (a pinch of
+  spice) or "to serve" does not count.
+- Add 1 when it freezes well and serves 3 or more: one cook, several meals.
+- Round to a whole number, never under 1, never over 10. Food from the pack (no work, nothing to wash) stays 10.
+- **What counts as washing up (R13):** the recipe check counts pans, pots, trays, bowls and machines; never cutlery,
+  a knife or a board. Only new copies get this count.
+- Its place in the Planner and Eat's card is as before (N7, N15: it only breaks ties).
+
+**N19. Fixed amounts when the page gives none (R5).** A line with no amount and no measure ("olive oil", "salt and
+pepper") gets the phone's amount, so each try gives the same figure: oil is 1 tablespoon (14 g, E37) and salt is a
+pinch (N2). Never for a "to serve" line. Any other food with no amount stays the AI's estimate.
+
+**N20. Fixed UK weights for counted foods (R6).** N2's rule for the sweet potato, the pepper and the garlic clove now
+covers every counted food that has a published weight: one typical medium item, as bought. Each figure and its source
+is in `Measures.wholeItems`. A food with no published weight stays the AI's estimate. A size word other than medium,
+or a weight on the line, also leaves it to the AI, as before.
+
+**N21. The phone decides when to drain (R7).** A weight is drained (E55's shares) only when the line itself says tin,
+can or jar. The AI's word "as bought" alone never drains: a plain "100g olives" stays 100 g.
+
+**DR-35. My recipes: a sort, and what makes the score (R11, R12).** One small menu on "My recipes": Newest, Laziest,
+Quickest (the page's preparation and cooking minutes together; a recipe with no times comes last). The phone keeps
+the choice. A recipe's page shows what the score counts: "15 min · 5 to wash · 8 ingredients".
+
+**DR-36. Say why an amount differs (R4).** An ingredient row keeps the page's own words first. Under them, the
+counted weight says why it differs: "246 g drained", "900 g peeled", "17 g cube", "500 g cooked". One word, no
+sentence.
+
+**DR-37. Servings, not grams (R8, R9).**
+- A recipe is logged in servings: the amount buttons are ½, 1, 1½ and 2. Eat's card, the Logged bar and the Eaten
+  list say "1 serving", not "232 g" (a serving's counted weight leaves out water, so a soup's grams looked wrong).
+  The stored entry keeps its grams and figures (E2, E26: no new field).
+- When the page gives a range ("Serves 4 to 6"), the serving button keeps the page's words: "Serves 4 · page 4 to 6".
+  The first number is used until the owner picks.
+
+**DR-38. A recipe's page: ingredients and method first (R14, R15).** Order: photo, name and source, the chips, any
+warning about the figures, one line of figures ("264 kcal · 15 g protein"), ingredients, method, then the table of
+figures, then "Log it". Phone open: ingredients on the left, method on the right, one each side of the fold; the photo
+is a band across the top, never the whole screen.
+
+**DR-39. One home for foods, one for food rules (R16, R17).** "My foods" is a row on the Recipes tab, under "My
+recipes" (was Me). Me has one row "Food rules", with both lists on its page: "Never" (was Me > Settings) and "Not keen
+on" (was Me > Weekly recipes).
+
+**DR-40. Past days on Today; search in "Log food" (R18, R19).**
+- Today's date has an arrow each side: back one food day at a time, as far as 6 days, and forward to today. A past
+  day shows its rings and its "Eaten" list, to change or delete (DR-13). Plan's "Last week" page is gone.
+- The "Log food" sheet has the search box itself (the phone's own search, no AI). Results take the place of the tiles
+  and "Recent"; a tap opens Check and log, as in "Type it".
+
+**DR-41. A worktop under every page (R20).** The page is a kitchen worktop seen from above. A fine stone grain covers
+every page: one grey tile that repeats with no seam, laid over the page colour so it takes each time of day's colour
+(D11). It is plain to see at arm's length and never louder than a box's edge. Boxes, sheets and the tab bar stay
+plain, so words never sit on the grain. The contrast test also checks the page's lightest and darkest grain.
+
+**DR-42. Ingredients at the page's edges (R21).** A few real-looking ingredients lie on the worktop, as in a food
+photo from above: cut out, lit from the top left, each with one soft shadow. They sit at the page's edges and tuck
+under the boxes; words never sit on them. They change with the time of day: breakfast things in the morning (04:00 to
+11:00), fresh things at midday, dinner things in the evening. Every screen has them (the owner's rule: a look change
+is for all screens). Closed, only the top corners have room; open, the outer edges and the fold's side margins. The
+pictures are made by AI from general words only ("a lemon from above on white") and cut out on this Mac; none is
+another person's photo (the repository is public). No picture, no ingredient: never an emoji in its place.
+
+**DR-43. Eat's card for a plain food: the food on a plate (R22).** A food with no photo of its own shows a real-looking
+picture of that kind of food on a plate, from above, in place of the emoji on a tint. The small squares in lists keep
+their emoji (DR-31).
+
+**Depth, changed for DR-42:** the cut-out ingredients have one soft shadow each. Boxes are as before. Nothing else
+gains a shadow or blur.
+
+**DX19. Tools (R23 to R25).** The online tests run once for each push: on a pull request, and on `main`. The swipe
+test waits for the row to be still before it swipes. `tools/show-screen.sh` with `EZFEED_DISPLAY=inner` opens the Duo
+simulator's hinge itself, or prints one fix line.
+
+**E63. A recipe's stored lines are read once (R26).** The decoded lines are kept until the stored text changes.
+
 ## Open Questions
 
 1. **How does the phone reach the weekly hunt with no API key on the phone?** App Attest through
@@ -1030,8 +1157,10 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
    `Recipe` data, so the phone cannot check its ingredients without AI). Left out: BBC Good Food (Anthropic's search cannot read it); BBC Food, Jamie
    Oliver, Olive, Mob and Good Housekeeping (their robots.txt names Claude or Anthropic); delicious. (refuses the
    download); Love Food Hate Waste (no recipe data). The owner can still copy a page from any site. Each site's written
-   terms were not read.
-8. **The lazy score's exact rules** (hands-on minutes, pans, washing up, waiting time).
+   terms were not read. **Changed 14 December 2026 (owner's choice A): the phone itself finds BBC Good Food ideas, with
+   no AI; its terms were read (N17).**
+8. **The lazy score's exact rules** (hands-on minutes, pans, washing up, waiting time). **Decided (14 December 2026,
+   owner's choice B): rule N18.**
 9. **Model per job:** starting choices are in rule N11 (Claude Haiku 5.5 for typed meals and packet matching, Claude
    Sonnet 5.5 for recipe checks, photos and the hunt). Confirm by cost and quality tests.
 10. **Weight-loss wording:** the rules are set (rule N5); open is checking each figure and screen's wording against
