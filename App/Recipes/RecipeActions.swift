@@ -58,11 +58,33 @@ enum RecipeState: String {
     case notChecked, checked, notRead, noRecipe
 }
 
+/// E63 (R26): a recipe's page read its stored lines about ten times for each draw. Each recipe's decoded lines are kept
+/// here until its stored text changes.
+final class DecodedLines: @unchecked Sendable {
+    static let shared = DecodedLines()
+    private let lock = NSLock()
+    private var kept: [UUID: (stored: Data, lines: [RecipeLine])] = [:]
+    /// How often the stored text was decoded (the test's count).
+    private(set) var decodes = 0
+
+    func lines(of id: UUID, stored: Data) -> [RecipeLine] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let hit = kept[id], hit.stored == stored { return hit.lines }
+        let lines = (try? JSONDecoder().decode([RecipeLine].self, from: stored)) ?? []
+        decodes += 1
+        if kept.count >= 300 { kept.removeAll() }
+        kept[id] = (stored, lines)
+        return lines
+    }
+}
+
 extension RecipeRecord {
     var state: RecipeState { RecipeState(rawValue: checkState) ?? .notChecked }
 
+    /// E63: decoded once, and kept until the stored text changes.
     var lines: [RecipeLine] {
-        get { (try? JSONDecoder().decode([RecipeLine].self, from: linesJSON)) ?? [] }
+        get { DecodedLines.shared.lines(of: id, stored: linesJSON) }
         set { linesJSON = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
 
@@ -103,7 +125,20 @@ extension RecipeRecord {
     /// N12: after 3 failed tries: "Check failed · Retry".
     var checkFailed: Bool { (state == .notChecked || state == .notRead) && checkTries >= 3 }
 
-    var lazyScore: Double { LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems) }
+    /// N18: a pinch of spice and a "to serve" line do not count.
+    var scoredIngredients: Int { lines.filter { !$0.negligible && !$0.toServe }.count }
+
+    /// N18.
+    var lazyScore: Double {
+        LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems, ingredients: scoredIngredients,
+                        freezesWell: freezesWell, servings: servings)
+    }
+
+    /// DR-35: the page's preparation and cooking minutes together; nil when it gives none.
+    var totalMinutes: Double? {
+        let total = prepMinutes + cookMinutes
+        return total > 0 ? Double(total) : nil
+    }
 
     var ref: FoodRef { .recipe(id) }
 }

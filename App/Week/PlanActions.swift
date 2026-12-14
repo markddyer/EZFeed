@@ -55,7 +55,7 @@ extension AppModel {
             let grams = record.portionGrams > 0 ? record.portionGrams : 100
             return PlanFood(food: food, grams: grams,
                             slots: MealFit.slots(for: food, isRecipe: isRecipe, portionGrams: grams),
-                            liked: record.liked, lazyScore: record.lazyScore, dish: recipe.map(dish))
+                            liked: record.liked, lazyScore: recipe?.lazyScore ?? record.lazyScore, dish: recipe.map(dish))
         }
     }
 

@@ -317,6 +317,7 @@ extension FoodRecord {
         ingredientsText = food.ingredientsText
     }
 
+    /// N18, for a food that is not a recipe; a recipe's own score counts more (`AppModel.lazyScore(of:)`).
     var lazyScore: Double {
         LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems)
     }

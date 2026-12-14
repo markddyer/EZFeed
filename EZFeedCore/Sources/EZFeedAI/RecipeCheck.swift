@@ -56,7 +56,9 @@ public struct RecipeCheckRequest: Sendable, Equatable {
         example "1.03 milligram of sodium" when the page text prints salt 1.03 g) gets a corrected value in kcal or \
         grams, salt not sodium, with the reason; a figure you cannot correct is unclear. Use the names energyKcal, \
         fatG, saturatesG, carbohydrateG, sugarsG, fibreG, proteinG and saltG.
-        5. Estimate the hands-on minutes (active work, not waiting), the items to wash up, and whether it freezes well.
+        5. Estimate the hands-on minutes (active work, not waiting), the items to wash up, and whether it freezes \
+        well. Items to wash up are pans, pots, trays, bowls and machines (a blender); never cutlery, a knife or a \
+        chopping board.
         When there is no recipe data, copy the recipe's name, servings, ingredient lines and method steps from the \
         page text, leave the line answers empty and report no fixes.
         """

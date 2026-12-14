@@ -79,7 +79,7 @@ public struct PlanFood: Sendable, Equatable {
     public var grams: Double
     public var slots: Set<PlanSlot>
     public var liked: Bool
-    /// 0 to 10 (`LazyScore`).
+    /// 1 to 10 (`LazyScore`, N18).
     public var lazyScore: Double
     /// Set for a recipe; nil for a food eaten as it is.
     public var dish: Dish?

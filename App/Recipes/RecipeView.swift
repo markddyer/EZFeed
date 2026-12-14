@@ -192,9 +192,14 @@ struct RecipeView: View {
                     Chip(text: Words.serves(max(record.servings, 1)), tappable: true)
                 }
             }
-            if checked, record.handsOnMinutes > 0 { Chip(text: Words.handsOn(record.handsOnMinutes)) }
             if checked { Chip(text: Words.lazyScore(record.lazyScore)) }
             if checked, record.freezesWell { Chip(text: ScreenLines.freezesWell) }
+        }
+        // DR-35 (R12): what the score counts.
+        if checked {
+            Text(Words.lazyParts(minutes: record.handsOnMinutes, toWash: record.washingUpItems,
+                                 ingredients: record.scoredIngredients))
+                .textRole(.detail).foregroundStyle(.quiet).onPage()
         }
     }
 

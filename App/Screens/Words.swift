@@ -377,6 +377,11 @@ enum Words {
     /// The same in a row, beside the minutes.
     static func lazy(_ score: Double) -> String { "Lazy \(number(score)) of 10" }
 
+    /// DR-35 (R12): what the score counts: "15 min · 5 to wash · 8 ingredients".
+    static func lazyParts(minutes: Double, toWash: Int, ingredients: Int) -> String {
+        "\(number(minutes)) min · \(toWash) to wash · \(ingredients) ingredients"
+    }
+
     /// The page's host, "bbcgoodfood.com".
     static func site(_ link: String) -> String {
         let host = URL(string: link)?.host() ?? link
@@ -396,6 +401,7 @@ enum Words {
         lines += [checked(fixes: 2), pageRecipes(3), missing(["sumac"]) ?? "", unclearLines(2)]
         lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests + ScreenLines.mealLines + mealLinesForTests
         lines += huntLinesForTests
+        lines += ScreenLines.reviewLines + [lazyParts(minutes: 15, toWash: 5, ingredients: 8)]
         lines += Nutrient.label.flatMap { [figuresDiffer([$0], more: true), figuresDiffer([$0], more: false)] }
         lines.append(figuresDiffer([.fatG, .saltG], more: true))
         lines += ["Salt", "Stock cubes, beef", "Thai green curry paste (Australia)"].flatMap { food in
@@ -490,6 +496,10 @@ enum ScreenLines {
     static let searchPackets = "Search UK packets"
     static let noPackets = "No packets found."
     static let searchFailed = "Search failed. Try again."
+
+    // 14 December 2026, the owner's review (N17, DR-35 to DR-40).
+    static let sortRecipes = "Sort"
+    static let reviewLines = [sortRecipes] + RecipeSort.allCases.map(\.name)
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, eatNow, today, plan,

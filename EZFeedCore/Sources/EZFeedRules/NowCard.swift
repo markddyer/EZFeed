@@ -1,10 +1,21 @@
 import Foundation
 
-/// The lazy score (Part 2): 10 for food eaten straight from the pack, lower for more hands-on minutes and more
-/// washing up. First version: the plan leaves the exact rules open (Open Question 8).
+/// N18 (owner's choice B, 14 December 2026): the lazy score, 1 to 10. 10 is food eaten straight from the pack; it is
+/// lower for more hands-on minutes, more washing up and more ingredients, and one point higher when one cook gives
+/// several meals.
 public enum LazyScore {
-    public static func score(handsOnMinutes: Double, washingUpItems: Int) -> Double {
-        max(0, 10 - handsOnMinutes / 3 - Double(washingUpItems))
+    /// - handsOnMinutes: 1 off for each 6 minutes, 5 at most.
+    /// - washingUpItems: the first 2 are free; ¾ off for each one more, 3 at most.
+    /// - ingredients: the first 6 are free; 1 off for each 5 more, 2 at most (the caller leaves out a pinch of spice
+    ///   and "to serve" lines).
+    /// - freezesWell and servings: 1 on when it freezes well and serves 3 or more.
+    public static func score(handsOnMinutes: Double, washingUpItems: Int, ingredients: Int = 0,
+                             freezesWell: Bool = false, servings: Double = 0) -> Double {
+        let work = min(5, max(0, handsOnMinutes) / 6)
+        let washing = min(3, Double(max(0, washingUpItems - 2)) * 0.75)
+        let many = min(2, Double(max(0, ingredients - 6)) / 5)
+        let batch: Double = freezesWell && servings >= 3 ? 1 : 0
+        return min(10, max(1, (10 - work - washing - many + batch).rounded()))
     }
 }
 
@@ -31,7 +42,7 @@ public struct NowCandidate: Sendable, Equatable {
     public var food: Food
     public var grams: Double
     public var liked: Bool
-    /// 0 to 10 (`LazyScore`).
+    /// 1 to 10 (`LazyScore`, N18).
     public var lazyScore: Double
     /// A batch portion that must be eaten soon (N6).
     public var mustEatSoon: Bool

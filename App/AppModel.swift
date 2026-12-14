@@ -439,10 +439,17 @@ final class AppModel {
             let food = record.food
             // N7: a batch portion that must be eaten soon (N6), today's plan, and "Already got it" (N14) score higher.
             return NowCandidate(food: food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
-                                liked: record.liked, lazyScore: record.lazyScore, mustEatSoon: ready.contains(food.id),
+                                liked: record.liked, lazyScore: lazyScore(of: record), mustEatSoon: ready.contains(food.id),
                                 onPlanOrGot: onPlan.contains(food.id))
         }
         return nowCard(candidates)
+    }
+
+    /// N18: a recipe's food takes its recipe's score (ingredients, freezing and servings count there).
+    func lazyScore(of record: FoodRecord) -> Double {
+        guard record.refKind == "recipe", let recipe = recipes.first(where: { $0.id.uuidString == record.refValue })
+        else { return record.lazyScore }
+        return recipe.lazyScore
     }
 
     /// N7 over any foods: the owner's library (the card), or what a fridge photo shows (Part 7).

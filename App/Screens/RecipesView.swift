@@ -13,6 +13,8 @@ struct RecipesView: View {
     @State private var copying: CopyStart?
     @State private var path = NavigationPath()
     @State private var opened = false
+    /// DR-35: the order of "My recipes".
+    @AppStorage(RecipeSort.key) private var sort = RecipeSort.newest
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -46,28 +48,49 @@ struct RecipesView: View {
         }
     }
 
-    /// Part 6: copied recipes, newest first: photo, hands-on minutes and lazy score, or the check's state (N12).
+    /// Part 6: copied recipes in the chosen order (DR-35): photo, hands-on minutes and lazy score, or the check's state
+    /// (N12).
     private func mine(open: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(ScreenLines.myRecipes).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+        let recipes = sort.sorted(model.recipes)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(ScreenLines.myRecipes).textRole(.sectionTitle).foregroundStyle(Palette.ink)
+                Spacer(minLength: 0)
+                if model.recipes.count > 1 { sortMenu }
+            }
             if model.recipes.isEmpty {
                 StateLine(text: ScreenLines.noRecipes)
                 Button { copying = CopyStart(link: "") } label: { Label(ScreenLines.pasteLink, systemImage: "link") }
                     .buttonStyle(OutlinedButtonStyle())
                     .frame(maxWidth: open ? 400 : nil)
             } else if open {
-                // DR-33: newest first, down the left column, then down the right.
-                let half = (model.recipes.count + 1) / 2
-                let rest = Array(model.recipes.dropFirst(half))
+                // DR-33: down the left column, then down the right.
+                let half = (recipes.count + 1) / 2
+                let rest = Array(recipes.dropFirst(half))
                 FoldColumns {
-                    recipeList(Array(model.recipes.prefix(half)))
+                    recipeList(Array(recipes.prefix(half)))
                 } right: {
                     if !rest.isEmpty { recipeList(rest) }
                 }
             } else {
-                recipeList(model.recipes)
+                recipeList(recipes)
             }
         }
+        .smoothChange(sort)
+    }
+
+    /// DR-35 (R11): Newest, Laziest, Quickest.
+    private var sortMenu: some View {
+        Menu {
+            Picker(ScreenLines.sortRecipes, selection: $sort) {
+                ForEach(RecipeSort.allCases) { Text($0.name).tag($0) }
+            }
+        } label: {
+            Label(sort.name, systemImage: "arrow.up.arrow.down")
+                .textRole(.detail).fontWeight(.semibold).foregroundStyle(Palette.link)
+                .colouredOnPage()
+        }
+        .accessibilityIdentifier("recipeSort")
     }
 
     private func recipeList(_ records: [RecipeRecord]) -> some View {
