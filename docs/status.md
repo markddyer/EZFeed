@@ -2,6 +2,52 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 14 December 2026: the review's changes, R1 to R26
+
+The owner read the app review (`docs/reviews/2026-12-14-app-review.md`) and chose: BBC Good Food A (the phone finds
+the ideas), the lazy score B, the look B with real-looking pictures and a worktop with texture, and "build all of it".
+The rules are in the plan: "Changes after the owner's review (14 December 2026)".
+
+Built:
+- **BBC Good Food (N17, E62).** Once in each hunt week the phone reads three BBC Good Food list pages and keeps the
+  easiest 3 ideas. No AI, no cost, nothing about the owner sent. Me > Weekly recipes has a "BBC Good Food" switch. The
+  hunt gives at most 3 ideas from one site (`tools/hunt/hunt.py update` done: agent version 6). A page of many recipes
+  says "No recipe on this page." and makes no AI call.
+- **The lazy score (N18, DR-35, E63).** Tonight's work: the minutes, the washing up, the ingredients, plus 1 when one
+  cook gives several meals. Saved recipes got it at once. "My recipes" has a sort: Newest, Laziest, Quickest. A
+  recipe's page shows what makes its score.
+- **Amounts (N19 to N21, DR-36, DR-37).** The phone, not the AI, gives the amount when the page gives none (oil, salt),
+  the weight of a counted food (an onion, an egg), and when to drain. A row says why its weight differs: "drained",
+  "peeled", "cube". A recipe is logged in servings, not grams.
+- **Screens (DR-38 to DR-40).** A recipe's page starts with its ingredients and method; open, they sit side by side.
+  "My foods" is on Recipes. "Food rules" (Never, Not keen on) is in Me. Today's arrows show the 6 days before; Plan's
+  "Last week" is gone. "Log food" has a search box.
+- **The look (DR-41 to DR-43).** A stone worktop under every page: three faint tiles made by `tools/worktop/grain.py`.
+  There is room for ingredients beside a page's title and for a plate on Eat's card, but no food picture is made
+  yet, so the app shows none.
+- **Tools (DX19).** The online tests run once for each push. The tap test that failed now and then (undo after a swipe)
+  passed 5 of 5. The screenshot tool waits for a still screen, and says `SHOW_SCREEN_CLOSED` when the Duo is closed.
+
+The paid accuracy test, 4 runs, US$1.44 in all (the owner's yes: "Go ahead with the paid tests when you need to"):
+- Run 10 passed its figures, but by eye two weights were wrong. "100g green beans" was counted as 250 g (the
+  dried-beans yield). The pinch in "salt and freshly ground black pepper" lost 15% as a trimmed pepper. Both fixed.
+- Run 11: "300 g pack extra fine beans" got no food: the line was still weighed "dry" for its short list. Fixed.
+- Run 12 passed, figures and by eye. Then one hint to the AI still said a board counts as washing up; fixed.
+- Run 13 passed, figures and by eye. It is the baseline: `0b682d4` (`docs/eval.md`).
+
+Checked on the final code (`0b682d4`):
+- All core tests: 278 pass (205 and 73).
+- All app tests: 217 pass in 30 groups. All tap tests: 28 pass, 0 fail (one run, iPhone 18 Pro simulator).
+- The stone, by eye, on Recipes (light, midday), Today (dark, evening) and Eat (light, morning).
+
+Left:
+- The food pictures (DR-42, DR-43). The owner chose Codex's picture maker; Codex needs him to sign in again
+  (`codex logout`, then `codex login`). One test picture first, to read its share of the week's limit.
+- The open phone: the recipe page's two columns and the stone were not seen on the Duo's inner screen.
+- The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
+- Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
+  not send").
+
 ## 11 December 2026: a label that can't be read says so (DR-34)
 
 The owner: a label photo said "Reading later" for hours. The phone's AI log showed 3 reads, each with a name and no

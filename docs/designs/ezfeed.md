@@ -1088,6 +1088,14 @@ and its words are in `Measures.wholeItems`):
 **N21. The phone decides when to drain (R7).** A weight is drained (E55's shares) only when the line itself says tin,
 can or jar. The AI's word "as bought" alone never drains: a plain "100g olives" stays 100 g.
 
+**E55, two fixes from the accuracy test of 14 December 2026.**
+- **Fresh beans are not dried beans.** Green, runner, French, broad, fine, string, dwarf and flat beans, edamame,
+  beansprouts and baked beans never get the dried-beans yield (2.5), and neither does a food called fresh ("fresh egg
+  noodles"). Before: "100g green beans" with a boiled food was counted as 250 g. One rule (`Yields.dryYield`) now
+  serves the counted weight, the short list of foods, the state word and the shopping list.
+- **A peel or a stalk comes off only the chosen food.** "Salt and freshly ground black pepper" with the food "Salt" is
+  not a pepper to trim. Before: its pinch of salt lost 15%.
+
 **DR-35. My recipes: a sort, and what makes the score (R11, R12).** One small menu on "My recipes": Newest, Laziest,
 Quickest (the page's preparation and cooking minutes together; a recipe with no times comes last). The phone keeps
 the choice. A recipe's page shows what the score counts: "15 min · 5 to wash · 8 ingredients".

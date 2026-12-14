@@ -79,15 +79,24 @@ then rebuild `list.json` with the same file names. A page that has changed since
 
 ## Baselines
 
-Last baseline: `02b900e` plus build step 7's changes to `AIJobs.swift` (the hunt's cost) and `project.yml` (the hunt's
-ID), not committed at the run. `--changed` lists those two files; they were in the run. When a run passes, put its
-revision here in backticks.
+Last baseline: `0b682d4` (14 December 2026, run 13). When a run passes, put its revision here in backticks.
 
 | Date | Revision | Inputs | Spent | Figures | By eye |
 |------|----------|--------|-------|---------|--------|
 | 9 Dec 2026 | `3e3b30d` | `f887019c2f80d2d0` | US$0.36 (15 requests) | PASS | lines and steps match all 13 pages; no wrong fix; 6 "no change" salt notes; 1 extra "naan bread, to serve" line (not counted) |
 | 9 Dec 2026 | `5f8ae55` | `266098fed93c0e74` | US$0.35 (14 requests) | PASS | lines and steps the same as run 7 on all 14 pages; no wrong fix; 8 salt notes; 1 fat figure marked unclear (orange chicken: fat equals saturates); 1 extra "naan bread, to serve" line (not counted) |
 | 10 Dec 2026 | `02b900e+changes` | `266098fed93c0e74` | US$0.34 (14 requests) | PASS | names, lines and steps the same as run 8 on all 14 pages; no wrong figure or line from a fix; 1 page salt figure marked unclear (orange chicken: the page's data says sodium where the page prints salt) |
+| 14 Dec 2026 | `4823779` | `266098fed93c0e74` | US$0.36 (15 requests) | PASS | names, lines, steps and servings the same as run 9 on all 14 pages; 8 fixes, all real (8 salt notes; 2 read against the saved pages); fresh beans 300 g and 100 g as on the page; the pinch of salt 0.375 g |
+| 14 Dec 2026 | `0b682d4` | `266098fed93c0e74` | US$0.35 (14 requests) | PASS | names, lines, steps and servings the same as run 9 on all 14 pages; 7 fixes, all real (6 salt notes; 1 fat figure marked unclear, orange chicken: fat equals saturates); the washing up is 1 to 4 things (run 9: 3 to 6) |
+
+Runs 12 and 13 in detail: the first passes after the review of 14 December 2026 (fixed amounts N19, fixed weights N20,
+draining N21, the washing-up words N18). Run 13 differs from run 12 only in the AI's hint for the washing up. Both:
+hand-worked dishes 18 of 18 figures within the bar; no page calories out without a `pageDiffers` reason (run 12: 9
+within 15%, 3 explained; run 13: 8 within, 4 explained, the oats at 293.6 kcal against the page's 348, which counts
+milk); 2 Mob pages print none. Run 12 took a second try on one check (the answer skipped 13 of 14 lines); run 13 took
+none. 3 "to serve" lines have no food (soured cream, mixed sides, sticky rice): such a line is never counted (N2). The
+amounts that differ from run 9 are the fixed ones: 1 large onion 216 g, a garlic clove 3 g, oil with no amount 14 g, a
+pinch of salt 0.375 g.
 
 Run 9 in detail: hand-worked dishes 18 of 18 figures within the bar; page calories within 15% on 9 of 9 compared (3
 more outside it, each explained by `pageDiffers`; 2 Mob pages print none). The curried red lentil soup counted 500 g of
@@ -111,3 +120,5 @@ Runs that did not pass (kept for the record; causes in `docs/status.md`, 9 Decem
 | 9 Dec 2026 | `bfc5ed1` | `7be9f8bdada6bffd` | US$0.32 | FAIL | pinch sent as "0 g"; a serving line split and counted; AI choices varied |
 | 9 Dec 2026 | `3926994` | `266098fed93c0e74` | US$0.35 | FAIL | the AI gave "nut butter (we used almond)" no food (run 5: peanut butter); the oats missed 3 hand-worked figures |
 | 9 Dec 2026 | `a7036f1` | `266098fed93c0e74` | US$0.36 | FAIL | the AI wrote almond butter as "usda-168588", not "cofid:usda-168588", so the oats counted no nut butter; 2 sweet potatoes guessed 400 g (runs 2, 4, 5, 6: 500 g), soup 353 against 421 |
+| 14 Dec 2026 | `9b1bbe8` | `266098fed93c0e74` | US$0.37 | PASS, by eye FAIL | run 10: "100g green beans" with a boiled food counted as 250 g (the dried-beans yield); the pinch in "salt and freshly ground black pepper" lost 15% as a trimmed pepper |
+| 14 Dec 2026 | `19c9b78` | `266098fed93c0e74` | US$0.37 | PASS, by eye FAIL | run 11: "300 g pack extra fine beans" got no food: the line was still weighed "dry" for its short list, so "Beans, green, raw" was not offered |

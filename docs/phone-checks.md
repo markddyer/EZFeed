@@ -43,6 +43,24 @@ Written 12 December 2026. Steps 3 to 7 are built and tested on the Mac; these ch
   each with its own photo.
 - [ ] **Save an idea.** Tap one, then save it. It is copied and checked, like a recipe from a link.
 
+## The review's changes (14 December 2026)
+
+These need the new build on the phone first. Ask Claude to put it there.
+
+- [ ] **BBC Good Food ideas.** Recipes > "New this week" shows up to 3 ideas from BBC Good Food, each with its photo.
+  Me > Weekly recipes has a "BBC Good Food" switch.
+- [ ] **A list page.** Paste a link to a page of many recipes. It says "No recipe on this page".
+- [ ] **Why an amount differs.** In a copied recipe, a tin's line says "drained" and an onion's line says "peeled".
+- [ ] **Servings.** Log a recipe from Eat. You pick ½, 1, 1½ or 2 servings, not grams.
+- [ ] **Sort My recipes.** Recipes > My recipes has a menu: Newest, Laziest, Quickest.
+- [ ] **The lazy score.** Open a recipe: the score has its facts under it (minutes, things to wash, ingredients).
+  Tell Claude about a score that looks wrong.
+- [ ] **The recipe page.** Ingredients and method come first. Phone open: ingredients left, method right.
+- [ ] **My foods.** It is on Recipes now. "Food rules" (Never, Not keen on) is in Me.
+- [ ] **Past days.** On Today, the arrows by the date show the 6 days before.
+- [ ] **Search in Log food.** Eat > Log food has a "Search foods" box.
+- [ ] **The stone.** Each page has a faint stone texture. Tell Claude if it is too strong or too faint.
+
 ## Already known (no need to report)
 
 - In the laptop pose, the fold cuts the meal card's second line until you scroll.
