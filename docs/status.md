@@ -48,10 +48,13 @@ Checked on the final code (`0b682d4`):
   found nothing to change: the launch screen is set, no full-screen key, and no old screen-size code.
 
 Left:
-- The food pictures (DR-42, DR-43). The owner signed in to Codex again on 14 December. One test picture is made (a
-  tomato from above, cut out): the week's Codex figure stayed at 14%, and it shows whole numbers only, so one picture
-  costs less than 1 point. The owner looks at it first; the other pictures (about 16 ingredients, 20 plates) wait for
-  his yes. The test picture is not in a commit.
+- The food pictures (DR-42, DR-43). The owner signed in to Codex again on 14 December. He saw one test picture (a
+  single tomato, cut out) and asked for a flat-lay look in its place, with 6 example photos: "a little messier". A
+  trial is in the working copy, not in a commit: three midday scatter pictures from Codex (beside the title, and in
+  the page's bottom left corner), with trial code in `App/Design/` (`Worktop.swift`, `Parts.swift`, `Place.swift`).
+  Known fault of the trial: on a long page a heading can stand on the corner's food. Five pictures left the week's
+  Codex figure at 14% (it shows whole numbers only). The plan (DR-42), `DESIGN.md`, the tests and the other times of
+  day wait for his answer.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").
