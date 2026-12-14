@@ -9,13 +9,15 @@ struct DayNumbers: View {
     @Environment(AppModel.self) private var model
     /// On Today "Low: ..." opens the vitamins and salt. Beside Eat's card there is no page to open.
     var linksToVitamins = true
+    /// DR-40: a past day; nil is today.
+    var day: FoodDay?
 
     var body: some View {
-        if let status = model.status {
-            RingsRow(status: status, targetsOn: model.targets != nil)
+        if let status = model.status(on: day ?? model.today) {
+            RingsRow(status: status, targetsOn: model.targets != nil, today: day == nil)
             StatusLines(status: status)
             if linksToVitamins, model.targets != nil {
-                NavigationLink(value: TodayRoute.vitamins) {
+                NavigationLink(value: TodayRoute.vitamins(day ?? model.today)) {
                     HStack(spacing: 12) {
                         Text(Words.low(status.low).map { "Low: \($0)" } ?? ScreenLines.vitaminsAndSalt)
                             .textRole(.headline).foregroundStyle(Palette.ink)
@@ -43,10 +45,11 @@ struct RingsRow: View {
     @Environment(\.colorScheme) private var scheme
     let status: TodayStatus
     let targetsOn: Bool
+    var today = true
 
     var body: some View {
         if !targetsOn || textSize.isAccessibilitySize {
-            NumbersLine(status: status, targetsOn: targetsOn).surface(padding: 14)
+            NumbersLine(status: status, targetsOn: targetsOn, today: today).surface(padding: 14)
         } else if scheme == .light {
             rings.padding(.vertical, 14).padding(.horizontal, 6).surface(padding: 0)
         } else {
@@ -118,10 +121,13 @@ struct NumbersLine: View {
     @Environment(\.dynamicTypeSize) private var textSize
     let status: TodayStatus
     let targetsOn: Bool
+    var today = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !targetsOn { Text("Eaten today").textRole(.small).foregroundStyle(.quiet) }
+            if !targetsOn {
+                Text(today ? "Eaten today" : ScreenLines.eaten).textRole(.small).foregroundStyle(.quiet)
+            }
             AdaptiveStack(spacing: 16) {
                 ForEach(status.numbers, id: \.nutrient) { number in
                     column(number)
@@ -204,7 +210,7 @@ struct NutrientsCard: View {
 
     var body: some View {
         if let targets = model.targets {
-            let totals = withPlan ? model.dayTotals(day) : model.todayTotals
+            let totals = withPlan ? model.dayTotals(day) : model.eatenTotals(day)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Self.shown, id: \.self) { nutrient in
                     if let target = targets.references[nutrient] {
@@ -238,6 +244,8 @@ struct EatenList: View {
     @Environment(\.dynamicTypeSize) private var textSize
     /// nil: today, with its title and "2 of 3 eating times" (CEO-11).
     var day: FoodDay?
+    /// DR-40: a past day on Today has the title too.
+    var titled = false
     @State private var sheet: CheckItem?
     @State private var mealSheet: MealSheet.Route?
 
@@ -259,7 +267,7 @@ struct EatenList: View {
         let items = waiting.map(Item.typed)
             + model.entries(on: shown).sorted { $0.eatenAt < $1.eatenAt }.map(Item.logged)
         VStack(alignment: .leading, spacing: 10) {
-            if day == nil { title }
+            if day == nil || titled { title(shown) }
             if items.isEmpty {
                 StateLine(text: shown == model.today ? ScreenLines.nothingLogged : "Not logged")
             } else {
@@ -277,11 +285,12 @@ struct EatenList: View {
         .sheet(item: $mealSheet) { MealSheet(id: $0.id) }
     }
 
-    private var title: some View {
+    private func title(_ shown: FoodDay) -> some View {
         AdaptiveStack(spacing: 8) {
             Text(ScreenLines.eaten).textRole(.sectionTitle).foregroundStyle(Palette.ink)
             if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Text(Words.eatingTimes(model.todayTotals.eatingTimes)).textRole(.detail).foregroundStyle(.quiet).onPage()
+            Text(Words.eatingTimes(model.eatenTotals(shown).eatingTimes))
+                .textRole(.detail).foregroundStyle(.quiet).onPage()
         }
     }
 

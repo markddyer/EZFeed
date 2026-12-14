@@ -4,6 +4,9 @@ import SwiftUI
 /// Opens the search page from Recipes.
 struct SearchRoute: Hashable {}
 
+/// DR-39 (R16): opens My foods from Recipes.
+struct MyFoodsRoute: Hashable {}
+
 /// Recipes (DR-4, DR-31, DR-33): "What new thing can I cook?" New this week, then the owner's own recipes. "+" pastes a
 /// link; the glass searches foods and recipes. Open: the new ones across the whole screen, the owner's own under them
 /// in two columns, one each side of the fold.
@@ -23,6 +26,12 @@ struct RecipesView: View {
                 copyNotes
                 NewThisWeekSection { path.append(RecipeRoute(id: $0)) }
                 mine(open: open)
+                // DR-39 (R16): the owner's foods live with the recipes. Open: under the left column.
+                if open {
+                    FoldColumns { myFoods } right: { Color.clear.frame(height: 0) }
+                } else {
+                    myFoods
+                }
             } second: {
                 EmptyView()
             }
@@ -36,6 +45,7 @@ struct RecipesView: View {
             .navigationDestination(for: RecipeRoute.self) { RecipeView(id: $0.id) }
             .navigationDestination(for: Food.self) { FoodDetailView(food: $0) }
             .navigationDestination(for: SearchRoute.self) { _ in SearchView() }
+            .navigationDestination(for: MyFoodsRoute.self) { _ in MyFoodsView() }
         }
         .onAppear {
             // EZFeedDev: `-openScreen recipe` opens straight on the first copied recipe.
@@ -77,6 +87,15 @@ struct RecipesView: View {
             }
         }
         .smoothChange(sort)
+    }
+
+    private var myFoods: some View {
+        NavigationLink(value: MyFoodsRoute()) {
+            MeLine(title: ScreenLines.myFoods, value: "\(model.ownFoods.count)", symbol: "fork.knife",
+                   colour: Color(hex: 0x1B7D44))
+        }
+        .buttonStyle(.plain)
+        .surface(padding: 0)
     }
 
     /// DR-35 (R11): Newest, Laziest, Quickest.
@@ -132,22 +151,7 @@ struct SearchView: View {
 
     var body: some View {
         SubPage(title: ScreenLines.search) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
-                TextField("Foods and recipes", text: $text, prompt: .quiet("Foods and recipes"))
-                    .focused($searching)
-                    .submitLabel(.search)
-                    .textRole(.body)
-                    .foregroundStyle(Palette.ink)
-                if !text.isEmpty {
-                    Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(.quiet)
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 54)
-            .background(.box, in: .rect(cornerRadius: 16))
+            SearchBox(text: $text, prompt: "Foods and recipes", searching: $searching)
             if !text.trimmingCharacters(in: .whitespaces).isEmpty { results }
         }
         .onAppear { if text.isEmpty { searching = true } }
@@ -170,5 +174,33 @@ struct SearchView: View {
                 }
             }
         }
+    }
+}
+
+/// The search box of the search page and of "Log food" (DR-40): the phone's own search, no AI.
+struct SearchBox: View {
+    @Binding var text: String
+    let prompt: String
+    @FocusState.Binding var searching: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.quiet)
+            TextField(prompt, text: $text, prompt: .quiet(prompt))
+                .focused($searching)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .textRole(.body)
+                .foregroundStyle(Palette.ink)
+            if !text.isEmpty {
+                Button("Clear", systemImage: "xmark.circle.fill") { text = "" }
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.quiet)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 54)
+        .background(.box, in: .rect(cornerRadius: 16))
     }
 }

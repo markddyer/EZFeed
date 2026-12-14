@@ -310,12 +310,6 @@ struct HuntSettingsView: View {
                     .padding(.horizontal, 14)
                     .frame(minHeight: 52)
                     .surface(padding: 0)
-                // Only the hunt uses this list (owner, 11 December 2026).
-                NavigationLink(value: MeRoute.notKeen) {
-                    MeLine(title: ScreenLines.notKeenOn, value: "\(model.dislikeList.words.count)")
-                }
-                .buttonStyle(.plain)
-                .surface(padding: 0)
                 // A build without the hunt's ID has no hunt to turn on.
                 if model.hunt.deployment != nil, !model.huntOn || model.hunt.problem == .badKey { keyField }
                 if working {
@@ -433,7 +427,9 @@ extension ScreenLines {
     static let makeKey = "Make a key"
     // Owner, 11 Dec 2026: foods the hunt leaves out, softer than the "never" list.
     static let notKeenOn = "Not keen on"
-    static let neverList = "Never list"
+    // DR-39: the two lists of Me > Food rules.
+    static let neverList = "Never"
+    static let foodRules = "Food rules"
     // DR-33: the arrows under the new cards (VoiceOver names; the arrows show no words).
     static let previousIdea = "Previous idea"
     static let nextIdea = "Next idea"
@@ -441,5 +437,5 @@ extension ScreenLines {
     static let siteIdeas = "BBC Good Food"
 
     static let huntLines = [firstIdeas, noNewIdeas, huntKey, save, open, preview, weeklyRecipes, huntTime, huntPaused, turnOn, turnOff,
-                            turnOffThere, makeKey, notKeenOn, neverList, previousIdea, nextIdea, siteIdeas]
+                            turnOffThere, makeKey, notKeenOn, neverList, foodRules, previousIdea, nextIdea, siteIdeas]
 }

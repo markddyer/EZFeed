@@ -328,15 +328,55 @@ struct EatCard: View {
 
 /// "Log food" (DR-31): type it or scan it, the same meal as last time (CEO-4), or a food from the last 7 days with one
 /// tap. The sheet stays open after a "+", so a meal of three foods is three taps; its own bar has Undo.
+/// DR-40 (R19): the search box is here too. Its results take the place of the tiles and "Recent"; a tap opens Check
+/// and log, as in "Type it". The phone's own search, no AI.
 struct LogFoodSheet: View {
     @Environment(AppModel.self) private var model
     @Binding var sheet: EatSheet?
+    @State private var text = ""
+    @State private var checking: Food?
+    @FocusState private var searching: Bool
 
     var body: some View {
-        let same = model.sameAsYesterday
-        let recent = model.recent
         PageColumn(top: 20) {
             SheetTitle(text: ScreenLines.logFood)
+            SearchBox(text: $text, prompt: ScreenLines.searchFoods, searching: $searching)
+            if text.trimmingCharacters(in: .whitespaces).isEmpty { quick } else { results }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if model.banner != nil { BannerBar { sheet = .edit($0) }.pinnedBottom() }
+        }
+        .smoothChange(model.banner)
+        .dayPage()
+        .presentationDetents([.fraction(0.84), .large])
+        .halfSheet()
+        .sheet(item: $checking) { CheckAndLogSheet(item: .new($0)) }
+        // A logged food gives the tiles and "Recent" back, for the next one.
+        .onChange(of: model.banner?.text) { _, new in
+            if new?.hasPrefix("Logged") == true { text = "" }
+        }
+    }
+
+    @ViewBuilder private var results: some View {
+        let found = model.search(text)
+        if found.isEmpty {
+            StateLine(text: ScreenLines.noResults)
+        } else {
+            RowList(items: found) { food in
+                Button {
+                    searching = false
+                    checking = food
+                } label: {
+                    FoodRow(food: food, saved: model.savedFood(for: food.id) != nil, chevron: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var quick: some View {
+        let same = model.sameAsYesterday
+        let recent = model.recent
+        Group {
             AdaptiveStack(spacing: 12) {
                 Button("Type it", systemImage: "keyboard") { sheet = .typeIt }
                     .buttonStyle(BigTileStyle(colour: TileColour.type))
@@ -365,13 +405,6 @@ struct LogFoodSheet: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if model.banner != nil { BannerBar { sheet = .edit($0) }.pinnedBottom() }
-        }
-        .smoothChange(model.banner)
-        .dayPage()
-        .presentationDetents([.fraction(0.84), .large])
-        .halfSheet()
     }
 }
 

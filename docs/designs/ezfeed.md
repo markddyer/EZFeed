@@ -690,8 +690,8 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Plan tab (DR-3, DR-31; was "Week"):** the title "Plan" and the week's dates. Seven day circles, Monday to Sunday;
   the edge of each fills with how close that day is to its targets, and the chosen day is filled. Under them one day: its
   name, then one box with a row for each meal (picture, meal, foods) and "Swap", or a tick when it is eaten. The "…"
-  button holds "New plan", the week's targets (met, low, oily fish, notes, foods that would help) and "Last week". Open
-  screen: the chosen day on the left, the day after it on the right.
+  button holds "New plan" and the week's targets (met, low, oily fish, notes, foods that would help). Past days are on
+  Today since 14 December 2026 (DR-40). Open screen: the chosen day on the left, the day after it on the right.
 - **Shopping tab (N14, DR-31; was behind a button on Week):** the count to buy under the title, then the aisles, each
   with a picture. A button opens "Share" and "Add to Reminders".
 - **The five tabs, as built (DR-31, 11 December 2026; Claude's choices, the owner can change any):**
@@ -700,7 +700,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - A tap on a meal in Plan opens a small sheet with each food's grams. Today's meals also have "Ate it" there, so a meal
     can be eaten early or late; a dish not cooked yet has "Cooked it".
   - The lines about changes to the plan ("Lunch now: Bread rolls", with "Undo") stand on Plan only.
-  - Plan's "…" also has "Day's nutrients", for the chosen day. "Last week" opens one day each.
+  - Plan's "…" also has "Day's nutrients", for the chosen day.
   - The sheet under "Log food" stays open after a "+" on "Recent", so a meal of three foods is three taps.
   - "Save" on a new recipe copies it (it was "Copy"; "Save" is the word in the approved picture).
   - "Not keen on" (the hunt's list) is on the "Weekly recipes" page; the "never" list is in Settings.

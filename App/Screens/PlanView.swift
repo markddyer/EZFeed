@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What opens from Plan's "…" button.
 enum PlanRoute: Hashable {
-    case weekTargets, lastWeek
+    case weekTargets
     case nutrients(FoodDay)
 }
 
@@ -63,18 +63,10 @@ struct PlanView: View {
                     SubPage(title: ScreenLines.dayNutrients, line: Words.weekday(day, calendar: model.calendar)) {
                         NutrientsCard(day: day, withPlan: true)
                     }
-                case .lastWeek:
-                    SubPage(title: ScreenLines.lastWeek) {
-                        RowList(items: lastWeek) { day in NavigationLink(value: day) { DayRow(day: day) } }
-                    }
                 }
             }
-            .navigationDestination(for: FoodDay.self) { LoggedDayView(day: $0) }
         }
     }
-
-    /// DR-13: days before this week still open their own list.
-    private var lastWeek: [FoodDay] { model.lastSevenDays.filter { $0 < model.planDays[0] } }
 
     private var more: some View {
         Menu("More", systemImage: "ellipsis") {
@@ -85,9 +77,6 @@ struct PlanView: View {
             if model.planOn {
                 Button(ScreenLines.weekTargets, systemImage: "target") { path.append(PlanRoute.weekTargets) }
                 Button(ScreenLines.dayNutrients, systemImage: "chart.bar.fill") { path.append(PlanRoute.nutrients(shown)) }
-            }
-            if !lastWeek.isEmpty {
-                Button(ScreenLines.lastWeek, systemImage: "clock.arrow.circlepath") { path.append(PlanRoute.lastWeek) }
             }
         }
     }
@@ -205,32 +194,5 @@ struct ShareBar: View {
         }
         .smoothChange(share)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// One past food day: its short name and date, then its energy and item count, or "Not logged" (DR-9, CEO-11).
-struct DayRow: View {
-    @Environment(AppModel.self) private var model
-    let day: FoodDay
-
-    var body: some View {
-        row(day)
-    }
-
-    private func row(_ day: FoodDay) -> some View {
-        let entries = model.entries(on: day)
-        let kcal = entries.compactMap { $0.nutrients[.energyKcal] }.reduce(0, +)
-        let isToday = day == model.today
-        let logged = isToday || LogQueries.isLoggedDay(day, entries: entries)
-        return HStack(spacing: 12) {
-            DayLabel(day: day)
-            Text(logged ? "\(Words.number(kcal)) kcal · \(entries.count) items" : "Not logged")
-                .textRole(.body)
-                .foregroundStyle(.quiet(when: !logged, else: Palette.ink))
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(.quiet)
-        }
-        .frame(minHeight: 56)
-        .contentShape(.rect)
     }
 }

@@ -80,12 +80,10 @@ final class HuntUITests: XCTestCase {
     func test_n13_notKeenOnHidesAnIdea() {
         open("recipes", sample: "week")
         XCTAssertTrue(app.buttons["Save Made-up bean chilli"].waitForExistence(timeout: 15))
-        openMe("Weekly recipes")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Not keen on'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-        for _ in 0..<10 where !row.isHittable { app.swipeUp() }
-        row.tap()
-        let field = app.textFields["Food or ingredient"]
+        // DR-39: both lists are on Me > Food rules.
+        openMe("Food rules")
+        XCTAssertTrue(app.staticTexts["Never"].waitForExistence(timeout: 5))
+        let field = app.textFields["notKeenField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("beans\n")

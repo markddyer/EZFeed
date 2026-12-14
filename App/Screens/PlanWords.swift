@@ -299,12 +299,11 @@ extension ScreenLines {
     static let staples = "Staples"
     static let toReminders = "Add to Reminders"
     static let share = "Share"
-    static let lastWeek = "Last week"
     static let wouldHelp = "These would help:"
     static let remindersOff = "Reminders off. Use Share."
 
     static let planLines = [makePlan, newPlan, planning, bestSoFar, someMissing, pickFromMine, swap, nothingToSwap,
                             noMealFits, nothingPlanned, cookedIt, notCooked, frozeThem, movedIt, binnedIt, addToWeek,
                             cookToday, nothingToBuy, gotEverything, staple, staples, toReminders, share,
-                            lastWeek, wouldHelp, remindersOff]
+                            wouldHelp, remindersOff]
 }

@@ -385,3 +385,36 @@ struct SiteIdeasFlowTests {
         #expect(model.newThisWeek?.ideas.count == 5)
     }
 }
+
+/// DR-38 to DR-40 (R14 to R19): the moved screens and rows, as far as the model goes. The taps are in `UITests`.
+@MainActor
+struct MovedScreensTests {
+    @Test func dr40_aPastDayHasItsOwnRingsAndTotals() async throws {
+        let model = await sampleModel(.day, clock: "2026-12-08T12:30")
+        let today = try #require(model.status)
+        #expect(model.status(on: model.today) == today)
+
+        let yesterday = model.today.adding(days: -1, calendar: london)
+        let before = try #require(model.status(on: yesterday))
+        // Nothing made-up was eaten yesterday: its rings are empty, with the same targets.
+        #expect(before.numbers.map(\.eaten) == [0, 0, 0])
+        #expect(before.numbers.map(\.target) == today.numbers.map(\.target))
+        #expect(model.eatenTotals(yesterday).eatingTimes == 0)
+
+        // A food logged on the past day counts there, not today.
+        let food = try #require(model.ownFoods.first?.food)
+        let was = today.numbers[0].eaten
+        model.log(food, grams: 100, at: at("2026-12-07T13:00"), via: "check")
+        #expect((model.status(on: yesterday)?.numbers[0].eaten ?? 0) > 0)
+        #expect(model.status?.numbers[0].eaten == was)
+        #expect(model.entries(on: yesterday).count == 1)
+        #expect(DayStepper.furthest == 6)
+    }
+
+    @Test func dr40_dr39_theNewScreenWordsAreShort() {
+        for line in ScreenLines.reviewLines + [ScreenLines.foodRules, ScreenLines.neverList, ScreenLines.siteIdeas] {
+            #expect(ScreenWordsTests.count(line) <= 8, "\(line)")
+        }
+        #expect(ScreenLines.neverList == "Never")
+    }
+}

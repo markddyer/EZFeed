@@ -316,28 +316,6 @@ struct RoomyLabelStyle: LabelStyle {
     }
 }
 
-/// A day's short name over its date ("Wed", "Today"), one column wide; at accessibility sizes as wide as its words.
-struct DayLabel: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var size
-    let day: FoodDay
-    var chosen = false
-
-    var body: some View {
-        let isToday = day == model.today
-        let start = day.start(calendar: model.calendar)
-        VStack(alignment: .leading, spacing: 0) {
-            Text(start.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "en_GB"))))
-                .textRole(.headline)
-                .foregroundStyle(isToday || chosen ? Palette.link : Palette.ink)
-            Text(isToday ? "Today" : start.formatted(.dateTime.day()))
-                .textRole(.small)
-                .foregroundStyle(.quiet)
-        }
-        .frame(width: size.isAccessibilitySize ? nil : 52, alignment: .leading)
-    }
-}
-
 extension Text {
     /// The hint in a search field: the system's own grey is too pale to read on white.
     static func quiet(_ words: String) -> Text { Text(words).foregroundStyle(.quiet) }

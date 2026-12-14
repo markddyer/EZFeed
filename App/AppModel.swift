@@ -361,7 +361,21 @@ final class AppModel {
 
     var todayEntries: [LogEntry] { entries.filter { $0.foodDay == today }.sorted { $0.eatenAt < $1.eatenAt } }
 
-    var todayTotals: DayTotals { DayTotals(day: today, entries: entries, standIns: standIns) }
+    var todayTotals: DayTotals { eatenTotals(today) }
+
+    /// What was eaten on a food day (DR-40: Today also shows the 6 days before).
+    func eatenTotals(_ day: FoodDay) -> DayTotals { DayTotals(day: day, entries: entries, standIns: standIns) }
+
+    /// DR-40 (R18): a past day's rings, what was low over the whole day, and its warnings. Today's own for today.
+    func status(on day: FoodDay) -> TodayStatus? {
+        guard day != today else { return status }
+        if let targets {
+            let check = LimitCheck(targets: targets, standIns: standIns, today: day, entries: entries,
+                                   calendar: calendar)
+            return TodayStatus.make(targets: targets, limits: check, shareGone: 1)
+        }
+        return targetsOff == nil ? nil : TodayStatus.totalsOnly(eatenTotals(day))
+    }
 
     /// The numbers line, "Low today" and the warnings (DR-9, DR-26, DR-27); nil until the profile is complete.
     var status: TodayStatus? {
@@ -385,9 +399,6 @@ final class AppModel {
         let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries, calendar: calendar)
         return (check.oilyFishPortions, targets.limits.oilyFishAimPerWeek, targets.limits.oilyFishPerWeek)
     }
-
-    /// Plan's "Last week" (DR-13: past days open their own list): today and the 6 before it, newest first.
-    var lastSevenDays: [FoodDay] { (0..<7).map { today.adding(days: -$0, calendar: calendar) } }
 
     var mealTimes: MealTimes {
         var times = MealTimes()

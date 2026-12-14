@@ -1,7 +1,7 @@
 import EZFeedRules
 import SwiftUI
 
-/// My foods (DR-4; in Me since DR-31): the owner's foods, liked first. "+" adds one by typing or scanning.
+/// My foods (DR-4; opened from Recipes since DR-39): the owner's foods, liked first. Add one by typing or scanning.
 struct MyFoodsView: View {
     @Environment(AppModel.self) private var model
     @State private var adding = false

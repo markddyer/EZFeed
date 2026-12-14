@@ -530,7 +530,11 @@ enum ScreenLines {
 
     // 14 December 2026, the owner's review (N17, DR-35 to DR-40).
     static let sortRecipes = "Sort"
-    static let reviewLines = [sortRecipes] + RecipeSort.allCases.map(\.name)
+    // DR-40: the search box of "Log food"; the arrows beside Today's date (VoiceOver names; they show no words).
+    static let searchFoods = "Search foods"
+    static let dayBefore = "Day before"
+    static let dayAfter = "Day after"
+    static let reviewLines = [sortRecipes, searchFoods, dayBefore, dayAfter] + RecipeSort.allCases.map(\.name)
 
     static let all = [nothingLogged, noPlan, noFoods, addFoods, onTrack, ifHungry, nothingFits, storeFailed, backupOff,
                       vitaminD, bmiHealthy, weightNeeded, noResults, eatNow, today, plan,

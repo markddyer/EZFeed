@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The pages of Me (DR-5, DR-31): each row opens one of them.
 enum MeRoute: String, Hashable {
-    case goal, targets, aboutMe, eatingTimes, myFoods, weeklyRecipes, settings, never, notKeen, aiUse
+    case goal, targets, aboutMe, eatingTimes, foodRules, weeklyRecipes, settings, aiUse
 
     @MainActor @ViewBuilder var page: some View {
         switch self {
@@ -11,11 +11,9 @@ enum MeRoute: String, Hashable {
         case .targets: SubPage(title: ScreenLines.dailyTargets) { TargetsPage() }
         case .aboutMe: SubPage(title: ScreenLines.aboutMe) { AboutMePage() }
         case .eatingTimes: SubPage(title: ScreenLines.eatingTimes) { EatingTimesPage() }
-        case .myFoods: MyFoodsView()
+        case .foodRules: FoodRulesPage()
         case .weeklyRecipes: HuntSettingsView()
         case .settings: SubPage(title: ScreenLines.settings) { SettingsPage() }
-        case .never: NeverPage()
-        case .notKeen: NotKeenPage()
         case .aiUse: AIUseView()
         }
     }
@@ -43,7 +41,9 @@ struct MeView: View {
                 link(.eatingTimes, ScreenLines.eatingTimes, "clock", 0x0B7F86)
             }
             box {
-                link(.myFoods, ScreenLines.myFoods, "fork.knife", 0x1B7D44, value: "\(model.ownFoods.count)")
+                // DR-39: both of the owner's lists on one page. My foods is on the Recipes tab.
+                link(.foodRules, ScreenLines.foodRules, "hand.raised.fill", 0x1B7D44,
+                     value: "\(model.neverList.words.count + model.dislikeList.words.count)")
                 RowLine(inset: 64)
                 // N13 route 2: the hunt is on once the owner has pasted the key. N17: BBC Good Food needs no key.
                 link(.weeklyRecipes, ScreenLines.weeklyRecipes, "sparkles", 0xC2347E,
@@ -321,7 +321,7 @@ struct EatingTimesPage: View {
     }
 }
 
-/// Reminders (DR-12), the never list (D14) and AI use (DR-28).
+/// Reminders (DR-12) and AI use (DR-28). The never list is in Me > Food rules (DR-39).
 struct SettingsPage: View {
     @Environment(AppModel.self) private var model
 
@@ -333,11 +333,6 @@ struct SettingsPage: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
             RowLine(inset: 14)
-            NavigationLink(value: MeRoute.never) {
-                MeLine(title: ScreenLines.neverList, value: "\(model.neverList.words.count)")
-            }
-            .buttonStyle(.plain)
-            RowLine(inset: 14)
             // DR-28: AI cost lives here, not on the Me page itself.
             NavigationLink(value: MeRoute.aiUse) { MeLine(title: ScreenLines.aiUse) }.buttonStyle(.plain)
         }
@@ -345,21 +340,19 @@ struct SettingsPage: View {
     }
 }
 
-private struct NeverPage: View {
+/// DR-39 (R17): one home for the owner's food rules. "Never" (D14): words that block a food everywhere it is
+/// suggested; logging still works. "Not keen on" (owner, 11 December 2026): words the weekly ideas leave out as a main
+/// ingredient.
+struct FoodRulesPage: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        FoodWordsView(title: ScreenLines.neverList, words: model.neverList.words, add: model.addNever,
+        SubPage(title: ScreenLines.foodRules) {
+            FoodWords(title: ScreenLines.neverList, name: "never", words: model.neverList.words, add: model.addNever,
                       remove: model.removeNever)
-    }
-}
-
-private struct NotKeenPage: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        FoodWordsView(title: ScreenLines.notKeenOn, words: model.dislikeList.words, add: model.addDisliked,
-                      remove: model.removeDisliked)
+            FoodWords(title: ScreenLines.notKeenOn, name: "notKeen", words: model.dislikeList.words,
+                      add: model.addDisliked, remove: model.removeDisliked)
+        }
     }
 }
 
@@ -372,10 +365,11 @@ extension AppModel {
     }
 }
 
-/// The "never" list (D14): words that block a food everywhere it is suggested; logging still works. And "Not keen on"
-/// (owner, 11 December 2026): words the weekly hunt leaves out as a main ingredient.
-struct FoodWordsView: View {
+/// One list of food words on the Food rules page: its name, a box to add a word, and the words. A swipe removes one.
+struct FoodWords: View {
     let title: String
+    /// For the tap tests: "neverField", "notKeenField".
+    let name: String
     let words: [String]
     let add: (String) -> Void
     let remove: (String) -> Void
@@ -384,15 +378,19 @@ struct FoodWordsView: View {
     private struct Word: Identifiable { let id: String }
 
     var body: some View {
-        SubPage(title: title) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).textRole(.sectionTitle).foregroundStyle(Palette.ink)
             HStack {
                 TextField("Food or ingredient", text: $word, prompt: .quiet("Food or ingredient"))
                     .submitLabel(.done)
                     .onSubmit(addWord)
+                    .accessibilityLabel("\(title): food or ingredient")
+                    .accessibilityIdentifier(name + "Field")
                 Button("Add", action: addWord)
                     .buttonStyle(CapsuleButtonStyle())
                     .fixedSize()
                     .disabled(word.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .accessibilityLabel("Add to \(title)")
             }
             .textRole(.body)
             .foregroundStyle(Palette.ink)

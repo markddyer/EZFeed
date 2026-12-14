@@ -52,8 +52,10 @@ struct RecipeRow: View {
     }
 }
 
-/// A copied recipe (Screens, "A copied recipe"; approved mockup panel 5): photo, name and source, chips, the check
-/// line (DR-25), per serving (N1, E29), ingredients with food and grams (N2), method, and "Log it".
+/// A copied recipe (Screens, "A copied recipe"; approved mockup panel 5). DR-38 (R14, R15): photo, name and source,
+/// chips, the check line (DR-25) and any warning about the figures, one line of figures, ingredients with food and
+/// grams (N2), method, then the table per serving (N1, E29) and "Log it". Phone open: ingredients on the left, method
+/// on the right, one each side of the fold; the photo is a band across the top.
 struct RecipeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -79,19 +81,38 @@ struct RecipeView: View {
     }
 
     private func content(_ record: RecipeRecord) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if let data = record.photo { RecipeBanner(data: data) }
-                header(record)
-                chips(record)
-                checkLine(record)
-                if record.pickUnsure, record.pageRecipes.count > 1 { pagePick(record) }
-                figures(record)
-                ingredients(record)
-                method(record)
-                logIt(record)
+        GeometryReader { proxy in
+            let open = DuoShape.of(proxy) == .open
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let data = record.photo { RecipeBanner(data: data, height: open ? 240 : 200) }
+                    header(record)
+                    chips(record)
+                    checkLine(record)
+                    if record.pickUnsure, record.pageRecipes.count > 1 { pagePick(record) }
+                    figureWarnings(record)
+                    figuresLine(record)
+                    if open {
+                        // DR-38: one each side of the fold, so the owner reads the method with the amounts beside it.
+                        FoldColumns { ingredients(record) } right: { method(record) }
+                        FoldColumns {
+                            VStack(alignment: .leading, spacing: 16) {
+                                figures(record)
+                                logIt(record)
+                            }
+                        } right: {
+                            Color.clear.frame(height: 0)
+                        }
+                    } else {
+                        ingredients(record)
+                        method(record)
+                        figures(record)
+                        logIt(record)
+                    }
+                }
+                .padding(16)
             }
-            .padding(16)
+            .environment(\.fold, open ? proxy.reservedRegions(kind: .division, options: .includeInactive).first?.frame : nil)
         }
         .safeAreaInset(edge: .bottom) {
             if plannable(record) { planButtons(record) }
@@ -282,6 +303,28 @@ struct RecipeView: View {
 
     // MARK: Per serving (N1, E29, E35)
 
+    /// DR-38: what is wrong with the figures stands above them, not under the method.
+    @ViewBuilder private func figureWarnings(_ record: RecipeRecord) -> some View {
+        if record.state == .checked {
+            let totals = model.totals(record)
+            if let line = Words.missing(totals.missing) { CautionBadge(text: line) }
+            if totals.waiting > 0 { CautionBadge(text: Words.unclearLines(totals.waiting)) }
+            if let differ = model.figuresDiffer(record) { CautionBadge(text: differ) }
+        }
+    }
+
+    /// DR-38: what one serving gives, in one line: "264 kcal · 15 g protein". These are the figures a log uses.
+    @ViewBuilder private func figuresLine(_ record: RecipeRecord) -> some View {
+        if let saved = model.savedFood(for: record.ref), saved.portionGrams > 0 {
+            let serving = saved.food.per100g.forGrams(saved.portionGrams)
+            let line = Words.gives(amount: nil, kcal: serving[.energyKcal], protein: serving[.proteinG])
+            if !line.isEmpty {
+                Text(line).textRole(.headline).foregroundStyle(Palette.ink).onPage()
+                    .accessibilityLabel("\(ScreenLines.perServing): \(line)")
+            }
+        }
+    }
+
     @ViewBuilder private func figures(_ record: RecipeRecord) -> some View {
         let checked = record.state == .checked
         let page = record.correctedPageFigures
@@ -289,9 +332,6 @@ struct RecipeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(ScreenLines.perServing).textRole(.sectionTitle).foregroundStyle(Palette.ink)
                 if checked {
-                    let totals = model.totals(record)
-                    if let line = Words.missing(totals.missing) { CautionBadge(text: line) }
-                    if totals.waiting > 0 { CautionBadge(text: Words.unclearLines(totals.waiting)) }
                     workedTable(record, page: page)
                     disagreement(record)
                 } else {
@@ -378,14 +418,13 @@ struct RecipeView: View {
         .surface(padding: 14)
     }
 
-    /// N1, E35: what differs from the page, the likely cause (a tap opens its line), and "Use page figures" (saved, and
-    /// undoable).
+    /// N1, E35: the likely cause of what differs from the page (a tap opens its line), and "Use page figures" (saved,
+    /// and undoable). The warning itself stands above the figures (DR-38).
     @ViewBuilder private func disagreement(_ record: RecipeRecord) -> some View {
         let differ = model.figuresDiffer(record)
         if differ != nil || record.usePageFigures {
             VStack(alignment: .leading, spacing: 8) {
-                if let differ {
-                    CautionBadge(text: differ)
+                if differ != nil {
                     if let cause = model.likelyCause(record) {
                         Button {
                             editing = record.lines.first { $0.id == cause.lineID }
@@ -492,16 +531,18 @@ struct IngredientRow: View {
 }
 
 /// A fact chip (mockup panel 5): round, on the surface colour.
-/// The photo across the top of a recipe.
+/// The photo across the top of a recipe: a band of one height, never the whole screen (DR-38). The photo fills the
+/// band and is cut to it, at any width.
 struct RecipeBanner: View {
     let data: Data
+    var height: CGFloat = 200
 
     var body: some View {
         if let image = UIImage(data: data) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 220)
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .overlay { Image(uiImage: image).resizable().scaledToFill() }
                 .clipShape(.rect(cornerRadius: 22))
                 .accessibilityHidden(true)
         }
