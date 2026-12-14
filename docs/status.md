@@ -23,7 +23,8 @@ Not checked: how smooth the scroll is on the phone. Each scrolling page is now d
 little; the simulator cannot show this (`docs/phone-checks.md`).
 
 On the owner's Duo (EZFeed Dev) since 14 December 2026, 18:20: build `b1ffd17`. It started, the log said
-`ai: attest ok`, and it kept running. The owner's look at it is left.
+`ai: attest ok`, and it kept running. The owner looked at it on the phone the same evening and said it looks right. The two checks in
+`docs/phone-checks.md` (DR-45, DR-46) stay open: he did not say which parts he tried.
 
 ## 14 December 2026: the review's changes, R1 to R26
 
