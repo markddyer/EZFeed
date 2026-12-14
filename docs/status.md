@@ -59,7 +59,9 @@ Left:
   `Private/worktop/`. The first 25 pictures left the week's Codex figure at 14%; the last 22 took it to 15%.
 - The contrast rule changed with the stone's photograph (DR-41): quiet words 4.5 to 1 on the stone, 3 to 1 on its
   worst specks. Before: 4.5 to 1 on the tiles' worst point.
-- The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
+- The new build (`34676df`) is on the owner's Duo since 14 December 2026, 17:48 (EZFeed Dev, the owner's yes): installed,
+  starts and keeps running, `ai: attest ok`, no store error. The owner has not yet looked at it. Its phone checks:
+  `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").
 
