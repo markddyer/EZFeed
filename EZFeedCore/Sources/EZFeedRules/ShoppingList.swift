@@ -106,7 +106,7 @@ public enum ShoppingList {
         guard case .cofid = food.id, words.isDisjoint(with: ["canned", "tinned"]),
               Yields.state(ofFoodNamed: food.name) == .cooked else { return (grams, false) }
         if words.contains("boiled"), !Set(Yields.dryGoods.keys).isDisjoint(with: words) {
-            return (Yields.convert(grams, from: .cooked, to: .dry, words: food.name), false)
+            return (Yields.convert(grams, from: .cooked, to: .dry, words: food.name, saysTin: false), false)
         }
         return (grams, aisle == .meatFish || words.contains("porridge"))
     }

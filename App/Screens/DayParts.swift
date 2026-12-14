@@ -292,7 +292,8 @@ struct EatenList: View {
         case .logged(let entry):
             Button { sheet = .edit(entry) } label: {
                 FoodLine(name: Words.short(entry.name), food: entry.food, group: entry.group,
-                         detail: entry.eatenAt.formatted(.dateTime.hour().minute()) + " · " + Words.grams(entry.grams)) {
+                         detail: entry.eatenAt.formatted(.dateTime.hour().minute()) + " · "
+                            + model.amount(entry.grams, of: entry.food)) {
                     Image(systemName: "chevron.right").foregroundStyle(.quiet)
                 }
             }

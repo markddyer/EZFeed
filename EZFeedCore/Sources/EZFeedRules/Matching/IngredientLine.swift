@@ -16,6 +16,8 @@ public struct IngredientLine: Sendable, Equatable {
     public var foodWords: String
     /// E55: the state the line states, when it says so ("drained", "cooked").
     public var state: WeightState?
+    /// N21 (R7): the line itself says tin, can or jar. Only then is its weight drained.
+    public var saysTin = false
 
     public static func parse(_ text: String) -> IngredientLine {
         let clean = normalise(text)
@@ -75,14 +77,18 @@ public struct IngredientLine: Sendable, Equatable {
         // line says "drained" ("400g tin chickpeas, drained": about 240 g of drained chickpeas, E55).
         var state = stateWord(in: words + note.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init))
         if state == nil, saysUnpeeled(clean) { state = .ediblePart }
-        if index < words.count, ["tin", "tins", "can", "cans"].contains(words[index]), unit != nil {
+        if index < words.count, containerWords.contains(words[index]), unit != nil {
             state = .asBought
         }
         if unit == .tin { state = .asBought }
         let food = words[min(index, words.count)...].filter { !fillerWords.contains($0) }
+        let saysTin = unit == .tin || words.contains(where: containerWords.contains)
         return IngredientLine(text: text, amount: amount, unit: unit, foodWords: food.joined(separator: " "),
-                              state: state)
+                              state: state, saysTin: saysTin)
     }
+
+    /// N21: a tin, can or jar: its weight is as bought, with its liquid.
+    static let containerWords: Set<String> = ["tin", "tins", "can", "cans", "jar", "jars", "tinned", "canned"]
 
     /// Words for the size of a spoon or pinch, before its unit ("1 heaped tsp").
     static let sizeWords: Set<String> = ["heaped", "level", "rounded", "generous", "good"]
@@ -195,7 +201,8 @@ public struct IngredientLine: Sendable, Equatable {
         "of", "a", "an", "the", "x", "-", "small", "medium", "large", "big", "extra", "few", "handful", "handfuls",
         "bunch", "bunches", "sprig", "sprigs", "clove", "cloves", "chopped", "finely", "roughly", "sliced", "diced",
         "grated", "crushed", "peeled", "fresh", "freshly", "thinly", "thickly", "halved", "quartered", "trimmed",
-        "tin", "tins", "can", "cans", "pack", "packs", "packet", "jar", "jars", "bag", "tub", "pot", "drained",
+        "tin", "tins", "can", "cans", "tinned", "canned", "pack", "packs", "packet", "jar", "jars", "bag", "tub", "pot",
+        "drained",
         "rinsed", "about", "approx", "plus", "extra", "for", "to", "serve", "serving", "optional", "good", "splash",
         "drizzle", "knob", "cooked", "uncooked", "boiled", "leftover", "heaped", "level",
     ]

@@ -1061,12 +1061,24 @@ already has, so saved recipes get it at once.
 
 **N19. Fixed amounts when the page gives none (R5).** A line with no amount and no measure ("olive oil", "salt and
 pepper") gets the phone's amount, so each try gives the same figure: oil is 1 tablespoon (14 g, E37) and salt is a
-pinch (N2). Never for a "to serve" line. Any other food with no amount stays the AI's estimate.
+pinch (N2). Never for a "to serve" line, a spray, or a line with a number of its own. Any other food with no
+amount stays the AI's estimate.
 
 **N20. Fixed UK weights for counted foods (R6).** N2's rule for the sweet potato, the pepper and the garlic clove now
-covers every counted food that has a published weight: one typical medium item, as bought. Each figure and its source
-is in `Measures.wholeItems`. A food with no published weight stays the AI's estimate. A size word other than medium,
-or a weight on the line, also leaves it to the AI, as before.
+covers every counted food with a published weight that the pages found agree on (read 14 December 2026; each source
+and its words are in `Measures.wholeItems`):
+- onion 150 g (small 60 g, large 240 g), tomato 85 g, celery stick 30 g, spring onion 10 g, egg 50 g without its shell
+  (the Scottish Government's Parent Club recipes; the NHS portion counts agree for the tomato, celery and spring onion);
+- baking potato 180 g and a medium slice of bread 36 g (British Dietetic Association);
+- chicken breast 160 g raw (British Nutrition Foundation);
+- stock cube 10 g (Knorr's pack), an Oxo cube 5.9 g (Oxo's pack).
+- **The phone also says the weight's state**, so the AI's word cannot change the figure: an onion and a sweet potato
+  are as bought (the peel comes off, E55); the others are weighed as eaten.
+- **Left to the AI**, because the pages found do not agree or give no weight: carrot, potato, parsnip, leek, courgette,
+  lemon, lime, chilli, shallot, mushroom, banana, apple, cucumber, bacon, a piece of ginger. The Food Standards
+  Agency's "Food Portion Sizes" book has no page that can be opened.
+- A size word other than medium (but for the onion), a pack ("1 bunch"), or a weight on the line also leaves it to the
+  AI, as before.
 
 **N21. The phone decides when to drain (R7).** A weight is drained (E55's shares) only when the line itself says tin,
 can or jar. The AI's word "as bought" alone never drains: a plain "100g olives" stays 100 g.

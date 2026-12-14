@@ -38,14 +38,66 @@ public enum Measures {
     ///   £3.00 a kg; Waitrose "typical weight 294g"; M&S "typically 150 g");
     /// - pepper 160 g: British Dietetic Association, half a pepper is an 80 g portion;
     /// - garlic clove 3 g: USDA SR Legacy and FSANZ AUSNUT 2023 measures both give 3 g.
-    /// Onions, carrots and parsnips stay the AI's estimate: no UK weight found, and the AI gave the same figure in
-    /// every test.
+    ///
+    /// N20 (R6, 14 December 2026): more counted foods, each with a published weight (pages read on 14 December 2026).
+    /// "Parent Club" is the Scottish Government's recipe site, `parentclub.scot/recipe/<name>`: it prints a weight in
+    /// each ingredient line.
+    /// - onion 150 g, small 60 g, large 240 g: Parent Club, "1 Medium Sized (150g) Onion" (vegetable-broth), "1 Small
+    ///   Sized (60g) Onion" (lentil-dahl), "1 Large (240g) Onion" (stovies); its red onions are the same;
+    /// - baking potato 180 g: British Dietetic Association, Portion sizes: "Baked potato (with skin) | 180g | One
+    ///   medium"; Parent Club agrees ("4 Medium (720g) Baking Potatoes");
+    /// - tomato 85 g: Parent Club, "1 Medium Sized (85g) Tomato"; the NHS counts 1 medium tomato as an 80 g portion;
+    /// - celery stick 30 g: Parent Club, "1 Stick (30g) Celery"; the NHS counts 3 sticks as an 80 g portion;
+    /// - spring onion 10 g: Parent Club, "4 (40g) Spring Onions"; the NHS 5 A Day guide counts 8 as an 80 g portion;
+    /// - egg 50 g, without its shell: Parent Club, "4 (200g) Free Range Eggs"; a UK medium egg is 53 g to under 63 g
+    ///   with its shell (Regulation 589/2008, article 4);
+    /// - stock cube 10 g: Knorr, "8x 10 g stock cubes" (Morrisons' page); an Oxo cube 5.9 g: "Each cube (5.9g) makes
+    ///   190ml" (Ocado's page);
+    /// - chicken breast 160 g, raw: British Nutrition Foundation, Find your balance: "Chicken breast - raw 160g";
+    /// - bread slice 36 g: British Dietetic Association, Portion sizes: "Bread | 34g-36g | One medium slice".
+    /// Left to the AI, because the pages found do not agree or give no weight: carrot, potato, parsnip, leek,
+    /// courgette, lemon, lime, chilli, shallot, mushroom, banana, apple, cucumber, bacon, a piece of ginger.
     public static let wholeItems: [(name: String, grams: Double)] = [
         ("sweet potato", 250), ("pepper", 160), ("garlic clove", 3),
+        ("onion", 150), ("baking potato", 180), ("tomato", 85), ("celery stick", 30), ("spring onion", 10),
+        ("egg", 50), ("stock cube", 10), ("oxo cube", 5.9), ("chicken breast", 160), ("bread slice", 36),
     ]
-    /// A size other than medium is the AI's estimate ("1 large sweet potato").
+    /// N20: the only item with a published small and large weight.
+    public static let sizedItems: [String: (small: Double, large: Double)] = ["onion": (60, 240)]
+    /// N20: items whose published weight is the item as bought, so its peel is taken off (E55). The others are
+    /// weighed as eaten.
+    static let boughtWhole: Set<String> = ["sweet potato", "onion"]
+    /// A size other than medium is the AI's estimate ("1 large sweet potato"), but for `sizedItems`.
     static let otherSizes: Set<String> = [
         "small", "large", "big", "extra", "giant", "jumbo", "fat", "baby", "mini", "huge", "little",
+    ]
+    /// N20: a count of these is not a count of whole items ("1 bunch spring onions").
+    static let packWords: Set<String> = [
+        "bunch", "bunches", "pack", "packs", "packet", "packets", "bag", "bags", "punnet", "punnets", "box", "boxes",
+        "jar", "jars", "tub", "tubs", "handful", "handfuls", "head", "heads", "bulb", "bulbs", "net", "tray", "loaf",
+        "loaves", "dozen",
+    ]
+    static let notFreshOnion: Set<String> = [
+        "powder", "granules", "pickled", "salt", "fried", "crispy", "rings", "chutney", "marmalade", "gravy", "soup",
+        "seed", "seeds", "bhaji", "bhajis", "dried", "frozen", "flakes", "pearl", "silverskin", "shallot", "shallots",
+        "relish", "jam", "puree", "purée", "stock",
+    ]
+    static let notWholeTomato: Set<String> = [
+        "cherry", "plum", "sun", "sundried", "dried", "semi", "puree", "purée", "paste", "ketchup", "sauce", "passata",
+        "beef", "beefsteak", "soup", "juice", "chutney", "relish", "salsa", "tinned", "canned",
+    ]
+    static let notWholeEgg: Set<String> = [
+        "yolk", "yolks", "white", "whites", "noodle", "noodles", "quail", "quails", "duck", "goose", "powder",
+        "replacer", "mayonnaise", "mayo", "pasta", "tagliatelle", "scotch", "chocolate", "easter", "rice", "pickled",
+    ]
+    static let notRawBreast: Set<String> = [
+        "cooked", "roast", "roasted", "leftover", "smoked", "mini", "strip", "strips", "sliced", "slices", "thigh",
+        "thighs", "breaded", "battered", "kiev", "goujons", "diced", "minced", "mince", "bone", "tikka", "duck",
+        "turkey", "pigeon",
+    ]
+    static let notPlainBread: Set<String> = [
+        "thick", "thin", "baguette", "ciabatta", "sourdough", "soda", "garlic", "naan", "pitta", "flatbread", "banana",
+        "malt", "fruit", "brioche", "rye", "focaccia", "ham", "cheese", "bacon",
     ]
     /// Pepper words that mean the spice, a chilli or a jar, never a fresh sweet pepper.
     static let notFreshPepper: Set<String> = [
@@ -54,9 +106,9 @@ public enum Measures {
         "frozen", "peppercorns", "peppercorn",
     ]
 
-    /// The line's grams from a fixed measure, or nil when only the AI can estimate it ("1 large onion").
+    /// The line's grams from a fixed measure, or nil when only the AI can estimate it ("1 large carrot").
     public static func grams(_ line: IngredientLine) -> Double? {
-        guard let unit = line.unit else { return herbGrams(line) ?? wholeGrams(line) }
+        guard let unit = line.unit else { return herbGrams(line) ?? wholeGrams(line) ?? noAmountGrams(line) }
         let words = Set(line.foodWords.lowercased().split { !$0.isLetter }.map(String.init))
         switch unit {
         case .g: return line.amount
@@ -80,31 +132,76 @@ public enum Measures {
         }
     }
 
+    /// N19 (R5): a line with no amount and no measure ("olive oil", "salt and pepper"): the phone's own amount, so
+    /// each try gives the same figure. Oil is 1 tablespoon (E37) and salt is a pinch (N2). Never a "to serve" line,
+    /// a spray, or a line with a number of its own.
+    static func noAmountGrams(_ line: IngredientLine) -> Double? {
+        guard line.amount == nil, !IngredientLine.isToServe(line.text),
+              line.text.rangeOfCharacter(from: .decimalDigits) == nil else { return nil }
+        let words = Set(line.text.lowercased().split { !$0.isLetter }.map(String.init))
+        if words.contains("oil"), words.isDisjoint(with: ["spray", "sprays", "oiled", "tuna", "sardines", "anchovies"]) {
+            return spoonGrams.first { $0.word == "oil" }?.grams
+        }
+        if words.contains("salt") { return saltPinchGrams }
+        return nil
+    }
+
     /// "2 sweet potatoes": 500 g. A count with no unit, of a whole item in `wholeItems`, at medium size; never when
     /// the line gives its own weight ("2 sweet potatoes (about 600g)": the AI reads the 600 g).
     static func wholeGrams(_ line: IngredientLine) -> Double? {
         guard let count = line.amount, count > 0 else { return nil }
         let text = line.text.lowercased()
         let words = text.split { !$0.isLetter }.map(String.init)
-        guard !words.contains(where: otherSizes.contains),
-              text.range(of: #"\d\s*(g|kg|gram|grams|oz|lb)\b"#, options: .regularExpression) == nil
-        else { return nil }
-        let has = { (word: String) in words.contains(word) || words.contains(word + "s") || words.contains(word + "es") }
-        let item: String?
-        if words.indices.contains(where: { words[$0] == "sweet" && words.indices.contains($0 + 1)
-            && ["potato", "potatoes"].contains(words[$0 + 1]) }) {
-            item = "sweet potato"
-        } else if has("pepper"), !words.contains(where: notFreshPepper.contains),
-                  words.contains(where: ["red", "green", "yellow", "orange", "bell", "sweet"].contains) {
-            item = "pepper"
-        } else if words.contains("garlic"), has("clove"),
-                  !words.contains(where: ["paste", "powder", "granules", "puree", "purée", "black", "wild", "head",
-                                          "heads", "bulb", "bulbs"].contains) {
-            item = "garlic clove"
-        } else {
-            item = nil
+        guard text.range(of: #"\d\s*(g|kg|gram|grams|oz|lb)\b"#, options: .regularExpression) == nil,
+              let name = wholeItem(words) else { return nil }
+        if let size = words.first(where: otherSizes.contains) {
+            guard let sized = sizedItems[name] else { return nil }
+            switch size {
+            case "small": return count * sized.small
+            case "large": return count * sized.large
+            default: return nil
+            }
         }
-        return item.flatMap { name in wholeItems.first { $0.name == name }.map { count * $0.grams } }
+        return wholeItems.first { $0.name == name }.map { count * $0.grams }
+    }
+
+    /// N20: the state of a counted whole item's weight, so the phone, not the AI, says whether its peel comes off
+    /// (E55). Nil when the line is not such an item.
+    public static func wholeState(_ line: IngredientLine) -> WeightState? {
+        guard wholeGrams(line) != nil,
+              let name = wholeItem(line.text.lowercased().split { !$0.isLetter }.map(String.init)) else { return nil }
+        return boughtWhole.contains(name) ? .asBought : .ediblePart
+    }
+
+    /// The whole item a counted line names (`wholeItems`), or nil.
+    static func wholeItem(_ words: [String]) -> String? {
+        let has = { (word: String) in words.contains(word) || words.contains(word + "s") || words.contains(word + "es") }
+        let any = { (list: Set<String>) in words.contains(where: list.contains) }
+        let pair = { (first: Set<String>, second: Set<String>) in
+            words.indices.contains { first.contains(words[$0]) && words.indices.contains($0 + 1)
+                && second.contains(words[$0 + 1]) }
+        }
+        let potatoes: Set<String> = ["potato", "potatoes"]
+        if any(packWords) { return nil }
+        if pair(["sweet"], potatoes) { return "sweet potato" }
+        if pair(["baking", "jacket"], potatoes) { return "baking potato" }
+        if pair(["spring", "salad"], ["onion", "onions"]) || has("scallion") { return "spring onion" }
+        if has("pepper"), !any(notFreshPepper), any(["red", "green", "yellow", "orange", "bell", "sweet"]) {
+            return "pepper"
+        }
+        if words.contains("garlic"), has("clove"), !any(["paste", "powder", "granules", "puree", "purée", "black", "wild"]) {
+            return "garlic clove"
+        }
+        if has("onion"), !any(notFreshOnion) { return "onion" }
+        if has("tomato"), !any(notWholeTomato) { return "tomato" }
+        if words.contains("celery"), has("stick") || has("stalk"), !any(["salt", "seed", "seeds"]) { return "celery stick" }
+        if has("egg"), !any(notWholeEgg) { return "egg" }
+        if has("cube"), words.contains("stock") || words.contains("oxo") || words.contains("bouillon") {
+            return words.contains("oxo") ? "oxo cube" : "stock cube"
+        }
+        if words.contains("chicken"), has("breast"), !any(notRawBreast) { return "chicken breast" }
+        if has("slice"), any(["bread", "toast"]), !any(notPlainBread) { return "bread slice" }
+        return nil
     }
 
     /// "large handful chopped parsley": 20 g. Never for dried herbs, and never when the line gives its own weight

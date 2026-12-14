@@ -31,6 +31,11 @@ public struct PageRecipe: Sendable, Equatable, Codable {
         self.nutrition = nutrition
     }
 
+    /// E62 (R3): a list page, not a recipe: no method, and fewer than 2 ingredient lines or more than 40. (A BBC Good
+    /// Food list page names itself one `Recipe` with every ingredient of every recipe on it: 77 lines and no method,
+    /// 14 December 2026.)
+    public var isListPage: Bool { method.isEmpty && (ingredients.count < 2 || ingredients.count > 40) }
+
     /// The `Recipe` data as the check reads it (N11): plain lines, fewer tokens than the page's JSON. The ingredient
     /// lines are sent separately, numbered, with their short lists.
     public var checkText: String {
@@ -214,6 +219,15 @@ public enum RecipeData {
             }
         }
         return total > 0 ? Int(total.rounded()) : nil
+    }
+
+    /// DR-37 (R9): a range of servings in the page's words: "Serves 4-6" and "4 to 6 servings" give 4...6. Nil when
+    /// the page gives one number, or none.
+    public static func yieldRange(_ text: String) -> ClosedRange<Double>? {
+        let pattern = #/(\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*(\d+(?:\.\d+)?)/#
+        guard let match = text.firstMatch(of: pattern), let low = Double(match.1), let high = Double(match.2),
+              low > 0, high > low else { return nil }
+        return low...high
     }
 
     /// The first number in a text: "Serves 4-6" gives 4; "Makes 12" gives 12.

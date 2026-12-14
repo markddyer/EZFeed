@@ -201,7 +201,8 @@ struct PlanMealSheet: View {
             RowList(items: rows) { row in
                 FoodLine(name: model.portionWords(row), food: row.food,
                          group: model.savedFood(for: row.food)?.food.group ?? "",
-                         detail: Words.gives(grams: row.grams, kcal: model.nutrient(.energyKcal, in: [row]),
+                         detail: Words.gives(amount: model.amount(row.grams, of: row.food),
+                                             kcal: model.nutrient(.energyKcal, in: [row]),
                                              protein: model.nutrient(.proteinG, in: [row]))) {
                     if model.isEaten(row) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(Palette.fibre)

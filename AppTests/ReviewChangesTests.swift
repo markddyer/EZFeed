@@ -88,3 +88,117 @@ struct LazyAndSortTests {
         #expect(DecodedLines.shared.decodes == before + 2)
     }
 }
+
+/// The owner's review, 14 December 2026: amounts and list pages (E62, N19 to N21, DR-36).
+@MainActor
+struct AmountAndListPageTests {
+    /// A made-up list page that names itself one `Recipe` with every ingredient of its recipes and no method.
+    static let listPage: String = {
+        let lines = (0..<45).map { "\"100g made-up food \($0)\"" }.joined(separator: ",")
+        return """
+        <html><head><title>Made-up easy recipes | Example Recipes</title>
+        <script type="application/ld+json">
+        {"@context":"https://schema.org","@type":"Recipe","name":"Made-up easy recipes","recipeIngredient":[\(lines)]}
+        </script></head><body><main><h1>Made-up easy recipes</h1>
+        <p>Forty-five made-up recipes for a test, each with a short line of words that says nothing.</p></main>
+        </body></html>
+        """
+    }()
+
+    private func model(_ transport: any AITransport) async -> AppModel {
+        let model = AppModel(launch: AppLaunch(sample: .empty, screen: .today, clock: at("2026-12-08T18:30")),
+                             calendar: london, transport: transport)
+        await model.start()
+        return model
+    }
+
+    @Test func e62_aListPageIsNotARecipeAndCallsNoAI() async {
+        let transport = FailingFirst(0)
+        let model = await model(transport)
+        let outcome = await model.copyRecipe(link: "https://www.example.com/recipes/collection/made-up-easy",
+                                             page: Self.listPage)
+        guard case .failed(.noRecipe) = outcome else {
+            Issue.record("expected No recipe on this page")
+            return
+        }
+        #expect(model.recipes.isEmpty)
+        #expect(await transport.jobs.isEmpty)
+    }
+
+    @Test func n20_aCountedOnionIsTheSameOnEveryCopy() async throws {
+        let model = await model(RecordedTransport())
+        guard case .copied(let record) = await model.copyRecipe(link: RecipeFlowTests.link, page: RecipeFlowTests.page)
+        else {
+            Issue.record("expected a copy")
+            return
+        }
+        let onion = try #require(record.lines.first { $0.text == "1 onion" })
+        // 150 g as bought (N20), less its skin (E55): the phone's figure, whatever the AI says.
+        #expect(onion.state == .asBought)
+        #expect(onion.grams == 135)
+        #expect(model.countedAs(onion) == .peeled)
+        #expect(Words.counted(135, model.countedAs(onion)) == "135 g peeled")
+    }
+
+    @Test func dr36_aLineWithNoChangeHasNoWord() async throws {
+        let model = await model(RecordedTransport())
+        guard case .copied(let record) = await model.copyRecipe(link: RecipeFlowTests.link, page: RecipeFlowTests.page)
+        else {
+            Issue.record("expected a copy")
+            return
+        }
+        let lentils = try #require(record.lines.first { $0.text == "200g red lentils" })
+        #expect(model.countedAs(lentils) == nil || model.countedAs(lentils) == .cooked)
+        #expect(Words.counted(246, .drained) == "246 g drained")
+        #expect(Words.counted(17, .cube) == "17 g cube")
+        #expect(Words.counted(200, nil) == "200 g")
+    }
+}
+
+/// DR-37 (R8, R9): a recipe is counted in servings.
+@MainActor
+struct ServingsTests {
+    @Test func dr37_aRecipeIsShownInServingsAndAFoodInGrams() async throws {
+        let model = await sampleModel(.week)
+        let recipe = try #require(model.recipes.first { $0.state == .checked })
+        let food = try #require(model.savedFood(for: recipe.ref))
+        let portion = food.portionGrams
+        #expect(portion > 0)
+        #expect(model.amount(portion, of: recipe.ref) == "1 serving")
+        #expect(model.amount(portion / 2, of: recipe.ref) == "½ serving")
+        #expect(model.amount(portion * 1.5, of: recipe.ref) == "1½ servings")
+        #expect(model.amount(portion * 2, of: recipe.ref) == "2 servings")
+        // An entry logged before the recipe changed keeps its grams.
+        #expect(model.amount(portion * 0.87, of: recipe.ref) == Words.grams(portion * 0.87))
+        let plain = try #require(model.ownFoods.first)
+        #expect(model.amount(150, of: plain.ref) == "150 g")
+    }
+
+    @Test func dr37_loggingARecipeSaysOneServingAndKeepsItsGrams() async throws {
+        let model = await sampleModel(.week)
+        let recipe = try #require(model.recipes.first { $0.state == .checked })
+        let food = try #require(model.savedFood(for: recipe.ref))
+        let entry = model.log(food.food, grams: food.portionGrams, via: "check")
+        #expect(entry.grams == food.portionGrams)
+        #expect(model.banner?.text == "Logged: \(Words.short(entry.name)) 1 serving")
+    }
+
+    @Test func dr37_thePagesRangeOfServingsStaysOnTheButton() {
+        #expect(RecipeData.yieldRange("Serves 4-6") == 4...6)
+        #expect(RecipeData.yieldRange("4 to 6 servings") == 4...6)
+        #expect(RecipeData.yieldRange("Serves 4 – 6") == 4...6)
+        #expect(RecipeData.yieldRange("Serves 4") == nil)
+        #expect(RecipeData.yieldRange("Makes 12") == nil)
+        #expect(RecipeData.yieldRange("") == nil)
+        #expect(Words.serves(4, page: 4...6) == "Serves 4 · page 4 to 6")
+        #expect(Words.serves(5, page: 4...6) == "Serves 5 · page 4 to 6")
+        #expect(Words.serves(4, page: nil) == "Serves 4")
+    }
+
+    @Test func dr37_servingWords() {
+        #expect(Words.servings(0.25) == "¼ serving")
+        #expect(Words.servings(1) == "1 serving")
+        #expect(Words.servings(2.75) == "2¾ servings")
+        #expect(AmountField.servingShares == [0.5, 1, 1.5, 2])
+    }
+}

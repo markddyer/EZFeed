@@ -189,7 +189,8 @@ struct RecipeView: View {
                         Button("\(count)") { model.setServings(record, Double(count)) }
                     }
                 } label: {
-                    Chip(text: Words.serves(max(record.servings, 1)), tappable: true)
+                    Chip(text: Words.serves(max(record.servings, 1), page: RecipeData.yieldRange(record.yieldText)),
+                         tappable: true)
                 }
             }
             if checked { Chip(text: Words.lazyScore(record.lazyScore)) }
@@ -432,7 +433,7 @@ struct RecipeView: View {
                         editing = line
                     } label: {
                         IngredientRow(line: line, food: line.foodID.flatMap { model.food(choiceID: $0) },
-                                      checked: record.state == .checked)
+                                      checked: record.state == .checked, countedAs: model.countedAs(line))
                     }
                 }
             }
@@ -457,6 +458,8 @@ struct IngredientRow: View {
     let line: RecipeLine
     let food: Food?
     let checked: Bool
+    /// DR-36: why the counted weight differs from the page's ("drained").
+    var countedAs: CountedAs?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -484,7 +487,7 @@ struct IngredientRow: View {
         guard let grams = line.grams, !line.unclear else {
             return name.isEmpty ? ScreenLines.unclear : name + " · " + ScreenLines.unclear.lowercased()
         }
-        return name + " · " + Words.grams(grams)
+        return name + " · " + Words.counted(grams, countedAs)
     }
 }
 

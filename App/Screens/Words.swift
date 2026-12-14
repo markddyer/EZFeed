@@ -371,11 +371,40 @@ enum Words {
         "Serves \(number(servings, digits: servings == servings.rounded() ? 0 : 1))"
     }
 
+    /// DR-37 (R9): the page's own range stays on the button: "Serves 4 · page 4 to 6".
+    static func serves(_ servings: Double, page: ClosedRange<Double>?) -> String {
+        guard let page else { return serves(servings) }
+        return "\(serves(servings)) · page \(number(page.lowerBound)) to \(number(page.upperBound))"
+    }
+
+    /// DR-37 (R8): a recipe's amount: "½ serving", "1 serving", "1½ servings".
+    static func servings(_ count: Double) -> String {
+        "\(servingCount(count)) \(count > 1 ? "servings" : "serving")"
+    }
+
+    static func servingCount(_ count: Double) -> String {
+        let whole = count.rounded(.down)
+        let fraction: String? = switch count - whole {
+        case 0: ""
+        case 0.25: "¼"
+        case 0.5: "½"
+        case 0.75: "¾"
+        default: nil
+        }
+        guard let fraction else { return number(count, digits: 1) }
+        return whole == 0 ? fraction : "\(number(whole))\(fraction)"
+    }
+
     static func handsOn(_ minutes: Double) -> String { "Hands-on \(number(minutes)) min" }
 
     static func lazyScore(_ score: Double) -> String { "Lazy score \(number(score)) of 10" }
     /// The same in a row, beside the minutes.
     static func lazy(_ score: Double) -> String { "Lazy \(number(score)) of 10" }
+
+    /// DR-36 (R4): a counted weight and why it differs from the page's: "246 g drained", "17 g cube".
+    static func counted(_ grams: Double, _ how: CountedAs?) -> String {
+        how.map { "\(Self.grams(grams)) \($0.rawValue)" } ?? Self.grams(grams)
+    }
 
     /// DR-35 (R12): what the score counts: "15 min · 5 to wash · 8 ingredients".
     static func lazyParts(minutes: Double, toWash: Int, ingredients: Int) -> String {
@@ -402,6 +431,8 @@ enum Words {
         lines += ScreenLines.all + ScreenLines.planLines + planLinesForTests + ScreenLines.mealLines + mealLinesForTests
         lines += huntLinesForTests
         lines += ScreenLines.reviewLines + [lazyParts(minutes: 15, toWash: 5, ingredients: 8)]
+        lines += CountedAs.allCases.map { counted(246, $0) }
+        lines += [serves(4, page: 4...6), servings(0.5), servings(1.5), "Logged: Made-up soup " + servings(1)]
         lines += Nutrient.label.flatMap { [figuresDiffer([$0], more: true), figuresDiffer([$0], more: false)] }
         lines.append(figuresDiffer([.fatG, .saltG], more: true))
         lines += ["Salt", "Stock cubes, beef", "Thai green curry paste (Australia)"].flatMap { food in

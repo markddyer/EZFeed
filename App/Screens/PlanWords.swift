@@ -51,10 +51,9 @@ extension Words {
         return parts[1].trimmingCharacters(in: .whitespaces)
     }
 
-    /// The rest of a planned meal: "300 g with 60 g wholemeal roll".
-    static func with(_ grams: Double, _ others: [(name: String, grams: Double)]) -> String {
-        Self.grams(grams) + " with "
-            + others.map { "\(Self.grams($0.grams)) \(few($0.name).lowercased())" }.joined(separator: ", ")
+    /// The rest of a planned meal: "300 g with 60 g wholemeal roll"; a recipe is in servings (DR-37).
+    static func with(_ amount: String, _ others: [(name: String, amount: String)]) -> String {
+        amount + " with " + others.map { "\($0.amount) \(few($0.name).lowercased())" }.joined(separator: ", ")
     }
 
     /// "2 of 4 · from the fridge", "cook for 4".
@@ -66,15 +65,10 @@ extension Words {
         }
     }
 
-    /// "150 g · 180 kcal · 10 g protein".
-    static func gives(grams: Double?, kcal: Double?, protein: Double?) -> String {
-        [grams.map { Self.grams($0) }, kcal.map { "\(number($0)) kcal" }, protein.map { "\(number($0)) g protein" }]
+    /// "150 g · 180 kcal · 10 g protein"; a recipe: "1 serving · 264 kcal · 15 g protein" (DR-37).
+    static func gives(amount: String?, kcal: Double?, protein: Double?) -> String {
+        [amount, kcal.map { "\(number($0)) kcal" }, protein.map { "\(number($0)) g protein" }]
             .compactMap { $0 }.joined(separator: " · ")
-    }
-
-    static func gives(_ pick: NowCandidate) -> String {
-        let eaten = pick.food.per100g.forGrams(pick.grams)
-        return gives(grams: pick.grams, kcal: eaten[.energyKcal], protein: eaten[.proteinG])
     }
 
     // MARK: The plan against the targets (DR-3, N15)

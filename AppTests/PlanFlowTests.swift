@@ -230,7 +230,11 @@ struct PlanFlowTests {
         let salmon = try #require(model.planFoods.first { $0.food.kind.contains(.oilyFish) && $0.slots.contains(.eveningMeal) })
         let friday = model.today.adding(days: 2, calendar: london)
         let row = try #require(model.upcoming.first { $0.day == friday && $0.slot == .eveningMeal })
-        model.setPlanRows(model.plan.rows.filter { $0.food != salmon.food.id })
+        // N18 (14 December 2026): the plan now fills Friday's dinner to its limits, so the rest of that dinner goes
+        // first, or the salmon would break the day's protein limit, not the week's oily fish limit.
+        model.setPlanRows(model.plan.rows.filter {
+            $0.food != salmon.food.id && !($0.day == friday && $0.slot == .eveningMeal && $0.id != row.id)
+        })
         model.swap(row, to: salmon)
         await model.planSettled()
         #expect(model.upcoming.filter { $0.food == salmon.food.id }.map(\.day) == [friday])

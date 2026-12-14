@@ -62,12 +62,12 @@ import Testing
         // The second accuracy test (9 Dec 2026): 600 g of unpeeled carrots counted as 540 g.
         let carrots = IngredientLine.parse("600g carrots washed and coarsely grated (no need to peel)")
         #expect(carrots.state == .ediblePart)
-        #expect(Yields.convert(600, from: .ediblePart, to: .raw, words: carrots.foodWords) == 600)
+        #expect(Yields.convert(600, from: .ediblePart, to: .raw, words: carrots.foodWords, saysTin: true) == 600)
         #expect(IngredientLine.parse("500g new potatoes, skin on").state == .ediblePart)
         #expect(IngredientLine.parse("2 unpeeled carrots").state == .ediblePart)
         // A peeled weight is not read as unpeeled, and a plain line has no state.
         #expect(IngredientLine.parse("600g carrots, peeled").state == nil)
-        #expect(Yields.convert(600, from: .asBought, to: .raw, words: "carrots") == 540)
+        #expect(Yields.convert(600, from: .asBought, to: .raw, words: "carrots", saysTin: true) == 540)
     }
 
     @Test func n2_aPinchOrSpoonOfSaltIsAFixedMeasure() {
@@ -111,11 +111,12 @@ import Testing
         // Another size, the line's own weight, the spice, a chilli, a jar, garlic paste or a whole head: not this rule.
         #expect(Measures.grams(IngredientLine.parse("1 large sweet potato")) == nil)
         #expect(Measures.grams(IngredientLine.parse("2 sweet potatoes (about 600g)")) == nil)
-        #expect(Measures.grams(IngredientLine.parse("salt and freshly ground black pepper")) == nil)
+        // N19: salt with no amount is a pinch.
+        #expect(Measures.grams(IngredientLine.parse("salt and freshly ground black pepper")) == Measures.saltPinchGrams)
         #expect(Measures.grams(IngredientLine.parse("1 red chilli pepper")) == nil)
         #expect(Measures.grams(IngredientLine.parse("2 roasted red peppers from a jar")) == nil)
         #expect(Measures.grams(IngredientLine.parse("1 head garlic, cloves separated")) == nil)
-        #expect(Measures.grams(IngredientLine.parse("1 large onion")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("1 large carrot")) == nil)
     }
 
     @Test func n2_aPinchOfSaltNamedOnlyInTheMethodIsAdded() {
@@ -190,7 +191,7 @@ import Testing
         #expect(Measures.grams(IngredientLine.parse("1kg potatoes")) == 1_000)
         #expect(Measures.grams(IngredientLine.parse("500ml vegetable stock")) == 500)
         #expect(abs((Measures.grams(IngredientLine.parse("100ml olive oil")) ?? 0) - 92) < 0.01)
-        #expect(Measures.grams(IngredientLine.parse("1 large onion")) == nil)
+        #expect(Measures.grams(IngredientLine.parse("1 large carrot")) == nil)
         // A pinch of a spice has no fixed weight; a pinch of salt does (owner's choice C, 9 Dec 2026).
         #expect(Measures.grams(IngredientLine.parse("pinch of cumin")) == nil)
         #expect(Measures.grams(IngredientLine.parse("pinch of salt")) == Measures.saltPinchGrams)
@@ -199,23 +200,23 @@ import Testing
     @Test func e55_dryRiceVersusBoiledRice() {
         #expect(Yields.state(ofFoodNamed: "Rice, white, basmati, boiled") == .cooked)
         #expect(Yields.state(ofFoodNamed: "Rice, white, basmati, raw") == .dry)
-        #expect(Yields.convert(200, from: .dry, to: .cooked, words: "basmati rice") == 500)
-        #expect(Yields.convert(200, from: .dry, to: .dry, words: "basmati rice") == 200)
+        #expect(Yields.convert(200, from: .dry, to: .cooked, words: "basmati rice", saysTin: true) == 500)
+        #expect(Yields.convert(200, from: .dry, to: .dry, words: "basmati rice", saysTin: true) == 200)
         // "200 g rice" as bought is dry rice.
-        #expect(Yields.convert(200, from: .asBought, to: .cooked, words: "rice") == 500)
-        #expect(Yields.convert(500, from: .cooked, to: .dry, words: "rice") == 200)
+        #expect(Yields.convert(200, from: .asBought, to: .cooked, words: "rice", saysTin: true) == 500)
+        #expect(Yields.convert(500, from: .cooked, to: .dry, words: "rice", saysTin: true) == 200)
     }
 
     @Test func e55_drainedBeansAre60PercentOfTheTin() {
         #expect(Yields.state(ofFoodNamed: "Red kidney beans, canned, drained") == .drained)
-        #expect(Yields.convert(800, from: .asBought, to: .drained, words: "kidney beans") == 480)
-        #expect(Yields.convert(240, from: .drained, to: .drained, words: "kidney beans") == 240)
+        #expect(Yields.convert(800, from: .asBought, to: .drained, words: "kidney beans", saysTin: true) == 480)
+        #expect(Yields.convert(240, from: .drained, to: .drained, words: "kidney beans", saysTin: true) == 240)
     }
 
     @Test func e55_tunaAndSweetcornDrainToMoreThanBeans() {
-        #expect(abs(Yields.convert(320, from: .asBought, to: .drained, words: "tuna steak in spring water") - 224) < 0.001)
-        #expect(abs(Yields.convert(330, from: .asBought, to: .drained, words: "sweetcorn") - 264) < 0.001)
-        #expect(abs(Yields.convert(400, from: .asBought, to: .drained, words: "chickpeas") - 240) < 0.001)
+        #expect(abs(Yields.convert(320, from: .asBought, to: .drained, words: "tuna steak in spring water", saysTin: true) - 224) < 0.001)
+        #expect(abs(Yields.convert(330, from: .asBought, to: .drained, words: "sweetcorn", saysTin: true) - 264) < 0.001)
+        #expect(abs(Yields.convert(400, from: .asBought, to: .drained, words: "chickpeas", saysTin: true) - 240) < 0.001)
     }
 
     @Test func e55_madeUpStockCountsAsItsCube() {
@@ -229,8 +230,8 @@ import Testing
     }
 
     @Test func e55_wholeOnionCountsItsEdiblePart() {
-        #expect(Yields.convert(180, from: .asBought, to: .raw, words: "onion") == 162)
-        #expect(Yields.convert(180, from: .ediblePart, to: .raw, words: "onion") == 180)
+        #expect(Yields.convert(180, from: .asBought, to: .raw, words: "onion", saysTin: true) == 162)
+        #expect(Yields.convert(180, from: .ediblePart, to: .raw, words: "onion", saysTin: true) == 180)
     }
 
     @Test func e55_shortListPrefersFoodsInTheLinesState() {
@@ -355,5 +356,130 @@ import Testing
         #expect(used[.energyKcal] == 412)
         #expect(used[.saltG] == 1)
         #expect(used[.ironMg] == 3)
+    }
+}
+
+/// The owner's review, 14 December 2026: amounts that are the same on each try (N19, N20, N21) and the word that says
+/// why a counted weight differs (DR-36).
+@Suite struct FixedAmountTests {
+    private func grams(_ text: String) -> Double? { Measures.grams(IngredientLine.parse(text)) }
+
+    @Test func n19_oilWithNoAmountIsATablespoonAndSaltIsAPinch() {
+        #expect(grams("olive oil") == 14)
+        #expect(grams("a drizzle of olive oil") == 14)
+        #expect(grams("vegetable oil, for frying") == 14)
+        #expect(grams("salt") == Measures.saltPinchGrams)
+        #expect(grams("sea salt and black pepper") == Measures.saltPinchGrams)
+    }
+
+    @Test func n19_otherLinesWithNoAmountStayTheAIsEstimate() {
+        #expect(grams("butter, for greasing") == nil)
+        #expect(grams("black pepper") == nil)
+        #expect(grams("crusty bread") == nil)
+        // A "to serve" line is not counted (N2), a spray is not a spoon, and a number is the line's own amount.
+        #expect(grams("olive oil, to serve") == nil)
+        #expect(grams("oil spray") == nil)
+        #expect(grams("olive oil (about 2 tbsp)") == nil)
+        #expect(grams("salted butter") == nil)
+    }
+
+    @Test func n20_countedFoodsWithAPublishedWeight() {
+        #expect(grams("1 onion, finely chopped") == 150)
+        #expect(grams("2 red onions") == 300)
+        #expect(grams("½ medium onion") == 75)
+        #expect(grams("1 small onion") == 60)
+        #expect(grams("1 large onion, sliced") == 240)
+        #expect(grams("2 baking potatoes") == 360)
+        #expect(grams("4 jacket potatoes") == 720)
+        #expect(grams("3 ripe tomatoes, roughly chopped") == 255)
+        #expect(grams("2 celery sticks, finely chopped") == 60)
+        #expect(grams("1 stick of celery") == 30)
+        #expect(grams("4 spring onions, sliced") == 40)
+        #expect(grams("3 eggs") == 150)
+        #expect(grams("2 medium free-range eggs, beaten") == 100)
+        #expect(grams("1 vegetable stock cube") == 10)
+        #expect(grams("2 chicken stock cubes") == 20)
+        #expect(grams("1 Oxo cube") == 5.9)
+        #expect(grams("2 skinless, boneless chicken breasts") == 320)
+        #expect(grams("2 slices wholemeal bread") == 72)
+    }
+
+    @Test func n20_anythingElseStaysTheAIsEstimate() {
+        // Another size with no published weight, a pack, another kind, or the line's own weight.
+        #expect(grams("2 large eggs") == nil)
+        #expect(grams("1 extra large onion") == nil)
+        #expect(grams("1 bunch spring onions") == nil)
+        #expect(grams("1 bag sweet potatoes") == nil)
+        #expect(grams("2 egg yolks") == nil)
+        #expect(grams("6 cherry tomatoes") == nil)
+        #expect(grams("4 plum tomatoes") == nil)
+        #expect(grams("2 shallots") == nil)
+        #expect(grams("1 onion or 2 shallots") == nil)
+        #expect(grams("2 cooked chicken breasts, shredded") == nil)
+        #expect(grams("2 chicken breasts (about 300g)") == nil)
+        #expect(grams("2 thick slices sourdough bread") == nil)
+        #expect(grams("2 slices of ham") == nil)
+        #expect(grams("1 chicken stock pot") == nil)
+        #expect(grams("2 carrots") == nil)
+        #expect(grams("1 lemon") == nil)
+        // A tin and a spoon keep their own measures.
+        #expect(grams("1 tin chopped tomatoes") == 400)
+        #expect(grams("1 tbsp tomato purée") == nil)
+    }
+
+    @Test func n20_thePhoneSaysWhetherAWholeItemsPeelComesOff() {
+        let state = { (text: String) in Measures.wholeState(IngredientLine.parse(text)) }
+        #expect(state("2 onions") == .asBought)
+        #expect(state("2 sweet potatoes") == .asBought)
+        #expect(state("3 eggs") == .ediblePart)
+        #expect(state("1 red pepper") == .ediblePart)
+        #expect(state("2 chicken breasts") == .ediblePart)
+        #expect(state("2 carrots") == nil)
+        #expect(state("200g onions") == nil)
+        // An onion as bought loses its skin (E55); an egg weighed without its shell loses nothing.
+        let onion = Yields.counted(150, line: IngredientLine.parse("1 onion"), state: .asBought, foodName: "Onions, raw")
+        #expect(onion.grams == 135)
+        #expect(onion.how == .peeled)
+        let egg = Yields.counted(150, line: IngredientLine.parse("3 eggs"), state: .ediblePart,
+                                 foodName: "Eggs, chicken, whole, raw")
+        #expect(egg.grams == 150)
+        #expect(egg.how == nil)
+    }
+
+    @Test func n21_aWeightIsDrainedOnlyWhenTheLineSaysTinCanOrJar() {
+        #expect(IngredientLine.parse("400g tin chickpeas, drained").saysTin)
+        #expect(IngredientLine.parse("410g can red kidney beans").saysTin)
+        #expect(IngredientLine.parse("1 tin tuna in spring water").saysTin)
+        #expect(IngredientLine.parse("290g jar roasted peppers, drained").saysTin)
+        #expect(IngredientLine.parse("400g tinned chickpeas").state == .asBought)
+        #expect(IngredientLine.parse("290g jar roasted peppers").state == .asBought)
+        #expect(!IngredientLine.parse("100g Kalamata olives").saysTin)
+        #expect(!IngredientLine.parse("400g chickpeas").saysTin)
+        // The fourth accuracy test: the AI said "as bought", and the phone drained 100 g of olives to 60 g.
+        let olives = Yields.counted(100, line: IngredientLine.parse("100g Kalamata olives"), state: .asBought,
+                                    foodName: "Olives, green, in brine, bottled, drained")
+        #expect(olives.grams == 100)
+        #expect(olives.how == nil)
+        let tin = Yields.counted(400, line: IngredientLine.parse("400g tin chickpeas, drained"), state: .asBought,
+                                 foodName: "Chick peas, canned, re-heated, drained")
+        #expect(abs(tin.grams - 240) < 0.001)
+        #expect(tin.how == .drained)
+        #expect(Yields.convert(400, from: .asBought, to: .drained, words: "chickpeas", saysTin: false) == 400)
+    }
+
+    @Test func dr36_theWordSaysWhyACountedWeightDiffers() {
+        let how = { (text: String, state: WeightState, food: String) in
+            Yields.counted(100, line: IngredientLine.parse(text), state: state, foodName: food).how
+        }
+        #expect(how("410g can red kidney beans", .asBought, "Red kidney beans, canned, re-heated, drained") == .drained)
+        #expect(how("1kg carrots", .asBought, "Carrots, old, raw") == .peeled)
+        #expect(how("2 leeks", .asBought, "Leeks, raw") == .trimmed)
+        #expect(how("1.7 litres vegetable stock", .raw, "Stock cubes, vegetable") == .cube)
+        #expect(how("200g basmati rice", .dry, "Rice, white, basmati, boiled") == .cooked)
+        #expect(how("500g cooked rice", .cooked, "Rice, white, basmati, raw") == .dry)
+        // No change, no word.
+        #expect(how("250g beef mince", .raw, "Beef, mince, raw") == nil)
+        #expect(how("600g carrots (no need to peel)", .ediblePart, "Carrots, old, raw") == nil)
+        #expect(how("240g drained chickpeas", .drained, "Chick peas, canned, re-heated, drained") == nil)
     }
 }

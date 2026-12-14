@@ -492,7 +492,7 @@ final class AppModel {
         }
         save()
         reload()
-        showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
+        showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(amount(entry.grams, of: entry.food))", undo: .unlog([entry.id]),
                           changeID: entry.id))
         planLogged([entry], rows: row.map { [$0] } ?? [])
         DevLog.event(.logged)

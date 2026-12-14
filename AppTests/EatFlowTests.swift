@@ -77,10 +77,10 @@ struct EatFlowTests {
     @Test func dr30_theNewLinesAreShort() throws {
         #expect(Words.restOfName("Yogurt, Greek style, plain") == "Greek style, plain")
         #expect(Words.restOfName("Oatcakes") == nil)
-        #expect(Words.with(300, [("Bread rolls, wholemeal", 60)]).hasPrefix("300 g with 60 g bread rolls"))
+        #expect(Words.with("300 g", [("Bread rolls, wholemeal", "60 g")]).hasPrefix("300 g with 60 g bread rolls"))
         #expect(Words.foods(["Pasta, plain, boiled", "Eggs, chicken, boiled"]) == "Pasta, eggs")
-        #expect(Words.gives(grams: 150, kcal: 180.4, protein: 9.6) == "150 g · 180 kcal · 10 g protein")
-        #expect(Words.gives(grams: nil, kcal: 1_088, protein: nil) == "1,088 kcal")
+        #expect(Words.gives(amount: "150 g", kcal: 180.4, protein: 9.6) == "150 g · 180 kcal · 10 g protein")
+        #expect(Words.gives(amount: nil, kcal: 1_088, protein: nil) == "1,088 kcal")
         #expect(Words.toBuy(11) == "11 to buy")
         #expect(Words.recipesSaved(3) == "3 saved")
         let monday = FoodDay(year: 2026, month: 12, day: 7), sunday = FoodDay(year: 2026, month: 12, day: 13)

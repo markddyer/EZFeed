@@ -231,8 +231,11 @@ struct EatCard: View {
     private func meal(_ rows: [PlanRow]) -> Answer {
         let main = rows[0]
         var lines = [rows.count == 1 ? Words.restOfName(main.name)
-            : Words.with(main.grams, rows.dropFirst().map { ($0.name, $0.grams) }), Words.portionFrom(model.source(main))]
-        lines.append(Words.gives(grams: rows.count == 1 ? main.grams : nil, kcal: model.nutrient(.energyKcal, in: rows),
+            : Words.with(model.amount(main.grams, of: main.food),
+                         rows.dropFirst().map { ($0.name, model.amount($0.grams, of: $0.food)) }),
+                     Words.portionFrom(model.source(main))]
+        lines.append(Words.gives(amount: rows.count == 1 ? model.amount(main.grams, of: main.food) : nil,
+                                 kcal: model.nutrient(.energyKcal, in: rows),
                                  protein: model.nutrient(.proteinG, in: rows)))
         let cook = model.toCook(rows)
         // A dish with its own photo gives the picture, else the meal's main food.
@@ -273,7 +276,7 @@ struct EatCard: View {
     private func offer(_ pick: NowCandidate?, title: String, line: String?) -> Answer {
         guard let pick else { return Answer(title: title, other: Self.other) }
         return Answer(picture: Pictured(name: pick.food.name, food: pick.food.id, group: pick.food.group), title: title,
-                      lines: [line, Words.gives(pick)].compactMap { $0 },
+                      lines: [line, model.gives(pick)].compactMap { $0 },
                       main: ("Ate it", { model.log(pick.food, grams: pick.grams, via: "card") }), other: Self.other)
     }
 
@@ -355,7 +358,7 @@ struct LogFoodSheet: View {
                 RowList(items: recent) { entry in
                     Button { model.logAgain([entry], via: "recent") } label: {
                         FoodLine(name: Words.short(entry.name), food: entry.food, group: entry.group,
-                                 detail: Words.grams(entry.grams)) {
+                                 detail: model.amount(entry.grams, of: entry.food)) {
                             Image(systemName: "plus").textRole(.headline).foregroundStyle(Palette.link)
                         }
                     }
@@ -388,7 +391,7 @@ struct SomethingElseSheet: View {
                     let food = idea.pick.food
                     let kcal = food.per100g.forGrams(idea.pick.grams)[.energyKcal]
                     FoodLine(name: Words.short(food.name), food: food.id, group: food.group,
-                             detail: Words.gives(grams: idea.pick.grams, kcal: kcal, protein: nil)) {
+                             detail: Words.gives(amount: model.amount(idea.pick.grams, of: food.id), kcal: kcal, protein: nil)) {
                         Button("Ate it") {
                             sheet = nil
                             model.log(food, grams: idea.pick.grams, via: "card")
