@@ -234,6 +234,53 @@ import Testing
         #expect(Yields.convert(180, from: .ediblePart, to: .raw, words: "onion", saysTin: true) == 180)
     }
 
+    /// Accuracy test, 14 December 2026: "100g green beans" with a boiled food was counted as 250 g, as dried beans.
+    @Test func e55_freshBeansAreNotDriedBeans() {
+        func counted(_ text: String, _ state: WeightState, _ food: String) -> Double {
+            let line = IngredientLine.parse(text)
+            return Yields.counted(Measures.grams(line) ?? 0, line: line, state: state, foodName: food).grams
+        }
+        for state in [WeightState.raw, .asBought, .ediblePart] {
+            #expect(counted("100g green beans trimmed and halved", state, "Beans, green, boiled in unsalted water") == 100)
+            #expect(counted("200g runner beans", state, "Beans, runner, boiled in unsalted water") == 200)
+            #expect(counted("150g frozen broad beans", state, "Beans, broad, frozen, boiled in unsalted water") == 150)
+            #expect(counted("300g beansprouts", state, "Beansprouts, mung, stir-fried in rapeseed oil") == 300)
+        }
+        #expect(Yields.state(ofFoodNamed: "Beans, green, raw") == .raw)
+        #expect(counted("100g cooked green beans", .cooked, "Beans, green, raw") == 100)
+        // Fresh noodles and pasta are not dry goods.
+        #expect(counted("250g fresh egg noodles", .raw, "Noodles, egg, fine, boiled in unsalted water") == 250)
+        #expect(Yields.state(ofFoodNamed: "Pasta, egg, fresh, raw") == .raw)
+        // Dried beans, rice and pasta are as before.
+        #expect(counted("100g dried kidney beans", .dry, "Beans, red kidney, dried, boiled in unsalted water") == 250)
+        #expect(counted("100g black beans", .raw, "Beans, black, dried, boiled in unsalted water") == 250)
+        #expect(Yields.state(ofFoodNamed: "Beans, red kidney, dried, raw") == .dry)
+        #expect(counted("200g basmati rice", .raw, "Rice, white, basmati, boiled") == 500)
+        #expect(counted("300g penne", .asBought, "Pasta, white, dried, boiled in unsalted water") == 720)
+        let beans = IngredientLine.parse("100g green beans")
+        #expect(Yields.counted(100, line: beans, state: .raw, foodName: "Beans, green, boiled in unsalted water").how == nil)
+    }
+
+    /// Accuracy test, 14 December 2026: "salt and freshly ground black pepper" with the food "Salt" lost 15% as a
+    /// trimmed pepper. A peel or a stalk comes off only when the chosen food is that item.
+    @Test func e55_onlyTheChosenFoodIsPeeledOrTrimmed() {
+        func how(_ text: String, _ state: WeightState, _ food: String) -> CountedAs? {
+            Yields.counted(1, line: IngredientLine.parse(text), state: state, foodName: food).how
+        }
+        let salt = IngredientLine.parse("salt and freshly ground black pepper")
+        let pinch = Yields.counted(Measures.saltPinchGrams, line: salt, state: .asBought, foodName: "Salt")
+        #expect(pinch.grams == Measures.saltPinchGrams && pinch.how == nil)
+        let stew = IngredientLine.parse("400g beef with onions")
+        #expect(Yields.counted(400, line: stew, state: .asBought, foodName: "Beef, braising steak, raw").grams == 400)
+        // The item itself is as before: a pepper is trimmed, an onion and a potato are peeled, a mango too.
+        #expect(how("1 red pepper", .asBought, "Pepper, capsicum, red, raw") == .trimmed)
+        #expect(how("2 onions", .asBought, "Onions, raw") == .peeled)
+        #expect(how("500g potatoes", .asBought, "Potatoes, old, raw, flesh only") == .peeled)
+        #expect(how("1 mango", .asBought, "Mangoes, ripe, raw, flesh only") == .peeled)
+        let onion = IngredientLine.parse("1 large onion")
+        #expect(Yields.counted(240, line: onion, state: .asBought, foodName: "Onions, raw").grams == 216)
+    }
+
     @Test func e55_shortListPrefersFoodsInTheLinesState() {
         let names = ["Rice, white, basmati, boiled", "Rice, white, basmati, raw", "Rice pudding, canned"]
         #expect(Yields.preferring(.dry, names) { $0 }.first == "Rice, white, basmati, raw")

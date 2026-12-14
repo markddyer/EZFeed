@@ -29,6 +29,19 @@ public enum Yields {
         "fettuccine": 2.4,
     ]
 
+    /// Beans that are a fresh vegetable, not a dried pulse. Accuracy test, 14 December 2026: "100g green beans" with
+    /// the food "Beans, green, boiled" was counted as 250 g.
+    static let freshBeans: Set<String> = ["green", "runner", "french", "broad", "fine", "string", "dwarf", "flat",
+                                          "edamame", "sprouts", "beansprouts", "baked"]
+
+    /// E55: the cooked weight from 1 g of a dried food named in these words; nil for any other food. Never for fresh
+    /// beans, and never for a food called fresh ("fresh egg noodles").
+    static func dryYield(_ names: Set<String>) -> Double? {
+        guard !names.contains("fresh") else { return nil }
+        if names.contains("beans"), !names.isDisjoint(with: freshBeans) { return nil }
+        return dryGoods.filter { names.contains($0.key) }.min { $0.key < $1.key }?.value
+    }
+
     /// E55: a tin's drained weight, as a share of the tin (beans, pulses and vegetables in water).
     public static let drainedShare = 0.6
     /// Tins that drain to more than beans do (second accuracy test, 9 Dec 2026: a 160 g tin of tuna gives about
@@ -65,7 +78,7 @@ public enum Yields {
         let cookedWords = ["boiled", "cooked", "baked", "fried", "grilled", "roasted", "roast", "stewed", "steamed",
                            "microwaved", "poached", "braised", "casseroled", "toasted", "stir"]
         if cookedWords.contains(where: words.contains) { return .cooked }
-        let isDryGood = dryGoods.keys.contains(where: words.contains)
+        let isDryGood = dryYield(words) != nil
         if words.contains("dried") || words.contains("dry") || (isDryGood && words.contains("raw")) { return .dry }
         if words.contains("canned") || words.contains("tinned") { return .asBought }
         return .raw
@@ -86,16 +99,25 @@ public enum Yields {
     public static func counted(_ grams: Double, line: IngredientLine, state: WeightState,
                                foodName: String) -> (grams: Double, how: CountedAs?) {
         if let cube = stockCubeGrams(line: line, stated: grams, foodName: foodName) { return (cube, .cube) }
-        let route = route(from: state, to: Self.state(ofFoodNamed: foodName), words: line.foodWords,
-                          saysTin: line.saysTin)
+        // The line's food words leave out "fresh"; the dried-goods rule needs it ("250g fresh egg noodles").
+        let fresh = CoFIDTable.fold(line.text).split { !$0.isLetter }.contains("fresh")
+        let route = route(from: state, to: Self.state(ofFoodNamed: foodName),
+                          words: line.foodWords + (fresh ? " fresh" : ""), saysTin: line.saysTin, foodName: foodName)
         return (grams * route.factor, route.how)
     }
 
+    /// `foodName`: the chosen food. A peel or a stalk comes off only when the chosen food is that item: "salt and
+    /// freshly ground black pepper" with the food "Salt" is not a pepper to trim (accuracy test, 14 December 2026:
+    /// the pinch of salt lost 15%).
     private static func route(from line: WeightState, to food: WeightState, words: String,
-                              saysTin: Bool) -> (factor: Double, how: CountedAs?) {
+                              saysTin: Bool, foodName: String? = nil) -> (factor: Double, how: CountedAs?) {
         let names = Set(CoFIDTable.fold(words).split { !$0.isLetter }.map(String.init))
-        let yield = dryGoods.first { names.contains($0.key) }?.value
-        let part = edibleShare.first { names.contains($0.key) }
+        let foodWords = foodName.map { CoFIDTable.fold($0).split { !$0.isLetter }.map(String.init).filter { $0.count >= 4 } }
+        let yield = dryYield(names)
+        let part = edibleShare.filter { item in
+            names.contains(item.key)
+                && (foodWords?.contains { $0.hasPrefix(item.key) || item.key.hasPrefix($0) } ?? true)
+        }.min { $0.key < $1.key }
         let edible = part?.value ?? 1
         let tinned = tinnedGoods.contains(where: names.contains)
         let drained = drainedShares.first { names.contains($0.key) }?.value ?? drainedShare
