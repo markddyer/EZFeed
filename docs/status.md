@@ -50,11 +50,14 @@ Checked on the final code (`0b682d4`):
 Left:
 - The food pictures (DR-42, DR-43). The owner signed in to Codex again on 14 December. He saw one test picture (a
   single tomato, cut out) and asked for a flat-lay look in its place, with 6 example photos: "a little messier". A
-  trial is in the working copy, not in a commit: three midday scatter pictures from Codex (beside the title, and in
-  the page's bottom left corner), with trial code in `App/Design/` (`Worktop.swift`, `Parts.swift`, `Place.swift`).
-  Known fault of the trial: on a long page a heading can stand on the corner's food. Five pictures left the week's
-  Codex figure at 14% (it shows whole numbers only). The plan (DR-42), `DESIGN.md`, the tests and the other times of
-  day wait for his answer.
+  trial is in the working copy, not in a commit: midday scatter pictures from Codex (beside the title, and in the
+  page's bottom left corner), with trial code in `App/Design/` (`Worktop.swift`, `Parts.swift`, `Place.swift`). He
+  then asked for more space between the pieces and for crumbs "spread around the place", and then for a look that
+  is "more random", not evenly spaced. The third trial does that: loosely strewn pictures with uneven gaps, and 8
+  small crumb spills that the code puts at random places, turns and sizes. Known faults of the trial: on a long page
+  a heading can stand on the corner's food, and bits can lie under words and numbers (worst in dark mode, where the
+  rings have no box). 17 pictures left the week's Codex figure at 14% (it shows whole numbers only). No tests ran on
+  the trial. The plan (DR-42), `DESIGN.md`, the tests and the other times of day wait for his answer.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").
