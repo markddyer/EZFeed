@@ -27,8 +27,10 @@ Built:
   in the screen's top right corner, a group in the bottom left corner, and small bits at random, for morning, midday
   and evening. One window lights it from the top left; the dark page has dark-room pictures with deep shadows. Words
   never stand on food. Boxes are frosted glass (DR-44, the owner's request of the same day): the stone shows through
-  a little, out of focus. Quiet words on the light page are a little darker (#3A3F52). Eat's plates (DR-43) are not
-  made yet.
+  a little, out of focus. The owner saw 85% and 70% side by side and chose the more see-through one; the app has the
+  box's colour at 75%, the most that keeps the "tap here" words in a box at 4.5 to 1 with food behind. Quiet words
+  are a little darker in light mode: #3A3F52 on the page, #444A5E in a box (was #5C6178). Eat's plates (DR-43) are
+  not made yet.
 - **Tools (DX19).** The online tests run once for each push. The tap test that failed now and then (undo after a swipe)
   passed 5 of 5. The screenshot tool waits for a still screen, and says `SHOW_SCREEN_CLOSED` when the Duo is closed.
 
@@ -55,9 +57,6 @@ Left:
 - The plates for Eat's card (DR-43) are not made: the card shows the emoji. The pictures for the worktop (DR-42)
   are done; `tools/worktop/README.md` has the steps and the words, and Codex's source pictures are in
   `Private/worktop/`. The first 25 pictures left the week's Codex figure at 14%; the last 22 took it to 15%.
-- The owner has not yet said how strong the frosted boxes must be (DR-44). In the app: the box's colour at 85%, the
-  most that keeps the quiet words in a box at 4.5 to 1 with dark food behind. A stronger sample (70%) is in
-  `build/screens/cards-*.png`; it needs darker quiet words in the boxes.
 - The contrast rule changed with the stone's photograph (DR-41): quiet words 4.5 to 1 on the stone, 3 to 1 on its
   worst specks. Before: 4.5 to 1 on the tiles' worst point.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".

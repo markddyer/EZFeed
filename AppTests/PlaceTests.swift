@@ -33,7 +33,8 @@ struct PlaceTests {
     /// mean), on the stone's worst 1% (the darkest on the light page, the lightest on the dark page), and on the stone
     /// with the deepest mark of every tile on one point. Ink: 4.5 to 1 on all of them. Quiet words: 4.5 to 1 on the
     /// plain colour and on the stone, 3 to 1 on its worst points (specks smaller than a letter's stroke).
-    /// DR-44: a box is frosted glass, so the check in a box also runs with the darkest and the lightest food behind it.
+    /// DR-44: a box is frosted glass, so the check in a box also runs with the darkest and the lightest food behind it,
+    /// for ink, quiet words, caution words and words in the "tap here" colour ("See fixes", "NHS advice").
     @Test func dr19_dr41_dr44_allWordsCanBeRead() throws {
         for look in [UIUserInterfaceStyle.light, .dark] {
             func check(_ words: Color, on back: [CGFloat], least: Double = 4.5, _ name: String) {
@@ -83,6 +84,7 @@ struct PlaceTests {
                     let glass = box(day.box, over: back)
                     check(Palette.ink, on: glass, "ink in \(place)")
                     check(day.quiet, on: glass, "quiet in \(place)")
+                    check(Palette.link, on: glass, "link in \(place)")
                     // The plate has the box's plain colour under it (`pillBack`): the glass does not show through it.
                     check(Palette.link, on: flat(Palette.pill, over: Array(Self.parts(day.box, look).prefix(3))),
                           "link on its plate in \(place)")
@@ -486,7 +488,8 @@ struct WorktopPictureTests {
     /// DR-44 (owner, 14 December 2026): the cards are "very semi-translucent", not "to the point where it affects
     /// readability". `PlaceTests.dr19_dr41_dr44_allWordsCanBeRead` checks the words; here: every card is the frosted one.
     @Test func dr44_aBoxIsFrostedGlass() throws {
-        #expect(BoxBack<Rectangle>.strength >= 0.8 && BoxBack<Rectangle>.strength < 1)
+        // See-through enough to see, and not more than the owner chose (his sample: 70%).
+        #expect(BoxBack<Rectangle>.strength >= 0.70 && BoxBack<Rectangle>.strength <= 0.80)
         let parts = try String(contentsOf: projectRoot.appending(path: "App/Design/Parts.swift"), encoding: .utf8)
         #expect(parts.contains(".boxBack(in: .rect(cornerRadius: 22))"))
         let place = try String(contentsOf: projectRoot.appending(path: "App/Design/Place.swift"), encoding: .utf8)

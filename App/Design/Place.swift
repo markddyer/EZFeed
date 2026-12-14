@@ -193,11 +193,12 @@ extension ShapeStyle where Self == DayInk {
 /// DR-44 (owner, 14 December 2026: the cards "stick out a little bit too much now that we have a good background";
 /// "very semi-translucent so that the background slightly shows through them and is diffused", but not "to the point
 /// where it affects readability"): a box is frosted glass in the box's own colour. What lies under it shows through
-/// a little, out of focus. `strength`: how much of the box is its own colour; `PlaceTests` checks the words in a box
-/// with the darkest and the lightest food behind it. With "Reduce Transparency" or "Increase Contrast" on (Settings >
-/// Accessibility) a box is plain.
+/// a little, out of focus. He saw two levels side by side and chose the more see-through one. `strength`: how much
+/// of the box is its own colour. The words in a box set it: `PlaceTests` checks them with the darkest and the lightest
+/// food behind the box, and the "tap here" words need 75% (at 74% they have 4.4998 to 1 on the dark morning page).
+/// With "Reduce Transparency" or "Increase Contrast" on (Settings > Accessibility) a box is plain.
 struct BoxBack<Outline: Shape>: View {
-    static var strength: Double { 0.85 }
+    static var strength: Double { 0.75 }
     let outline: Outline
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast

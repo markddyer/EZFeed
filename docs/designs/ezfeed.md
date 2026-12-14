@@ -836,7 +836,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 - **Colours follow the time of day (D11, DR-19, DR-32).** Every tab and every screen has the same look; the time of day
   sets it. The owner, 11 December 2026, after a strong colour for each tab (DR-31): "a bit overboard ... go back to
   the colour system we were previously using with morning, daytime and evening". The five tabs stay.
-  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
+  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #444A5E (DR-44; it was #5C6178), main button indigo #4A3AB8
     with white text. A soft glow at the top follows the time of day: apricot in the morning (#FFC48A), sky blue at
     midday (#BFDDFB), indigo in the evening (#C9C2F5).
   - **Dark mode, "Evening Kitchen":** warm charcoal #1C1A17, boxes #28241F, ink #F5F1EA, secondary #BDB4A6, main
@@ -943,7 +943,7 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
 | `background` | #F4F5FA | #1C1A17 |
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
-| `secondary` (quiet words in a box) | #5C6178 | #BDB4A6 |
+| `secondary` (quiet words in a box, DR-44: stronger, because a box is frosted glass) | #444A5E | #BDB4A6 |
 | `skyQuiet` (quiet words on the page, DR-41: stronger, because the page is stone) | #3A3F52 | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
@@ -956,7 +956,7 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
 | `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
 | glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #444A5E, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
@@ -1207,12 +1207,15 @@ the card looks for the picture; the pictures are not made yet, so the card shows
 **DR-44. Boxes are frosted glass (the owner, 14 December 2026).** "Can we also make all of the cards very
 semi-translucent so that the background slightly shows through them and is diffused? I don't want to do it to the point
 where it affects readability, but I find the elements on the screen stick out a little bit too much now that we have a
-good background." A box is the system's thinnest frosted glass with the box's own colour over it at 85%. What lies
-under it (stone, food) shows through a little, out of focus. The quiet words in a box set the limit. The contrast test
-puts the stone, and the darkest and the lightest 24-point patch of that time of day's food, behind a box; ink, quiet
-words and caution words must still have 4.5 to 1. The small plate behind words to tap in a box ("Swap") keeps the
-box's plain colour under it. The rows of system lists are the same glass. Small round buttons and text fields stay
-plain. With "Reduce Transparency" or "Increase Contrast" on, a box is plain.
+good background." A box is the system's thinnest frosted glass with the box's own colour over it at 75%. What lies
+under it (stone, food) shows through a little, out of focus. The owner saw two levels side by side (85% and 70%) and
+chose "B", the more see-through one. The words in a box set the limit. The contrast test puts the stone, and the
+darkest and the lightest 24-point patch of that time of day's food, behind a box; ink, quiet words, caution words and
+words in the "tap here" colour must still have 4.5 to 1. So: the "tap here" words hold the level at 75% (at 70% they
+have 4.2 to 1 over the darkest food), and quiet words in a box are darker in light mode: #444A5E (they were #5C6178,
+which has 3.2 to 1 there). The small plate behind words to tap in a
+box ("Swap") keeps the box's plain colour under it. The rows of system lists are the same glass. Small round buttons
+and text fields stay plain. With "Reduce Transparency" or "Increase Contrast" on, a box is plain.
 
 **Depth, changed for DR-42 and DR-44:** each piece of food throws its shadows on the stone (DR-42). Boxes are frosted
 glass (DR-44). Nothing else gains a shadow or blur.

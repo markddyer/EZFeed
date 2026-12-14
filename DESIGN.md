@@ -12,7 +12,7 @@ Code: `App/Design/Theme.swift` (`Palette`, `TextRole`), `App/Design/Place.swift`
 - **Colours follow the time of day (D11, DR-19, DR-32).** Every tab and every screen has the same look; the time of day
   sets it. The owner, 11 December 2026, after a strong colour for each tab (DR-31): "a bit overboard ... go back to
   the colour system we were previously using with morning, daytime and evening". The five tabs stay.
-  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
+  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #444A5E (DR-44; it was #5C6178), main button indigo #4A3AB8
     with white text. A soft glow at the top follows the time of day: apricot in the morning (#FFC48A), sky blue at
     midday (#BFDDFB), indigo in the evening (#C9C2F5).
   - **Dark mode, "Evening Kitchen":** warm charcoal #1C1A17, boxes #28241F, ink #F5F1EA, secondary #BDB4A6, main
@@ -44,11 +44,12 @@ Code: `App/Design/Theme.swift` (`Palette`, `TextRole`), `App/Design/Place.swift`
   "lay-<time>-crumbs-1" to "-8" in `Assets.xcassets`, at 3x, about 10 pt for each centimetre of food
   (`tools/worktop/README.md`). `Strewn` and `FoodOnStone` (`App/Design/Worktop.swift`). No picture, no food: never an
   emoji. "Increase Contrast" on: no food.
-- **Boxes are frosted glass (DR-44).** The system's thinnest glass with the box's colour over it at 85%
-  (`BoxBack.strength`): the stone and the food show through a little, out of focus. Every box (`surface()`) and every
-  row of a system list (`boxRow()`). The plate behind words to tap in a box keeps the box's plain colour (`pillBack`).
-  Small round buttons and text fields stay plain. "Reduce Transparency" or "Increase Contrast" on: a plain box. A test
-  checks the words in a box with the darkest and the lightest food behind it (4.5 to 1).
+- **Boxes are frosted glass (DR-44).** The system's thinnest glass with the box's colour over it at 75%
+  (`BoxBack.strength`): the stone and the food show through a little, out of focus. Every box
+  (`surface()`) and every row of a system list (`boxRow()`). The plate behind words to tap in a box keeps the box's
+  plain colour (`pillBack`). Small round buttons and text fields stay plain. "Reduce Transparency" or "Increase
+  Contrast" on: a plain box. A test checks the words in a box (ink, quiet, caution, "tap here") with the darkest and
+  the lightest food behind it: 4.5 to 1. For this, quiet words in a box are #444A5E in light mode.
 - **A plain food on Eat's card (DR-43):** its kind's picture on a plate ("plate-<kind>", about twenty kinds,
   `FoodPicture.plates`), else the emoji on its tint. Not made yet on 14 December 2026.
 - **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
@@ -142,7 +143,7 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
 | `background` | #F4F5FA | #1C1A17 |
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
-| `secondary` (quiet words in a box) | #5C6178 | #BDB4A6 |
+| `secondary` (quiet words in a box, DR-44: stronger, because a box is frosted glass) | #444A5E | #BDB4A6 |
 | `skyQuiet` (quiet words on the page, DR-41: stronger, because the page is stone) | #3A3F52 | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
@@ -155,7 +156,7 @@ the tab bubble and the shadows under the food on the worktop (DR-42).
 | `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
 | `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
 | glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #444A5E, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
