@@ -72,12 +72,18 @@ Left:
   two pictures from the top left with each picture as its own input (no piece moved), a small tool added a mild
   light of the same direction from each piece's own shape, and `liesOnStone()` throws a tight shadow and a long soft
   one to the bottom right. He then said the light page looks good, but in dark mode the food is "slightly too
-  brightly lit", so it stands out: "as though the tabletop is in a slightly darker room". Done (working copy only):
-  `RoomLight` lets 70% of the light reach the food and the crumbs on the dark page and keeps 90% of their colour;
-  the light page is the same, pixel for pixel. Known faults of the trial: bits can
+  brightly lit", so it stands out: "as though the tabletop is in a slightly darker room". A first try dimmed all of the
+  food by code; he said no: "Rather than dimming down the whole thing, it probably needs simply to have deeper
+  shadows on the food. And to match the background luminance properly ... it needs to not look as though the food
+  has been superimposed on the tabletop. It needs to look as though it belongs there." Done (working copy only): the
+  dimming is gone; each food picture has a dark-room version for the dark page (the picture set's dark appearance):
+  Codex relit the two large pictures as low-key photographs (window side in true colour, far side in deep shadow,
+  no glare on the salt and the cut faces, no piece moved), a small tool made the far side a little deeper and made
+  the eight crumb pictures the same way, and `StoneShadow` throws deeper shadows on the dark stone. The light page
+  is the same as before. Known faults of the trial: bits can
   lie under words and numbers (worst in dark mode, where the rings have no box); on the open phone the top food is
   cut more by the top edge, to stay above the first line of words; Eat's bottom band hides the bottom corner's
-  food; `PlaceTests` does not yet check the words against the new stone. 23 pictures left the week's Codex figure at
+  food; `PlaceTests` does not yet check the words against the new stone. 25 pictures left the week's Codex figure at
   14% (it shows whole numbers only). No tests ran on the trial. The plan (DR-41, DR-42), `DESIGN.md`, the tests and
   the other times of day wait for his answer.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
