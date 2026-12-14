@@ -7,7 +7,8 @@
 #   EZFEED_LOOK=dark tools/show-screen.sh styles     dark mode
 #   EZFEED_TEXT=accessibility-extra-extra-extra-large tools/show-screen.sh styles
 #   EZFEED_SIM="iPhone 18 Pro" tools/show-screen.sh today
-#   EZFEED_DISPLAY=inner tools/show-screen.sh today   the Duo's inner screen (outer by default)
+#   EZFEED_DISPLAY=inner tools/show-screen.sh today   the Duo's inner screen (outer by default). Open the simulator
+#                                                     first: no command opens its hinge, so a closed one gets a fix line
 set -u
 
 SCREEN=${1:-}
@@ -74,10 +75,31 @@ for _ in {1..120}; do
     LINE=$(xcrun simctl io $UDID screenshot /dev/null 2>&1 | grep -F -- "--display=" | grep -F -- "$WANT" | head -1)
     [[ -n $LINE ]] && DISPLAY_ARG=(${${LINE#*--display=}%% *})
     [[ -n $LINE ]] && DISPLAY_ARG=(--display=$DISPLAY_ARG)
+    # DX19: the inner screen of a closed Duo is dark, and the picture was black with no word about why.
+    if [[ ${EZFEED_DISPLAY:-outer} == inner ]]; then
+      if [[ -z $LINE ]]; then
+        echo "SHOW_SCREEN_ONE_SCREEN: \"$SIM_NAME\" has no inner screen. fix: leave EZFEED_DISPLAY out, or set EZFEED_SIM=\"iPhone Duo\""
+        exit 1
+      fi
+      WIDE=$(grep -m1 "sample: $SCREEN ready" $LOG | sed -nE 's/.*ready, ([0-9]+) wide.*/\1/p')
+      if [[ -n $WIDE && $WIDE -lt 700 ]]; then
+        echo "SHOW_SCREEN_CLOSED: the simulator is closed (the app is $WIDE points wide). fix: press Open under the phone in Xcode's Device Hub, then run this again"
+        exit 1
+      fi
+    fi
     if ! xcrun simctl io $UDID screenshot $DISPLAY_ARG $OUT >>$LOG 2>&1 || [[ ! -s $OUT ]]; then
       echo "SHOW_SCREEN_NO_PICTURE: the screenshot failed. fix: read the last lines of $LOG"
       exit 1
     fi
+    # DX19: the first launch after an install can still be opening when the line comes (the picture was the home
+    # screen, 14 December 2026). So take pictures until two in a row are the same, 4 seconds at most.
+    for _ in {1..8}; do
+      sleep 0.5
+      xcrun simctl io $UDID screenshot $DISPLAY_ARG $OUT.next >>$LOG 2>&1 || break
+      if cmp -s $OUT $OUT.next; then break; fi
+      mv $OUT.next $OUT
+    done
+    rm -f $OUT.next
     echo $OUT
     exit 0
   fi

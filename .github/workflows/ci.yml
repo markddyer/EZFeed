@@ -1,5 +1,8 @@
 name: CI
 
+# DX19: the tests run once for each push: on a pull request, and on `main`. Before 14 December 2026 a push to a branch
+# with a pull request ran every job twice (once for the push, once for the pull request). The commit guard still runs
+# on every push to every branch: it is quick, and a private file must be seen at once.
 on:
   push:
   pull_request:
@@ -36,6 +39,7 @@ jobs:
 
   core-linux:
     name: EZFeedCore tests (Linux)
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     container: swift:6.4
     timeout-minutes: 20
@@ -46,6 +50,7 @@ jobs:
 
   apple:
     name: EZFeedCore tests (macOS) and app builds
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -68,6 +73,7 @@ jobs:
   # The app's own tests in the simulator, signed "to run locally" with no team.
   app-tests:
     name: App tests (simulator)
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 45
     env:

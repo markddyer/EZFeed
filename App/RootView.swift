@@ -38,7 +38,9 @@ struct RootView: View {
             // tools/show-screen.sh waits for this line before it takes the screenshot.
             guard launch.isSample else { return }
             try? await Task.sleep(for: .milliseconds(600))
-            SampleLaunch.say("sample: \(launch.screen.rawValue) ready")
+            // DX19: the window's width tells the tool when the Duo simulator is closed (382 points) or open (951).
+            let wide = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.width }.first ?? 0
+            SampleLaunch.say("sample: \(launch.screen.rawValue) ready, \(Int(wide.rounded())) wide")
             #endif
         }
         .onChange(of: scenePhase) { _, phase in

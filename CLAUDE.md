@@ -14,6 +14,9 @@ on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 
 the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
 Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
 recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
+The app review of 14 December 2026 (`docs/reviews/2026-12-14-app-review.md`, R1 to R26; the plan's "Changes after the
+owner's review") was built the same day: N17 to N21, DR-35 to DR-43, E62, E63, DX19. Its food pictures (DR-42, DR-43)
+are not made yet: the app shows none until they are in `Assets.xcassets`.
 The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
@@ -48,15 +51,22 @@ The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and prog
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today. The colours follow the time
-  of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a screen never names a page or box colour.
-  Food pictures: `App/Design/FoodPicture.swift`.
+- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today; "My foods" opens from
+  Recipes, and Me has "Food rules" (both lists, DR-39). Today's arrows show the 6 days before (DR-40); Plan has no
+  "Last week". The colours follow the time of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a
+  screen never names a page or box colour. Food pictures: `App/Design/FoodPicture.swift`.
+- The page is a stone worktop (DR-41): `WorktopGrain` in `App/Design/Worktop.swift` draws three tiles in every
+  `dayPage()`; `tools/worktop/grain.py` makes them (run it, then the look tests, after any change). The same file has
+  the ingredients beside a title (`Strewn`, DR-42) and the plate on Eat's card (`PlatePictures`, DR-43): both show
+  only pictures that are in `Assets.xcassets` ("strewn-<name>", "plate-<kind>").
 - `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
   holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
   `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;
   cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
   records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Hunt/` (the weekly
-  hunt's key, requests, reader and screens), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+  hunt's key, requests, reader and screens; `SiteIdeasReader.swift`: the phone finds BBC Good Food ideas with no AI,
+  N17, rules in `EZFeedAI/SiteIdeas.swift`), `App/Recipes/` (a recipe's page and actions; `Servings.swift`: amounts
+  in servings, DR-37; `RecipeSort.swift`: the sort and the lazy score's words, DR-35), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
   field (add only, E26; a test checks it). `tools/`: doctor, show-screen, hunt and eval. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
@@ -86,7 +96,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
   default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
-  pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`).
+  pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`). `EZFEED_DISPLAY=inner` needs the simulator open first
+  (Device Hub's "Open" button; no command opens the hinge): a closed one prints `SHOW_SCREEN_CLOSED` (DX19).
 - Tests: narrow while working, the full set before a push, and always say which you ran (global rules). The full
   set today: core tests plus app tests.
 - Real phone (EZFeed Dev on the owner's Duo since 9 Dec 2026; `xcrun devicectl list devices` gives the device id):
@@ -148,7 +159,8 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 ## Toolchain
 
 Xcode 27.2, the iOS 27.1 SDK or later, Swift 6.4, XcodeGen, gitleaks (`brew install xcodegen gitleaks`). CI runs on
-GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository).
+GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository). The tests run
+once for each push: on a pull request, and on `main`; a branch with no pull request runs only the commit guard (DX19).
 
 ## Rule IDs in code (DX10)
 

@@ -1158,9 +1158,13 @@ the card looks for the picture; the pictures are not made yet, so the card shows
 **Depth, changed for DR-42:** the cut-out ingredients have one soft shadow each. Boxes are as before. Nothing else
 gains a shadow or blur.
 
-**DX19. Tools (R23 to R25).** The online tests run once for each push: on a pull request, and on `main`. The swipe
-test waits for the row to be still before it swipes. `tools/show-screen.sh` with `EZFEED_DISPLAY=inner` opens the Duo
-simulator's hinge itself, or prints one fix line.
+**DX19. Tools (R23 to R25).** The online tests run once for each push: on a pull request, and on `main`. The commit
+guard still runs on every push to every branch: it is quick, and a private file must be seen at once. The swipe test
+taps "Undo" as soon as it shows: the bar lasts 5 seconds, and a tap as it left did nothing (as built: 5 runs of 5 pass,
+14 December 2026). `tools/show-screen.sh` takes pictures until two in a row are the same, so a slow first launch is
+never a picture of the home screen. With `EZFEED_DISPLAY=inner` and a closed Duo simulator it prints one fix line
+(`SHOW_SCREEN_CLOSED`); no `simctl` command opens the hinge, so the tool cannot open it itself. A phone with one
+screen gets `SHOW_SCREEN_ONE_SCREEN`.
 
 **E63. A recipe's stored lines are read once (R26).** The decoded lines are kept until the stored text changes.
 
