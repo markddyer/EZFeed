@@ -66,10 +66,15 @@ Left:
   olives, a salt heap). `GlowBackground` draws both in the SCREEN's corners (top right, bottom left), cut by its
   edges; a page with a title asks for the top one (`dayPage(topFood: true)`). The title has no food of its own now.
   (3) `WorktopStone`: a real photograph of pale concrete ("worktopStone", a light and a dark picture, from Codex)
-  under the grain, multiplied over the page's colour (screened in dark mode). Known faults of the trial: bits can
+  under the grain, multiplied over the page's colour (screened in dark mode). He liked that trial "a lot", with one
+  change: the food was lit evenly, so it did not look real on the stone; he asked for "a soft diffuse light coming
+  from a single direction", like a table next to a window. Done the same day (working copy only): Codex relit the
+  two pictures from the top left with each picture as its own input (no piece moved), a small tool added a mild
+  light of the same direction from each piece's own shape, and `liesOnStone()` throws a tight shadow and a long soft
+  one to the bottom right. Known faults of the trial: bits can
   lie under words and numbers (worst in dark mode, where the rings have no box); on the open phone the top food is
   cut more by the top edge, to stay above the first line of words; Eat's bottom band hides the bottom corner's
-  food; `PlaceTests` does not yet check the words against the new stone. 21 pictures left the week's Codex figure at
+  food; `PlaceTests` does not yet check the words against the new stone. 23 pictures left the week's Codex figure at
   14% (it shows whole numbers only). No tests ran on the trial. The plan (DR-41, DR-42), `DESIGN.md`, the tests and
   the other times of day wait for his answer.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
