@@ -42,11 +42,16 @@ Checked on the final code (`0b682d4`):
   midday or evening (14 pictures). The stone shows on each; no words are hard to read.
 - By eye, iPhone 18 Pro simulator: Food rules, Weekly recipes with the BBC Good Food switch, a past day on Today, the
   search box in Log food, "My foods" and the sort on Recipes, a recipe's ingredients before its figures.
+- By eye, iPhone Duo simulator, the hinge moved while the app ran (closed, half open at 130 degrees, open, closed
+  again; midday, light): the app changes size each time, with no black bars. Open: Today, Eat, Plan, Shopping, Recipes
+  (4 whole cards), Me, and a recipe with its ingredients and method side by side. Xcode's "app-resizability" skill
+  found nothing to change: the launch screen is set, no full-screen key, and no old screen-size code.
 
 Left:
-- The food pictures (DR-42, DR-43). The owner chose Codex's picture maker; Codex needs him to sign in again
-  (`codex logout`, then `codex login`). One test picture first, to read its share of the week's limit.
-- The open phone: the recipe page's two columns and the stone were not seen on the Duo's inner screen.
+- The food pictures (DR-42, DR-43). The owner signed in to Codex again on 14 December. One test picture is made (a
+  tomato from above, cut out): the week's Codex figure stayed at 14%, and it shows whole numbers only, so one picture
+  costs less than 1 point. The owner looks at it first; the other pictures (about 16 ingredients, 20 plates) wait for
+  his yes. The test picture is not in a commit.
 - The new build is not on the phone. Its phone checks: `docs/phone-checks.md`, "The review's changes".
 - Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
   not send").
