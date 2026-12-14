@@ -71,7 +71,10 @@ Left:
   from a single direction", like a table next to a window. Done the same day (working copy only): Codex relit the
   two pictures from the top left with each picture as its own input (no piece moved), a small tool added a mild
   light of the same direction from each piece's own shape, and `liesOnStone()` throws a tight shadow and a long soft
-  one to the bottom right. Known faults of the trial: bits can
+  one to the bottom right. He then said the light page looks good, but in dark mode the food is "slightly too
+  brightly lit", so it stands out: "as though the tabletop is in a slightly darker room". Done (working copy only):
+  `RoomLight` lets 70% of the light reach the food and the crumbs on the dark page and keeps 90% of their colour;
+  the light page is the same, pixel for pixel. Known faults of the trial: bits can
   lie under words and numbers (worst in dark mode, where the rings have no box); on the open phone the top food is
   cut more by the top edge, to stay above the first line of words; Eat's bottom band hides the bottom corner's
   food; `PlaceTests` does not yet check the words against the new stone. 23 pictures left the week's Codex figure at
