@@ -1243,6 +1243,14 @@ never a picture of the home screen. With `EZFEED_DISPLAY=inner` and a closed Duo
 (`SHOW_SCREEN_CLOSED`); no `simctl` command opens the hinge, so the tool cannot open it itself. A phone with one
 screen gets `SHOW_SCREEN_ONE_SCREEN`.
 
+**DX20. Two machines for the app tests, one second try for a tap test (16 December 2026).** On GitHub a good run of the
+app tests needed about 32 of its 35 minutes, and GitHub's machine sometimes stops for 1 to 3 minutes in the middle of a
+tap test, a different one each time. So two machines share the tests: part 1 runs the app tests and the tap suites
+named in `.github/workflows/ci.yml`; part 2 runs every other tap suite, so a new suite always runs. A tap test with no
+pass gets one second try, and the run's page then shows a warning with its name (`tools/ci/tap-tests.py`; Xcode's own
+second try leaves out a test that went over its time). The run passes only when every tap test has passed. A test that
+needs a second try again and again has a fault: fix it. The app tests get no second try: they find real faults.
+
 **E63. A recipe's stored lines are read once (R26).** The decoded lines are kept until the stored text changes.
 
 ## Open Questions

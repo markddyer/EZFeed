@@ -171,6 +171,7 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 Xcode 27.2, the iOS 27.1 SDK or later, Swift 6.4, XcodeGen, gitleaks (`brew install xcodegen gitleaks`). CI runs on
 GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository). The tests run
 once for each push: on a pull request, and on `main`; a branch with no pull request runs only the commit guard (DX19).
+Two machines share the app tests, and a failed tap test gets one second try; a warning on the run names it (DX20).
 
 ## Rule IDs in code (DX10)
 

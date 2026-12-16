@@ -70,15 +70,28 @@ jobs:
       - name: Build EZFeedDev
         run: xcodebuild build -project EZFeed.xcodeproj -scheme EZFeedDev -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
 
-  # The app's own tests in the simulator, signed "to run locally" with no team.
+  # The app's own tests in the simulator, signed "to run locally" with no team. Two machines share them (DX20): on
+  # 14 December 2026 a good run needed about 32 of its 35 minutes, so one slow patch on GitHub's machine ended it.
+  # Part 1 runs the app tests and the tap suites named in PART_1_TAPS; part 2 runs every other tap suite. Part 2 is
+  # made from what part 1 leaves out, so a new suite always runs, with no change here.
   app-tests:
-    name: App tests (simulator)
+    name: App tests (simulator, part ${{ matrix.part }})
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SIGNING: DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
+      PART: ${{ matrix.part }}
+      PART_1_TAPS: FoodUITests HuntUITests KitchenUITests MealUITests ScanUITests
+      # Each test has its own limit (5 minutes), so the log names the test that hung. It was 2 minutes until
+      # 12 Dec 2026: on GitHub's machines each open menu ("More", "Share") waits 60 seconds for the app to go still,
+      # so test_dr3 took 148 seconds and failed with nothing wrong.
+      LIMITS: -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300
     steps:
       - uses: actions/checkout@v7
       - name: Generate the Xcode project
@@ -100,15 +113,26 @@ jobs:
           print(pick["udid"])')
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$SIM"
-      - name: App tests
-        # A limit on the step, so a hang ends here and GitHub keeps the log: on 8 Dec 2026 a hang hit the
-        # job's own limit and GitHub kept no log at all. Each test also has its own limit (5 minutes), so the log
-        # names the test that hung. It was 2 minutes until 12 Dec 2026: on GitHub's machines each open menu ("More",
-        # "Share") waits 60 seconds for the app to go still, so test_dr3 took 148 seconds and the renaming test in
-        # FoodUITests about 125, and both failed with nothing wrong. 35 minutes: on 11 Dec 2026 a good run took 21,
-        # and a run with one failed test hit the old limit of 25.
-        timeout-minutes: 35
+      # A limit on each step, so a hang ends here and GitHub keeps the log: on 8 Dec 2026 a hang hit the job's own
+      # limit and GitHub kept no log at all.
+      - name: Build
+        id: build
+        timeout-minutes: 15
         run: >-
-          xcodebuild test -project EZFeed.xcodeproj -scheme EZFeedDev -destination "platform=iOS Simulator,id=$SIM"
-          -derivedDataPath build -test-timeouts-enabled YES -default-test-execution-time-allowance 300
-          -maximum-test-execution-time-allowance 300 $SIGNING
+          xcodebuild build-for-testing -project EZFeed.xcodeproj -scheme EZFeedDev
+          -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build $SIGNING
+      - name: App tests
+        # No second try: these tests find real faults, such as two things that happen at the same moment.
+        if: matrix.part == 1
+        timeout-minutes: 12
+        run: >-
+          xcodebuild test-without-building -project EZFeed.xcodeproj -scheme EZFeedDev
+          -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build $LIMITS
+          -only-testing:EZFeedAppTests $SIGNING
+      - name: Tap tests
+        # One second try for a tap test with no pass (DX20): from 12 to 14 Dec 2026 GitHub's machine stopped for 1 to 3
+        # minutes in the middle of a test, a different one each time, and the same test passed in the next run. The
+        # run's page shows a warning with the name of each test that needed it.
+        if: always() && steps.build.outcome == 'success'
+        timeout-minutes: 35
+        run: python3 tools/ci/tap-tests.py

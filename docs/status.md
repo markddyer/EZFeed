@@ -2,6 +2,22 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 16 December 2026: two machines for the online app tests, one second try for a tap test (DX20)
+
+GitHub's app tests failed on 14 December with nothing wrong in the app. GitHub's machine stopped for about 3 minutes
+in the middle of one tap test, and then the run reached its 35 minutes. A good run already needed about 32.
+
+Built:
+- Two machines share the app tests, about 20 minutes each (an estimate from the last run). No test was left out.
+- `tools/ci/tap-tests.py`: a tap test with no pass gets one second try, and the run's page shows a warning with its
+  name. Xcode's own second try leaves out a test that went over its time. The app tests get no second try.
+
+Checked: with made-up tests that fail once, freeze once and always fail, the first two pass on the second try and the
+third fails the run. The full tests pass with the new steps (core 278; app 223 in 30 suites, 2 skipped; 28 tap-through
+tests, 13 + 15, no second try), and EZFeed builds. The app's code did not change.
+
+Not checked: the run on GitHub.
+
 ## 14 December 2026, evening: no band behind pinned buttons (DR-45), light or dark (DR-46)
 
 The owner looked at the build on the phone and asked for two changes. On the open phone the plain band behind "Log
