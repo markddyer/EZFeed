@@ -135,7 +135,7 @@ struct MealReviewView: View {
                     editing = MealItem(words: "", name: "", foodID: nil, grams: nil, choices: [])
                 }
                 .textRole(.headline)
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .frame(minHeight: 44)
                 if !entries.isEmpty {
                     Text(Words.adds(LogWriter.total(entries)))
@@ -152,8 +152,11 @@ struct MealReviewView: View {
             .smoothChange(items)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .fadesAtFoot()  // DR-45: no band behind the buttons
         .safeAreaInset(edge: .bottom) {
-            buttons(ready: !lines.isEmpty && entries.count == lines.count).padding(16).background(.page)
+            buttons(ready: !lines.isEmpty && entries.count == lines.count)
+                .pinnedBand()  // DR-42: the corner's food lies above them
+                .padding(16)
         }
         .navigationDestination(item: $editing) { item in
             MealItemView(item: item, isNew: !items.contains { $0.id == item.id }, save: save) {
@@ -297,7 +300,7 @@ struct MealItemView: View {
                     HStack {
                         FoodRow(food: food, saved: model.savedFood(for: food.id) != nil)
                         if food.id.choiceID == item.foodID {
-                            Image(systemName: "checkmark").foregroundStyle(Palette.action)
+                            Image(systemName: "checkmark").foregroundStyle(Palette.link)
                         }
                     }
                 }
@@ -332,9 +335,9 @@ struct WaitingMealRow: View {
         let reading = model.mealReads[meal.id] != nil
         HStack(spacing: 12) {
             Image(systemName: meal.isRead ? "checklist" : "clock")
-                .foregroundStyle(Palette.action)
+                .foregroundStyle(Palette.link)
                 .frame(width: 36, height: 36)
-                .background(Palette.action.opacity(0.12), in: .rect(cornerRadius: 10))
+                .pillBack(in: .rect(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.mealName(meal.words)).textRole(.headline).foregroundStyle(Palette.ink)
                 Text(when + " · " + Words.mealState(meal, reading: reading))

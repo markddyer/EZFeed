@@ -166,4 +166,15 @@ does since 9 Dec 2026.
 **Priority:** P3
 **Depends on:** The owner's use of the recipe packet search.
 
+### More BBC Good Food lists when the three run dry
+
+**What:** Add more of the site's own lists to `SiteIdeas.lists` (N17), or read each list's next pages.
+
+**Why:** The phone reads three lists of about 65 recipes in all and keeps 3 a week. After about 5 months they may give
+nothing new. Then "New this week" shows no BBC Good Food idea and says nothing.
+
+**Effort:** S / S
+**Priority:** P3
+**Depends on:** The owner's use of the BBC Good Food ideas.
+
 ## Completed

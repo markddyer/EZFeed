@@ -7,7 +7,7 @@ extension AppModel {
     /// E14: pages shared from Safari, copied at the next open, or at once when the app is already on screen (the Share
     /// tap is the owner's tap, E19). A file is removed once its copy is saved or it can never become one; a page that
     /// waits for signal, or that cannot be read yet, stays for the next open. A page that made no recipe leaves a note
-    /// in the Food tab with its message. Sample mode reads no shared folder unless a test gives one.
+    /// in Recipes with its message. Sample mode reads no shared folder unless a test gives one.
     func importSharedPages(in given: URL? = nil) async {
         guard storeState == .open, !importingShared else { return }
         guard let folder = given ?? (launch.isSample ? nil : SharedPage.folder()) else {

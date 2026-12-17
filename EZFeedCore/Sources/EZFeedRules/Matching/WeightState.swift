@@ -14,6 +14,11 @@ public enum WeightState: String, Sendable, Codable, CaseIterable {
     case ediblePart
 }
 
+/// DR-36 (R4): why a counted weight differs from the line's own weight, in one word: "246 g drained".
+public enum CountedAs: String, Sendable, Equatable, CaseIterable {
+    case drained, peeled, trimmed, cooked, dry, cube
+}
+
 public enum Yields {
     /// E55: cooked weight from 1 g of the dry food. Build step 4's figures (rice from E55; pasta, couscous and
     /// pulses from usual cooking yields).
@@ -23,6 +28,19 @@ public enum Yields {
         "quinoa": 2.5, "rigatoni": 2.4, "farfalle": 2.4, "conchiglie": 2.4, "orzo": 2.4, "pappardelle": 2.4,
         "fettuccine": 2.4,
     ]
+
+    /// Beans that are a fresh vegetable, not a dried pulse. Accuracy test, 14 December 2026: "100g green beans" with
+    /// the food "Beans, green, boiled" was counted as 250 g.
+    static let freshBeans: Set<String> = ["green", "runner", "french", "broad", "fine", "string", "dwarf", "flat",
+                                          "edamame", "sprouts", "beansprouts", "baked"]
+
+    /// E55: the cooked weight from 1 g of a dried food named in these words; nil for any other food. Never for fresh
+    /// beans, and never for a food called fresh ("fresh egg noodles").
+    public static func dryYield(_ names: Set<String>) -> Double? {
+        guard !names.contains("fresh") else { return nil }
+        if names.contains("beans"), !names.isDisjoint(with: freshBeans) { return nil }
+        return dryGoods.filter { names.contains($0.key) }.min { $0.key < $1.key }?.value
+    }
 
     /// E55: a tin's drained weight, as a share of the tin (beans, pulses and vegetables in water).
     public static let drainedShare = 0.6
@@ -60,18 +78,47 @@ public enum Yields {
         let cookedWords = ["boiled", "cooked", "baked", "fried", "grilled", "roasted", "roast", "stewed", "steamed",
                            "microwaved", "poached", "braised", "casseroled", "toasted", "stir"]
         if cookedWords.contains(where: words.contains) { return .cooked }
-        let isDryGood = dryGoods.keys.contains(where: words.contains)
+        let isDryGood = dryYield(words) != nil
         if words.contains("dried") || words.contains("dry") || (isDryGood && words.contains("raw")) { return .dry }
         if words.contains("canned") || words.contains("tinned") { return .asBought }
         return .raw
     }
 
+    /// Foods whose inedible part is cut off, not peeled off (DR-36's word).
+    static let trimmedNotPeeled: Set<String> = ["pepper", "peppers", "leek", "leeks", "apple", "apples"]
+
     /// E55: grams stated in one state, as grams of a food whose figures are for another state.
+    /// N21 (R7): `saysTin` is true only when the line itself says tin, can or jar; only then is a weight drained.
     public static func convert(_ grams: Double, from line: WeightState, to food: WeightState,
-                               words: String) -> Double {
+                               words: String, saysTin: Bool) -> Double {
+        grams * route(from: line, to: food, words: words, saysTin: saysTin).factor
+    }
+
+    /// E55, N21: the line's grams as the chosen food counts them, and DR-36's word for why they differ. Made-up
+    /// stock counts as its cube.
+    public static func counted(_ grams: Double, line: IngredientLine, state: WeightState,
+                               foodName: String) -> (grams: Double, how: CountedAs?) {
+        if let cube = stockCubeGrams(line: line, stated: grams, foodName: foodName) { return (cube, .cube) }
+        // The line's food words leave out "fresh"; the dried-goods rule needs it ("250g fresh egg noodles").
+        let fresh = CoFIDTable.fold(line.text).split { !$0.isLetter }.contains("fresh")
+        let route = route(from: state, to: Self.state(ofFoodNamed: foodName),
+                          words: line.foodWords + (fresh ? " fresh" : ""), saysTin: line.saysTin, foodName: foodName)
+        return (grams * route.factor, route.how)
+    }
+
+    /// `foodName`: the chosen food. A peel or a stalk comes off only when the chosen food is that item: "salt and
+    /// freshly ground black pepper" with the food "Salt" is not a pepper to trim (accuracy test, 14 December 2026:
+    /// the pinch of salt lost 15%).
+    private static func route(from line: WeightState, to food: WeightState, words: String,
+                              saysTin: Bool, foodName: String? = nil) -> (factor: Double, how: CountedAs?) {
         let names = Set(CoFIDTable.fold(words).split { !$0.isLetter }.map(String.init))
-        let yield = dryGoods.first { names.contains($0.key) }?.value
-        let edible = edibleShare.first { names.contains($0.key) }?.value ?? 1
+        let foodWords = foodName.map { CoFIDTable.fold($0).split { !$0.isLetter }.map(String.init).filter { $0.count >= 4 } }
+        let yield = dryYield(names)
+        let part = edibleShare.filter { item in
+            names.contains(item.key)
+                && (foodWords?.contains { $0.hasPrefix(item.key) || item.key.hasPrefix($0) } ?? true)
+        }.min { $0.key < $1.key }
+        let edible = part?.value ?? 1
         let tinned = tinnedGoods.contains(where: names.contains)
         let drained = drainedShares.first { names.contains($0.key) }?.value ?? drainedShare
         // For dried goods CoFID's "raw" is the dry food, and rice or pasta "as bought" is dry.
@@ -79,16 +126,18 @@ public enum Yields {
         if yield != nil, line == .raw || (line == .asBought && !tinned) { from = .dry }
         let to = food == .raw && yield != nil ? .dry : food
         switch (from, to) {
-        case _ where from == to: return grams
-        case (.dry, .cooked): return grams * (yield ?? 1)
-        case (.cooked, .dry): return grams / (yield ?? 1)
-        // A tin's drained contents are cooked already.
-        case (.asBought, .drained), (.asBought, .cooked): return grams * drained
-        case (.drained, .cooked), (.cooked, .drained): return grams
-        case (.drained, .asBought): return grams / drained
-        case (.asBought, .raw), (.asBought, .ediblePart): return grams * edible
-        case (.raw, .asBought), (.ediblePart, .asBought): return grams / edible
-        default: return grams
+        case _ where from == to: return (1, nil)
+        case (.dry, .cooked): return yield.map { ($0, .cooked) } ?? (1, nil)
+        case (.cooked, .dry): return yield.map { (1 / $0, .dry) } ?? (1, nil)
+        // A tin's drained contents are cooked already. N21: never on the AI's word "as bought" alone.
+        case (.asBought, .drained), (.asBought, .cooked): return saysTin ? (drained, .drained) : (1, nil)
+        case (.drained, .cooked), (.cooked, .drained): return (1, nil)
+        case (.drained, .asBought): return (1 / drained, nil)
+        case (.asBought, .raw), (.asBought, .ediblePart):
+            guard let part, part.value != 1 else { return (1, nil) }
+            return (part.value, trimmedNotPeeled.contains(part.key) ? .trimmed : .peeled)
+        case (.raw, .asBought), (.ediblePart, .asBought): return (1 / edible, nil)
+        default: return (1, nil)
         }
     }
 

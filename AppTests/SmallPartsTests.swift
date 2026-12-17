@@ -101,64 +101,24 @@ struct UseCheckTests {
     }
 }
 
-/// DR-8, DR-21, Design T4: the Today layout follows the window and the fold, never the hinge angle. Sizes from
+/// DR-8, DR-21, Design T4: every tab's layout follows the window and the fold, never the hinge angle. Sizes from
 /// ~/.claude/reference/iphone-duo.md section 9.
 struct DuoShapeTests {
     @Test func dr21_closedAndSideBySideAreOneColumn() {
-        #expect(TodayView.shape(size: CGSize(width: 382, height: 678), fold: nil) == .closed)
-        #expect(TodayView.shape(size: CGSize(width: 385, height: 669), fold: nil) == .closed)
-        #expect(TodayView.shape(size: CGSize(width: 678, height: 466), fold: nil) == .closed)
+        #expect(DuoShape.of(size: CGSize(width: 382, height: 678), fold: nil) == .closed)
+        #expect(DuoShape.of(size: CGSize(width: 385, height: 669), fold: nil) == .closed)
+        #expect(DuoShape.of(size: CGSize(width: 678, height: 466), fold: nil) == .closed)
     }
 
     @Test func dr8_openFlatAndBookAreTwoHalves() {
-        #expect(TodayView.shape(size: CGSize(width: 951, height: 669), fold: nil) == .open)
+        #expect(DuoShape.of(size: CGSize(width: 951, height: 669), fold: nil) == .open)
         let book = CGRect(x: 455.5, y: 0, width: 40, height: 669)
-        #expect(TodayView.shape(size: CGSize(width: 951, height: 669), fold: book) == .open)
+        #expect(DuoShape.of(size: CGSize(width: 951, height: 669), fold: book) == .open)
     }
 
     @Test func dr21_laptopReadsAboveTheFoldAndTapsBelow() {
         let laptop = CGRect(x: 0, y: 373.5, width: 669, height: 40)
-        #expect(TodayView.shape(size: CGSize(width: 669, height: 951), fold: laptop) == .laptop(laptop))
-    }
-}
-
-/// DR-17, DR-19: the colours follow the time of day, on every screen.
-struct DayColoursTests {
-    private func colours(_ hour: Int, _ minute: Int = 0) throws -> DayColours {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "Europe/London"))
-        let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 8, hour: hour, minute: minute)))
-        return .at(date, calendar: calendar)
-    }
-
-    @Test func dr19_morningIsBlueAndTheYellowLightGoesFirst() throws {
-        let morning = try colours(8, 30)
-        #expect(morning.page == Palette.pageMorning)
-        #expect(morning.sun == 1 && morning.dawn == 1)
-        // Dim yellow over charcoal is brown (owner, 11 December 2026): it is gone before the blue starts to go.
-        let late = try colours(10, 30)
-        #expect(late.sun == 0 && late.dawn == 1)
-        for hour in [12, 20] {
-            let later = try colours(hour)
-            #expect(later.page == Palette.background)
-            #expect(later.sun == 0 && later.dawn == 0)
-        }
-    }
-
-    /// Owner, 11 December 2026: only Today had the new morning colours; the other screens named the old ones. So no
-    /// screen names the page, box or quiet text colour itself.
-    @Test func dr19_noScreenNamesItsOwnPageOrBoxColour() throws {
-        let app = projectRoot.appending(path: "App")
-        let files = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
-            .compactMap { $0 as? URL }
-            .filter { $0.pathExtension == "swift" && !["Design", "Dev"].contains($0.deletingLastPathComponent().lastPathComponent) }
-        #expect(files.count > 40)
-        for file in files {
-            let text = try String(contentsOf: file, encoding: .utf8)
-            for old in ["Palette.background", "Palette.surface", "foregroundStyle(Palette.secondary"] {
-                #expect(!text.contains(old), "\(file.lastPathComponent): \(old)")
-            }
-        }
+        #expect(DuoShape.of(size: CGSize(width: 669, height: 951), fold: laptop) == .laptop(laptop))
     }
 }
 

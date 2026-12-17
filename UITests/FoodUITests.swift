@@ -8,8 +8,12 @@ final class FoodUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app.launchArguments = ["-sampleData", "day", "-openScreen", "food", "-clock", "2026-12-08T12:30"]
+        app.launchArguments = ["-sampleData", "day", "-openScreen", "recipes", "-clock", "2026-12-08T12:30"]
         app.launch()
+        // DR-39: My foods opens from the Recipes tab, under "My recipes".
+        XCTAssertTrue(row("My foods").waitForExistence(timeout: 15))
+        for _ in 0..<8 where !row("My foods").isHittable { app.swipeUp(velocity: .slow) }
+        row("My foods").tap()
     }
 
     private func row(_ name: String) -> XCUIElement {

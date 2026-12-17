@@ -7,12 +7,19 @@ a working engineer: ask him questions in plain words (global rules).
 
 **Current step:** build steps 1 and 2 done; the owner's Apple and Anthropic set-up done 9 Dec 2026.
 Step 3 (barcode and label photo) built on 9 Dec 2026; its phone checks are left. Step 4 (recipe copy) built on 9 Dec
-2026; the paid accuracy test passed, last on 10 Dec 2026 (baseline in `docs/eval.md`); the phone checks are left. Step
+2026; the paid accuracy test passed, last on 14 Dec 2026 (baseline in `docs/eval.md`); the phone checks are left. Step
 5 (week plan and shopping list) built on 10 Dec 2026; its phone checks are left. Step 6 (typed meals and fridge photo)
 built on 10 Dec 2026, checked with recorded answers only; its phone checks are left. Step 7 (weekly recipe hunt) built
 on 10 Dec 2026; the owner turned the hunt on on 11 Dec 2026 (first timed run 13 Dec, 16:00). It is the last build step in
 the plan. Design T16 (compare with the approved pictures) done on 11 Dec 2026; the owner said it looks right on the phone.
-History and progress: `docs/status.md`.
+Five tabs (DR-31, the owner's choice A) built on 11 Dec 2026; the same day the time-of-day colours came back, the
+recipes show their own photos (DR-32) and "New this week" shows only whole cards (DR-33).
+The app review of 14 December 2026 (`docs/reviews/2026-12-14-app-review.md`, R1 to R26; the plan's "Changes after the
+owner's review") was built the same day: N17 to N21, DR-35 to DR-43, E62, E63, DX19. The same day the look changed again with the owner, by
+eye: real-looking stone and food on every page (DR-41, DR-42) and frosted boxes (DR-44). The plates for Eat's card
+(DR-43) are not made yet: the card shows the emoji. Also that day, from the owner's phone: no band behind pinned
+buttons (DR-45) and a light or dark choice in Me > Settings (DR-46).
+The phone checks left for steps 3 to 7: `docs/phone-checks.md`. History and progress: `docs/status.md`.
 
 ## Read first
 
@@ -46,11 +53,30 @@ History and progress: `docs/status.md`.
   request shapes and answer checks).
 - `App/`: the app. `App/Design/` (colours, type), `App/AI/` (models, App Attest; the AI gateway from step 3),
   `App/Dev/` (EZFeedDev only: sample flags, the styles page).
-- `App/Screens/` (Today, Week, Food, Me, Check and log, Type it, first run, the plan's parts, Swap, shopping list;
-  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (makes, changes and saves the week's plan;
+- Five tabs (DR-31), one job each: Eat, Today, Plan, Shopping, Recipes. Me opens from Today; "My foods" opens from
+  Recipes, and Me has "Food rules" (both lists, DR-39). Today's arrows show the 6 days before (DR-40); Plan has no
+  "Last week". The colours follow the time of day (DR-32), set once by `followsTheDay` (`App/Design/Place.swift`); a
+  screen never names a page or box colour. Food pictures: `App/Design/FoodPicture.swift`.
+- The page is a stone worktop (DR-41): `App/Design/Worktop.swift` draws a photograph of stone (`WorktopStone`) and
+  three tiles of grain (`WorktopGrain`) in every `dayPage()`. Food lies on it (DR-42; `Strewn`, `FoodOnStone`): a group
+  in the screen's top right corner, a group in the bottom left corner and small bits, for morning, midday and evening,
+  each with a dark-room picture for dark mode ("lay-<time>-top", "lay-<time>-corner", "lay-<time>-crumbs-1" to "-8").
+  Words never stand on food: every word with a `textRole` on the bare page tells the page where it stands. Boxes are
+  frosted glass (DR-44; `BoxBack`, `surface()`). `tools/worktop/README.md` says how to make every picture; run the look
+  tests (`PlaceTests`, `WorktopPictureTests`) after any change. Eat's plates (`PlatePictures`, DR-43, "plate-<kind>")
+  show only when their pictures are in `Assets.xcassets`.
+- Pinned bottom buttons have nothing behind them (DR-45): `pinnedBottom()` or a bar in `safeAreaInset(edge: .bottom)`,
+  never with `.background(.page)`. The page's rows fade out above them (`fadesAtFoot()`, `FootFade`; `PageColumn` does
+  it by itself). Mark the buttons with `pinnedBand()`. Light or dark (DR-46): `Appearance` (`App/Design/Appearance.swift`),
+  kept on the phone with `@AppStorage`, set for the whole app in `RootView`, chosen in Me > Settings.
+- `App/Screens/` (`EatView`, `TodayView`, `PlanView`, `ShoppingView`, `RecipesView`, `MeView`, `MyFoodsView`; `DayParts`
+  holds the rings and lists; Check and log, Type it, first run, the plan's parts, Swap;
+  `Words.swift` and `PlanWords.swift` hold the screen words), `App/Week/` (`EatNow`: which meal Eat shows; makes, changes and saves the week's plan;
   cooked batches; shopping list; the Planner's rules are in `EZFeedRules/Planner/`), `App/Store/` (SwiftData
   records), `App/Meals/` (typed meals, also waiting ones; the fridge photo), `App/Hunt/` (the weekly
-  hunt's key, requests, reader and screens), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
+  hunt's key, requests, reader and screens; `SiteIdeasReader.swift`: the phone finds BBC Good Food ideas with no AI,
+  N17, rules in `EZFeedAI/SiteIdeas.swift`), `App/Recipes/` (a recipe's page and actions; `Servings.swift`: amounts
+  in servings, DR-37; `RecipeSort.swift`: the sort and the lazy score's words, DR-35), `App/Health/` (read only), `App/Me/` (reminders, expiry line, use check).
 - `AppTests/`: app tests in the simulator. `UITests/`: tap-through tests. `Schema/ezfeed-schema.json`: every stored
   field (add only, E26; a test checks it). `tools/`: doctor, show-screen, hunt and eval. `Config/`: build settings.
 - `project.yml`: XcodeGen. Never hand-edit `EZFeed.xcodeproj` (it is generated and gitignored).
@@ -75,11 +101,13 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   only: `-only-testing:EZFeedUITests`).
 - A test build says a new `EZFeedRules` name does not exist, but `swift test` passes: an old module from a generic
   build is in the way. Delete `build/dd/Build/Products/Debug-iphonesimulator/EZFeedRules.swiftmodule` and build again.
-- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <today|week|food|me|styles|aiUse|recipe> [flags]`. Flags:
+- Screens with made-up data (EZFeedDev only): `tools/show-screen.sh <eat|today|plan|shopping|recipes|me|styles|aiUse|recipe>
+  [flags]`. Plan, shopping, recipes and recipe start with the made-up week. Flags:
   `-sampleData day|week|empty|kitchen`, `-aiRecorded`, `-clock 2026-12-08T08:30`. Settings: `EZFEED_LOOK=dark`,
   `EZFEED_TEXT=accessibility-extra-extra-extra-large`, `EZFEED_DISPLAY=inner`, `EZFEED_SIM="iPhone 18 Pro"`. The
   default simulator is the iPhone Duo, closed (outer screen). A bad flag prints `SAMPLE_FLAG_BAD` and its fix. In zsh
-  pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`).
+  pass flags as an array (`ARGS=(...)`, then `"${ARGS[@]}"`). `EZFEED_DISPLAY=inner` needs the simulator open first
+  (Device Hub's "Open" button; no command opens the hinge): a closed one prints `SHOW_SCREEN_CLOSED` (DX19).
 - Tests: narrow while working, the full set before a push, and always say which you ran (global rules). The full
   set today: core tests plus app tests.
 - Real phone (EZFeed Dev on the owner's Duo since 9 Dec 2026; `xcrun devicectl list devices` gives the device id):
@@ -132,7 +160,7 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
   | `AI_BUDGET` | spend limit or credit balance words | AI paused until the date given (else the 1st) |
   | `AI_BUSY` | 429/529, or 500 | waits 30 s, 2 min, 10 min, then the N12 row |
   | `AI_BAD_ANSWER` | refused, cut off, unreadable, or 400/404/413 | nothing saved; look at the prompt if it repeats |
-  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved |
+  | `AI_CHECK_FAILED` | the answer failed `EZFeedAI`'s checks | nothing saved; a label photo: "Can't read the label." (DR-34) |
   | `AI_NO_DEV_KEY` | simulator with no `CLAUDE_DEV_API_KEY` | add it to `Config/Local.xcconfig` |
 - `-aiRecorded` (EZFeedDev only): recorded answers instead of Claude, no cost (`App/Dev/RecordedAI.swift`). With
   `-sampleData kitchen` it runs the first-day kitchen list (Design T7; `UITests/KitchenUITests`).
@@ -141,7 +169,9 @@ tools/show-screen.sh today                       # builds EZFeedDev, saves build
 ## Toolchain
 
 Xcode 27.2, the iOS 27.1 SDK or later, Swift 6.4, XcodeGen, gitleaks (`brew install xcodegen gitleaks`). CI runs on
-GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository).
+GitHub's own Linux and `xcode-27` machines only: never a runner on the owner's Mac (public repository). The tests run
+once for each push: on a pull request, and on `main`; a branch with no pull request runs only the commit guard (DX19).
+Two machines share the app tests, and a failed tap test gets one second try; a warning on the run names it (DX20).
 
 ## Rule IDs in code (DX10)
 

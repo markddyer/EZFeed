@@ -246,7 +246,8 @@ struct ClaudeTransport: AITransport {
     var servings: Double
     @Guide(description: "Minutes of active work, not waiting")
     var handsOnMinutes: Double
-    @Guide(description: "Pans, bowls, boards and tools to wash up")
+    // N18 (R13): the same words as the recipe check's instructions (`RecipeCheck`): no cutlery, knife or board.
+    @Guide(description: "Pans, pots, trays, bowls and machines to wash up; never cutlery, a knife or a board")
     var washingUpItems: Int
     var freezesWell: Bool
     var fixes: [RecipeFixShape]

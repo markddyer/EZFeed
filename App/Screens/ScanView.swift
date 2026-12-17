@@ -16,6 +16,8 @@ struct ScanView: View {
         case ingredientsPhoto(barcode: String?, nutrition: Data)
         case reading
         case later
+        /// DR-34: the AI found no values, or 3 tries failed.
+        case cantRead(barcode: String?)
         /// Saved in My foods; nothing logged. `already`: it was in My foods before this scan.
         case saved(Food, already: Bool)
         case check(Food)
@@ -32,9 +34,23 @@ struct ScanView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var step = Step.scanning
+    @State private var step: Step
     @State private var camera = CameraGate.state
     @State private var opened = Date()
+    /// DR-34: a label photographed again; its new photos replace the old ones, so it is never saved twice.
+    @State private var retake: FoodRecord?
+    private let startedAsRetake: Bool
+
+    /// `retake`: "Photograph again" on a label that can't be read; the camera opens at once.
+    init(retake: FoodRecord? = nil) {
+        _retake = State(initialValue: retake)
+        _step = State(initialValue: retake.map { .nutritionPhoto(barcode: Self.barcode(of: $0)) } ?? .scanning)
+        startedAsRetake = retake != nil
+    }
+
+    private static func barcode(of record: FoodRecord) -> String? {
+        record.refKind == "packet" ? record.refValue : nil
+    }
 
     var body: some View {
         NavigationStack {
@@ -76,11 +92,15 @@ struct ScanView: View {
                 }
             case .nutritionPhoto(let barcode):
                 labelPhoto(back: "Back") { image in
-                    guard let image, let data = PhotoResize.jpeg(image) else {
-                        step = .scanning
-                        return
+                    guard let image else { return startedAsRetake ? dismiss() : (step = .scanning) }
+                    step = .looking
+                    Task {
+                        guard let data = await LabelPhoto.jpeg(image) else {
+                            step = .nutritionPhoto(barcode: barcode)
+                            return
+                        }
+                        step = .askIngredients(barcode: barcode, nutrition: data)
                     }
-                    step = .askIngredients(barcode: barcode, nutrition: data)
                 }
             case .askIngredients(let barcode, let nutrition):
                 choices(ScreenLines.ingredients) {
@@ -91,12 +111,24 @@ struct ScanView: View {
                 }
             case .ingredientsPhoto(let barcode, let nutrition):
                 labelPhoto(back: "Skip") { image in
-                    read(barcode: barcode, nutrition: nutrition, ingredients: image.flatMap { PhotoResize.jpeg($0) })
+                    step = .reading
+                    Task {
+                        var ingredients: Data?
+                        if let image { ingredients = await LabelPhoto.jpeg(image) }
+                        read(barcode: barcode, nutrition: nutrition, ingredients: ingredients)
+                    }
                 }
             case .later:
                 choices(ScreenLines.readingLater) {
                     Button("Done") { dismiss() }
                         .buttonStyle(FilledButtonStyle())
+                }
+            case .cantRead(let barcode):
+                choices(ScreenLines.cantReadLabel) {
+                    Button("Photograph again") { step = .nutritionPhoto(barcode: barcode) }
+                        .buttonStyle(FilledButtonStyle())
+                    Button("Done") { dismiss() }
+                        .buttonStyle(OutlinedButtonStyle())
                 }
             case .saved(let food, let already):
                 saved(food, already: already)
@@ -184,9 +216,12 @@ struct ScanView: View {
     private func read(barcode: String?, nutrition: Data, ingredients: Data?) {
         step = .reading
         Task {
-            switch await model.readLabel(barcode: barcode, photo: nutrition, ingredients: ingredients) {
+            switch await model.readLabel(barcode: barcode, photo: nutrition, ingredients: ingredients, into: retake) {
             case .read(let record): step = .saved(record.food, already: false)
             case .later: step = .later
+            case .unreadable(let record):
+                retake = record
+                step = .cantRead(barcode: barcode)
             }
         }
     }

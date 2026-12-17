@@ -36,21 +36,44 @@ extension Words {
 
     static func weekName(_ monday: FoodDay, today: FoodDay) -> String { monday > today ? "Next week" : "This week" }
 
+    /// The Plan tab's line: "7 to 13 December"; from Sunday evening "Next week · 14 to 20 December" (E59).
+    static func planWeek(_ monday: FoodDay, today: FoodDay, calendar: Calendar) -> String {
+        let line = week(monday, today: today, calendar: calendar)
+        return monday > today ? line : line.replacing("\(weekName(monday, today: today)) · ", with: "")
+    }
+
+    // MARK: Eat (DR-31)
+
+    /// What stands after a name's first comma: "Yogurt, Greek style, plain" -> "Greek style, plain".
+    static func restOfName(_ name: String) -> String? {
+        let parts = name.split(separator: ",", maxSplits: 1)
+        guard parts.count == 2 else { return nil }
+        return parts[1].trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The rest of a planned meal: "300 g with 60 g wholemeal roll"; a recipe is in servings (DR-37).
+    static func with(_ amount: String, _ others: [(name: String, amount: String)]) -> String {
+        amount + " with " + others.map { "\($0.amount) \(few($0.name).lowercased())" }.joined(separator: ", ")
+    }
+
+    /// "2 of 4 · from the fridge", "cook for 4".
+    static func portionFrom(_ source: PortionSource) -> String? {
+        switch source {
+        case .fridge(let portion, let count, _), .frozen(let portion, let count, _):
+            from(source).map { "\(portion) of \(count) · \($0)" }
+        case .cook, .single, .waiting: from(source)
+        }
+    }
+
+    /// "150 g · 180 kcal · 10 g protein"; a recipe: "1 serving · 264 kcal · 15 g protein" (DR-37).
+    static func gives(amount: String?, kcal: Double?, protein: Double?) -> String {
+        [amount, kcal.map { "\(number($0)) kcal" }, protein.map { "\(number($0)) g protein" }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
     // MARK: The plan against the targets (DR-3, N15)
 
     static func meets(_ report: PlanReport) -> String { "Meets \(report.met) of \(report.targets.count) targets" }
-
-    /// "Low: iron, folate", at most 3 names.
-    static func lowInPlan(_ report: PlanReport) -> String? {
-        let names = report.low.prefix(3).map { name($0.nutrient).lowercased().replacing("vitamin b", with: "vitamin B")
-            .replacing("vitamin c", with: "vitamin C") }
-        return names.isEmpty ? nil : "Low: " + names.joined(separator: ", ")
-    }
-
-    /// N15: "Iron: 80% this week" or "Iron: 80% (some data missing)".
-    static func underTarget(_ target: PlanReport.Target) -> String {
-        "\(name(target.nutrient)): \(percent(target.share)) " + (target.someMissing ? "(some data missing)" : "this week")
-    }
 
     static func percent(_ share: Double) -> String { "\(number((share * 100).rounded(.down)))%" }
 
@@ -68,6 +91,12 @@ extension Words {
         case .liver, .oilyFish: "other foods"
         }
         return "Under \(number(note.neededKcal)) kcal: too few \(foods)"
+    }
+
+    /// A meal's foods in one line, the main one first: "Red lentil soup, wholemeal roll".
+    static func foods(_ names: [String]) -> String {
+        let rest = names.dropFirst().map { few($0, 2).lowercased() }
+        return ([names.first.map(short) ?? ""] + rest).joined(separator: ", ")
     }
 
     // MARK: Portions (N6)
@@ -186,7 +215,8 @@ extension Words {
 
     // MARK: Shopping (N14)
 
-    static func shoppingList(_ count: Int) -> String { count == 0 ? "Shopping list" : "Shopping list (\(count))" }
+    /// The Shopping tab's line: "11 to buy".
+    static func toBuy(_ count: Int) -> String { "\(count) to buy" }
 
     static func aisle(_ aisle: Aisle) -> String {
         switch aisle {
@@ -206,6 +236,12 @@ extension Words {
         if let line = item.line { return line }
         guard item.grams > 0 else { return short(item.name) }
         return "\(short(item.name)) \(grams(item.grams))" + (item.isCooked ? " cooked" : "")
+    }
+
+    /// The same in two parts for a row: the food, then its amount at the end of the line.
+    static func shoppingRow(_ item: ShoppingItem) -> (name: String, amount: String) {
+        if let line = item.line { return (line, "") }
+        return (short(item.name), item.grams > 0 ? grams(item.grams) + (item.isCooked ? " cooked" : "") : "")
     }
 
     static func addedToReminders(_ count: Int) -> String {
@@ -244,7 +280,7 @@ extension ScreenLines {
     static let newPlan = "New plan"
     static let planning = "Planning..."
     static let bestSoFar = "Best plan so far"
-    static let todaysPlan = "Today's plan"
+    static let someMissing = "Some data missing"
     static let pickFromMine = "Pick from my foods"
     static let swap = "Swap"
     static let nothingToSwap = "Nothing else fits."
@@ -257,19 +293,17 @@ extension ScreenLines {
     static let binnedIt = "Done"
     static let addToWeek = "Add to this week"
     static let cookToday = "Cook today"
-    static let shopping = "Shopping list"
     static let nothingToBuy = "Nothing to buy: no plan."
     static let gotEverything = "You have everything."
     static let staple = "Staple"
     static let staples = "Staples"
     static let toReminders = "Add to Reminders"
     static let share = "Share"
-    static let lastWeek = "Last week"
     static let wouldHelp = "These would help:"
     static let remindersOff = "Reminders off. Use Share."
 
-    static let planLines = [makePlan, newPlan, planning, bestSoFar, todaysPlan, pickFromMine, swap, nothingToSwap,
+    static let planLines = [makePlan, newPlan, planning, bestSoFar, someMissing, pickFromMine, swap, nothingToSwap,
                             noMealFits, nothingPlanned, cookedIt, notCooked, frozeThem, movedIt, binnedIt, addToWeek,
-                            cookToday, shopping, nothingToBuy, gotEverything, staple, staples, toReminders, share,
-                            lastWeek, wouldHelp, remindersOff]
+                            cookToday, nothingToBuy, gotEverything, staple, staples, toReminders, share,
+                            wouldHelp, remindersOff]
 }

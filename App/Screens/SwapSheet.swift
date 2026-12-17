@@ -67,12 +67,13 @@ struct SwapChoice: Identifiable {
 
 /// A food with its amount and what it adds; in "Pick from my foods", the rule that stops it.
 struct SwapChoiceRow: View {
+    @Environment(AppModel.self) private var model
     let food: PlanFood
     let blocked: PlanBreak?
 
     var body: some View {
         HStack(spacing: 12) {
-            FoodThumb(name: food.food.name)
+            FoodThumb(name: food.food.name, food: food.food.id, group: food.food.group)
             VStack(alignment: .leading, spacing: 2) {
                 Text(Words.short(food.food.name)).textRole(.headline)
                     .foregroundStyle(.quiet(when: blocked != nil, else: Palette.ink))
@@ -87,7 +88,7 @@ struct SwapChoiceRow: View {
     /// "150 g · 180 kcal · 10 g protein".
     private var detail: String {
         let eaten = food.food.per100g.forGrams(food.grams)
-        return [Words.grams(food.grams), eaten[.energyKcal].map { "\(Words.number($0)) kcal" },
+        return [model.amount(food.grams, of: food.food.id), eaten[.energyKcal].map { "\(Words.number($0)) kcal" },
                 eaten[.proteinG].map { "\(Words.number($0)) g protein" }].compactMap { $0 }.joined(separator: " · ")
     }
 }

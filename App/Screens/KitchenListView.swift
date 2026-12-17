@@ -84,7 +84,7 @@ struct KitchenListView: View {
         case .ready:
             VStack(alignment: .leading, spacing: 12) {
                 Text(Words.libraryReady(model.myFoods.count)).textRole(.answer).foregroundStyle(Palette.ink)
-                Button("Open Today") { model.finishKitchenStep() }
+                Button("Done") { model.finishKitchenStep() }
                     .buttonStyle(FilledButtonStyle())
             }
             .padding(16)
@@ -103,7 +103,7 @@ struct KitchenListView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: unticked.contains(find.id) ? "circle" : "checkmark.circle.fill")
-                            .foregroundStyle(.quiet(when: unticked.contains(find.id), else: Palette.action))
+                            .foregroundStyle(.quiet(when: unticked.contains(find.id), else: Palette.link))
                         FoodRow(food: find.food, detail: find.grams.map { Words.grams($0) })
                     }
                 }
@@ -112,14 +112,15 @@ struct KitchenListView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .fadesAtFoot()  // DR-45: no band behind "Add"
         .safeAreaInset(edge: .bottom) {
             Button("Add") {
                 model.addKitchenFoods(finds.filter { !unticked.contains($0.id) })
                 step = .scan
             }
             .buttonStyle(FilledButtonStyle())
+            .pinnedBand()  // DR-42: the corner's food lies above it
             .padding(16)
-            .background(.page)
         }
     }
 

@@ -2,6 +2,201 @@
 
 Newest first. Each entry: what was built, how it was checked, what is left.
 
+## 16 December 2026: two machines for the online app tests, one second try for a tap test (DX20)
+
+GitHub's app tests failed on 14 December with nothing wrong in the app. GitHub's machine stopped for about 3 minutes
+in the middle of one tap test, and then the run reached its 35 minutes. A good run already needed about 32.
+
+Built:
+- Two machines share the app tests, about 20 minutes each (an estimate from the last run). No test was left out.
+- `tools/ci/tap-tests.py`: a tap test with no pass gets one second try, and the run's page shows a warning with its
+  name. Xcode's own second try leaves out a test that went over its time. The app tests get no second try.
+
+Checked: with made-up tests that fail once, freeze once and always fail, the first two pass on the second try and the
+third fails the run. The full tests pass with the new steps (core 278; app 223 in 30 suites, 2 skipped; 28 tap-through
+tests, 13 + 15, no second try), and EZFeed builds. The app's code did not change.
+
+Not checked: the run on GitHub.
+
+## 14 December 2026, evening: no band behind pinned buttons (DR-45), light or dark (DR-46)
+
+The owner looked at the build on the phone and asked for two changes. On the open phone the plain band behind "Log
+food" ended in the middle of the screen as a hard line. And the owner wants to choose light or dark.
+
+Built:
+- **No band (DR-45).** Buttons pinned at the bottom of a page have nothing behind them: the stone shows there. The
+  page's rows fade out over the 28 points above the buttons, and at the screen's bottom edge when nothing is pinned
+  (`FootFade`, `fadesAtFoot()`). This is on every screen and sheet: 8 bars lost their band. The corner's food lies
+  above the pinned buttons, no small bit lies under them, and a word's plate fades with its word.
+- **Light or dark (DR-46).** Me > Settings > "Appearance": "Auto" (the start), "Light", "Dark". The phone keeps the
+  choice; the stored data did not change. The share sheet still follows the phone.
+
+Checked: the full tests pass (core 278; app 223 in 30 suites; 28 tap-through tests). By eye in the simulator: the five
+tabs, a recipe's page and two sheets, phone closed and open, light and dark, and very large text. "Dark", "Light" and
+"Auto" each change the whole app.
+
+Not checked: how smooth the scroll is on the phone. Each scrolling page is now drawn through a mask, which costs a
+little; the simulator cannot show this (`docs/phone-checks.md`).
+
+On the owner's Duo (EZFeed Dev) since 14 December 2026, 18:20: build `b1ffd17`. It started, the log said
+`ai: attest ok`, and it kept running. The owner looked at it on the phone the same evening and said it looks right. The two checks in
+`docs/phone-checks.md` (DR-45, DR-46) stay open: he did not say which parts he tried.
+
+On GitHub since 14 December 2026, late evening (the owner's yes): the branch `focused-screens`, pull request 2, with
+all the work up to here. Before the send: no secrets in the 25 new commits (gitleaks), no place or camera data in the
+new pictures, and no file on the accuracy test's list changed after its baseline. GitHub's tests were running when
+this was written. The pull request is not merged.
+
+## 14 December 2026: the review's changes, R1 to R26
+
+The owner read the app review (`docs/reviews/2026-12-14-app-review.md`) and chose: BBC Good Food A (the phone finds
+the ideas), the lazy score B, the look B with real-looking pictures and a worktop with texture, and "build all of it".
+The rules are in the plan: "Changes after the owner's review (14 December 2026)".
+
+Built:
+- **BBC Good Food (N17, E62).** Once in each hunt week the phone reads three BBC Good Food list pages and keeps the
+  easiest 3 ideas. No AI, no cost, nothing about the owner sent. Me > Weekly recipes has a "BBC Good Food" switch. The
+  hunt gives at most 3 ideas from one site (`tools/hunt/hunt.py update` done: agent version 6). A page of many recipes
+  says "No recipe on this page." and makes no AI call.
+- **The lazy score (N18, DR-35, E63).** Tonight's work: the minutes, the washing up, the ingredients, plus 1 when one
+  cook gives several meals. Saved recipes got it at once. "My recipes" has a sort: Newest, Laziest, Quickest. A
+  recipe's page shows what makes its score.
+- **Amounts (N19 to N21, DR-36, DR-37).** The phone, not the AI, gives the amount when the page gives none (oil, salt),
+  the weight of a counted food (an onion, an egg), and when to drain. A row says why its weight differs: "drained",
+  "peeled", "cube". A recipe is logged in servings, not grams.
+- **Screens (DR-38 to DR-40).** A recipe's page starts with its ingredients and method; open, they sit side by side.
+  "My foods" is on Recipes. "Food rules" (Never, Not keen on) is in Me. Today's arrows show the 6 days before; Plan's
+  "Last week" is gone. "Log food" has a search box.
+- **The look (DR-41 to DR-44).** A stone worktop under every page: a photograph of stone and three faint tiles.
+  Real-looking food lies on it (DR-42, built 14 December 2026 after four trials that the owner judged by eye): a group
+  in the screen's top right corner, a group in the bottom left corner, and small bits at random, for morning, midday
+  and evening. One window lights it from the top left; the dark page has dark-room pictures with deep shadows. Words
+  never stand on food. Boxes are frosted glass (DR-44, the owner's request of the same day): the stone shows through
+  a little, out of focus. The owner saw 85% and 70% side by side and chose the more see-through one; the app has the
+  box's colour at 75%, the most that keeps the "tap here" words in a box at 4.5 to 1 with food behind. Quiet words
+  are a little darker in light mode: #3A3F52 on the page, #444A5E in a box (was #5C6178). Eat's plates (DR-43) are
+  not made yet.
+- **Tools (DX19).** The online tests run once for each push. The tap test that failed now and then (undo after a swipe)
+  passed 5 of 5. The screenshot tool waits for a still screen, and says `SHOW_SCREEN_CLOSED` when the Duo is closed.
+
+The paid accuracy test, 4 runs, US$1.44 in all (the owner's yes: "Go ahead with the paid tests when you need to"):
+- Run 10 passed its figures, but by eye two weights were wrong. "100g green beans" was counted as 250 g (the
+  dried-beans yield). The pinch in "salt and freshly ground black pepper" lost 15% as a trimmed pepper. Both fixed.
+- Run 11: "300 g pack extra fine beans" got no food: the line was still weighed "dry" for its short list. Fixed.
+- Run 12 passed, figures and by eye. Then one hint to the AI still said a board counts as washing up; fixed.
+- Run 13 passed, figures and by eye. It is the baseline: `0b682d4` (`docs/eval.md`).
+
+Checked on the final code (`0b682d4`):
+- All core tests: 278 pass (205 and 73).
+- All app tests: 217 pass in 30 groups. All tap tests: 28 pass, 0 fail (one run, iPhone 18 Pro simulator).
+- By eye, closed Duo: Eat, Today, Plan, Shopping, Recipes, a recipe and Me, each in light and in dark, at morning,
+  midday or evening (14 pictures). The stone shows on each; no words are hard to read.
+- By eye, iPhone 18 Pro simulator: Food rules, Weekly recipes with the BBC Good Food switch, a past day on Today, the
+  search box in Log food, "My foods" and the sort on Recipes, a recipe's ingredients before its figures.
+- By eye, iPhone Duo simulator, the hinge moved while the app ran (closed, half open at 130 degrees, open, closed
+  again; midday, light): the app changes size each time, with no black bars. Open: Today, Eat, Plan, Shopping, Recipes
+  (4 whole cards), Me, and a recipe with its ingredients and method side by side. Xcode's "app-resizability" skill
+  found nothing to change: the launch screen is set, no full-screen key, and no old screen-size code.
+
+Left:
+- The plates for Eat's card (DR-43) are not made: the card shows the emoji. The pictures for the worktop (DR-42)
+  are done; `tools/worktop/README.md` has the steps and the words, and Codex's source pictures are in
+  `Private/worktop/`. The first 25 pictures left the week's Codex figure at 14%; the last 22 took it to 15%.
+- The contrast rule changed with the stone's photograph (DR-41): quiet words 4.5 to 1 on the stone, 3 to 1 on its
+  worst specks. Before: 4.5 to 1 on the tiles' worst point.
+- The new build (`34676df`) is on the owner's Duo since 14 December 2026, 17:48 (EZFeed Dev, the owner's yes): installed,
+  starts and keeps running, `ai: attest ok`, no store error. The owner has not yet looked at it. Its phone checks:
+  `docs/phone-checks.md`, "The review's changes".
+- Nothing is on GitHub: the commits are on the branch `focused-screens` on this Mac (the owner: "save in steps, do
+  not send").
+
+## 11 December 2026: a label that can't be read says so (DR-34)
+
+The owner: a label photo said "Reading later" for hours. The phone's AI log showed 3 reads, each with a name and no
+values, so nothing was saved; after 3 tries the app stopped, but the row kept "Reading later".
+
+Built (owner's choice A):
+- No values found: "Can't read the label." at once, with "Photograph again" and "Done". The same photo is not sent
+  again. A label that used its 3 tries shows the same, and its food page has "Photograph again".
+- "Photograph again" replaces the label's photos; the food is saved once, not twice.
+- No signal uses no try: a label waits for signal as long as it takes.
+- Sharper label photos: the AI package caps a photo at about 1.15 million pixels, and the app already sent about
+  1.08 million. So the phone now keeps only the part with printed words (Apple's Vision, on the phone, free) before
+  it makes the photo smaller.
+
+Checked: label tests (PacketFlowTests, LabelPhotoTests: 20 pass, one with Vision on a drawn table). Left: the owner
+photographs a label on the phone.
+
+Fixed after GitHub's tap-through tests ran out of time (since the time-of-day colours came back): the glow drifts all
+the time, so on GitHub's slower machines the app never went still and a test waited 60 seconds at each tap. Under a
+fixed clock (`-clock`: EZFeedDev's tests and screenshots only) the glow now stands still, as with Reduce Motion. The
+real app is not changed. That was not the whole cause: GitHub's next run still waited 60 seconds at each open menu
+("More", "Share"), so two long tests took 2 to 2.5 minutes, over GitHub's limit of 2 minutes a test. The limit is now
+5 minutes (`.github/workflows/ci.yml`); a test that really hangs still ends there, and the log names it.
+
+## 11 December 2026: the time-of-day colours again, real recipe photos, whole cards (DR-32, DR-33)
+
+The owner, on the phone: a colour for every tab "went a bit overboard"; the new recipes showed made pictures, not their
+own photos; Eat's card split its picture into three; and "New this week" cut off half a card.
+
+Built:
+- The five tabs stay. The colours follow the time of day again: blue mornings, then the day and evening colours, the
+  same on every screen. Eat and Today keep the glow all day.
+- Eat's card has one picture across its top: the recipe's own photo, else the food's picture.
+- A new recipe's card loads the photo from the recipe's page. The phone keeps it in its cache folder (not iCloud).
+- "New this week" shows only whole cards: one on the closed phone (the owner's pick: A, with arrows and dots), two in
+  the laptop pose, four across the open phone. Open, the page is one column: the cards across the top, "My recipes"
+  under them in two columns, one each side of the fold.
+- No stored field changed (`Schema/` is the same).
+
+Checked on this Mac (simulator). Full set after the colours and photos: core tests 189 + 66 pass; app tests 178 pass,
+2 skipped on purpose; tap-through tests 26 pass; the real app version (EZFeed) builds. The card change came after that
+run, so the full set ran again before the push (see the pull request). Looked at in the iPhone Duo simulator: morning,
+midday and evening, light and dark; closed, open, book and laptop poses; the largest text. A test checks every colour
+pair for 4.5 to 1. Fixed after looking: a thin strip of the next card at the page's edge, and a tap test that tapped
+the arrow again while the cards still slid.
+
+Left: the owner looks at it on the phone. The made-up ideas have drawn photos; real ideas load theirs from the web.
+
+Fixed after GitHub's tests failed twice (its test phone is set to the USA, and it is slower):
+- A tap test looked for "08:00"; a US phone writes "8:00 AM". Only the test was wrong.
+- A real fault: a meal logged while the week's first plan was being made (about a second, longer on a slow phone)
+  was planned too, so Plan offered "Swap lunch" for a lunch already eaten. Now that meal is left out. A new test
+  (`dr24_aMealEatenWhileTheWeekIsPlannedIsNotPlanned`) failed before the fix and passes after it.
+
+## 11 December 2026: five tabs, one job each, a colour for each (DR-31)
+
+The owner: the screens are too busy, hard to tell apart, and not colourful enough. I drew three ways; the owner picked A
+(five tabs, strong colour).
+
+Built:
+- Five tabs: Eat (blue, opens first), Today (violet), Plan (teal), Shopping (green), Recipes (pink). Me (slate) is a
+  button on Today; My foods is in Me.
+- Eat shows one meal. Food planned for now comes first, so the idea and the plan no longer give two answers. "Ate it"
+  logs the whole meal. "Something else" has other ideas and the fridge photo. "Log food" has Type it, Scan, Same as
+  yesterday and Recent.
+- Today: three rings on the closed phone too, what is low, and everything eaten. Vitamins and salt are one tap away.
+- Plan: seven day circles and one day's meals. New plan, the week's targets, the day's nutrients and last week are in "…".
+- Shopping and Recipes each have their own tab. New recipes are big cards that scroll sideways.
+- Small food pictures in place of the letters. The morning light is on Eat only.
+- No feature went away. No stored field changed (`Schema/` is the same), so the owner's data is not touched.
+
+Claude's own choices are in the plan under "The five tabs, as built". New files: `App/Design/Place.swift`,
+`App/Design/FoodPicture.swift`, `App/Week/EatNow.swift`, and the screens named in `CLAUDE.md`.
+
+Checked on this Mac (simulator), full set on the final code: core tests 189 + 66 pass; app tests 178 pass, 2 skipped
+on purpose (the paid accuracy test and the real-service check); tap-through tests 26 pass. The real app version (EZFeed)
+builds. Looked at in the iPhone Duo simulator, light and dark: every tab, page and sheet closed; the tabs open and in
+the laptop pose; the largest text; the morning light on Eat. Fixed after looking: long shopping names at the largest
+text, sideways cards that went under the side bar's buttons, a heavy shadow on the open Eat, and the meal's name when a
+dish is to be cooked (a new test).
+
+On the owner's phone since 11 December 2026, 18:54 (EZFeed Dev): no secret keys in the app, it started, the store and
+Health opened, no faults in its log.
+
+Left: the owner looks at it on the phone (closed, open, laptop pose), in daylight too. The weekly hunt's real ideas were not seen in
+the new cards: only made-up ones.
+
 ## 11 December 2026: a tap while the week is being planned was lost
 
 GitHub's app tests failed once on pull request 1: after "Cook today" no "Undo" came. The fault was in the app, also on a
@@ -15,7 +210,8 @@ GitHub's time limit for the app tests is now 35 minutes, not 25: a good run take
 
 Checked on this Mac (simulator), full set on this code: core tests 188 + 66 pass; app tests 164 pass, 2 skipped on
 purpose; tap-through tests 23 pass, and the test that failed on GitHub passed 5 times in a row. The real app version
-(EZFeed) builds. Not yet on the owner's phone.
+(EZFeed) builds. All 8 of GitHub's checks passed; pull request 1 was merged the same day. EZFeed Dev with the fix went
+on the owner's phone at 15:13: it starts and opens its data. The fix itself was not tried on the phone.
 
 ## 11 December 2026: Design T16, the app compared with the approved pictures
 

@@ -1,0 +1,43 @@
+Use your built-in image generation tool (image_gen) to make FOUR pictures, one after the other. Do not draw them with code and do not use any other service.
+
+All four pictures share this style: a classy editorial flat-lay food photograph seen from directly above, like a page of a premium cookbook, styled by a good food stylist. Photorealistic, true natural colours, a little matte (no water drops, no wet gloss), fine real detail. THE LIGHT: the food lies on a table next to a window that is at the TOP LEFT: one soft, diffuse daylight source from the top left. On every piece the side toward the top left is the bright side with a soft broad highlight, and the surface falls off gently to a clearly darker, soft shaded side toward the bottom right (about one third darker). The light is the same on every piece. The background is GENUINELY TRANSPARENT (PNG with an alpha channel): no table, no surface, no board, no cloth, no bowl, no cutlery, no ground shadow, no text, no border, no hands. Every piece lies fully inside the frame: nothing is cut off by the edge of the picture. All pieces are at ONE true scale.
+
+THE MOST IMPORTANT RULES for pictures 1 and 2 (this is what makes it look classy and not like stock art):
+1. LIKE LIES WITH LIKE. Each kind of food makes its own small group. The kinds are NOT mixed through each other and NOT sprinkled evenly. Inside a group the pieces lie naturally close, some touching or overlapping, at different angles.
+2. BARE SPACE. Between one group and the next there is a clear gap of EMPTY transparent space, and the gaps are of different widths. More than half of the picture is completely empty.
+3. NOT EVERYTHING IS IN A GROUP: one or two single pieces have strayed and lie alone, far from the rest.
+4. Small bits lie ONLY right beside the food they came from, in one small uneven spill. There are no bits anywhere else. No confetti.
+5. It must not look arranged: no rows, no grid, no ring, no symmetry, no even spacing.
+
+Scale for this set: a garlic clove is much smaller than a head of garlic; a chestnut mushroom is a little smaller than a head of garlic; a red onion is larger than a head of garlic; a red chilli is about as long as a rosemary sprig.
+
+Picture 1, save as ./lay-topright.png (landscape, twice as wide as it is tall). Things for cooking dinner. The food hugs the TOP RIGHT corner and the top edge; the whole lower left half of the picture is EMPTY.
+- In the top right corner: one whole head of garlic with its papery skin, a second head broken open, and five loose cloves beside them, two of them peeled. They lie together, some touching. This is the main group.
+- Directly under them, at the right edge: two fresh red chillies with green stalks, lying together at a slant, one a little over the other.
+- Left of the garlic along the top edge, after a small gap: three sprigs of fresh rosemary lying together, crossing each other loosely. Only rosemary.
+- Further left along the top edge, after a WIDE empty gap: two small shallots in their golden brown skins lying together.
+- Far left, alone near the top edge: one single small garlic clove in its skin.
+
+Picture 2, save as ./lay-bottomleft.png (square). The food hugs the BOTTOM LEFT corner, the left edge and the bottom edge; the whole upper right half of the picture is EMPTY.
+- In the bottom left corner: one whole red onion, two red onion halves cut side up showing their rings, and two loose red onion rings, lying together and touching. This is the main group.
+- Along the bottom edge to the right, after a clear gap: six brown chestnut mushrooms lying close together at different angles, two of them cut in half with the cut side up; one more has rolled a little way off.
+- Up the left edge above the onions, after a clear gap: a small heap of flaky sea salt with a few whole black peppercorns beside it.
+- Alone, toward the middle of the picture: one small sprig of fresh thyme. Alone, further out along the bottom edge: one single small chestnut mushroom.
+
+Pictures 3 and 4 hold ONLY small bits, no big pieces at all: the small accidental mess left on a cook's worktop. Think of each picture as four quarters (top left, top right, bottom left, bottom right). In EACH quarter there is exactly one small uneven spill, well inside that quarter and away from the lines between the quarters (a band of completely empty space runs along the middle of the picture from left to right and from top to bottom), and each spill is a different thing with a different shape and size. Then six or seven single stray bits lie far from the spills at random, but never on the middle lines. Most of the picture, more than three quarters of it, is completely empty and transparent. Every bit is tiny: the largest single bit is no more than 3 percent of the picture's width, and each spill is no wider than 15 percent of the picture's width.
+
+Picture 3, landscape (3:2), save as ./lay-crumbs-a.png:
+- top left: a loose pinch of whole and cracked black peppercorns, thinning out to one side;
+- top right: a dozen green rosemary needles pulled from a sprig, with a few flakes of sea salt among them;
+- bottom left: a few papery bits of pale garlic skin and purple red onion skin;
+- bottom right: a small pinch of dried red chilli flakes with their pale seeds.
+The strays: one peppercorn, one rosemary needle, one salt flake, one chilli flake, one bit of garlic skin, one chilli seed.
+
+Picture 4, landscape (3:2), save as ./lay-crumbs-b.png:
+- top left: a small pinch of flaky sea salt;
+- top right: tiny green thyme leaves stripped from a sprig, with one short bit of its thin stalk;
+- bottom left: a few fine shreds of grated hard cheese, pale yellow, in a short loose streak;
+- bottom right: a few coriander seeds and cumin seeds lying loose.
+The strays: one coriander seed, one thyme leaf, one salt flake, one peppercorn, one cheese shred, one cumin seed.
+
+After each picture is made, copy it into the current directory under the given name, keeping the alpha channel and the full generated size (do not resize). At the end reply with one line for each file: its path, its pixel size, and yes or no for a truly transparent background.

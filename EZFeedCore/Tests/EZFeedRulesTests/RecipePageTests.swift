@@ -209,3 +209,18 @@ private let page = """
         #expect(RecipeData.firstNumber("Makes 12 muffins") == 12)
     }
 }
+
+/// E62 (R3, 14 December 2026): a list page is not a recipe.
+@Suite struct ListPageTests {
+    @Test func e62_noMethodAndTooFewOrTooManyLinesIsAListPage() {
+        let lines = { (count: Int) in (0..<count).map { "100g food \($0)" } }
+        // A list page that names itself one recipe with every ingredient of every recipe on it.
+        #expect(PageRecipe(name: "Easy recipes", ingredients: lines(77)).isListPage)
+        #expect(PageRecipe(name: "Easy recipes").isListPage)
+        #expect(PageRecipe(name: "Rice", ingredients: lines(1)).isListPage)
+        // A real recipe: a method, or a usual count of ingredients.
+        #expect(!PageRecipe(name: "Soup", ingredients: lines(8), method: ["Boil."]).isListPage)
+        #expect(!PageRecipe(name: "Soup", ingredients: lines(8)).isListPage)
+        #expect(!PageRecipe(name: "Feast", ingredients: lines(45), method: ["Cook."]).isListPage)
+    }
+}

@@ -41,14 +41,11 @@ extension ScreenLines {
     static let pickFoods = "Pick foods"
     static let addFood = "Add a food"
     static let fridgeIdeas = "Ideas from my fridge"
-    /// The same, as a button in a row (mockup panel 7).
-    static let fridge = "Fridge"
     static let cantReadPhoto = "Can't read the photo. Try later."
     static let retake = "Retake"
-    static let eatNow = "Eat now"
     static let onYourList = "On your shopping list"
     static let ticked = "Ticked."
 
     static let mealLines = [whatDidYouEat, readMeal, readLater, waitingToRead, cantReadWords, checkAndLog, pickFoods, addFood,
-                            fridgeIdeas, fridge, cantReadPhoto, retake, eatNow, onYourList, ticked]
+                            fridgeIdeas, cantReadPhoto, retake, onYourList, ticked]
 }

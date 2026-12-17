@@ -34,6 +34,13 @@ struct HuntState {
     /// What went wrong at the last request, for Me > Weekly hunt.
     var problem: HuntProblem?
     var busy = false
+    /// N17: the phone's own reading of BBC Good Food (`SiteIdeasReader.swift`). It never reads in sample mode.
+    var site = SiteMemory()
+    var siteFile: URL?
+    var readsSite = false
+    var siteBusy = false
+    /// The wait between two pages of one site.
+    var wait: @Sendable () async -> Void = {}
 
     static let standard = URL.applicationSupportDirectory.appending(path: "AI/hunt.json")
 
@@ -42,6 +49,13 @@ struct HuntState {
                               deployment: HuntService.deployment, file: standard)
         if let data = try? Data(contentsOf: standard), let memory = try? JSONDecoder().decode(HuntMemory.self, from: data) {
             state.memory = memory
+        }
+        state.siteFile = siteStandard
+        state.readsSite = true
+        state.wait = { try? await Task.sleep(for: .seconds(1)) }
+        if let data = try? Data(contentsOf: siteStandard),
+           let memory = try? JSONDecoder().decode(SiteMemory.self, from: data) {
+            state.site = memory
         }
         return state
     }
@@ -75,36 +89,52 @@ extension HuntRecord {
 extension AppModel {
     var huntOn: Bool { hunt.memory.turnedOnAt != nil }
 
-    /// Nil: nothing to show (the hunt is off, or paused with the targets, DR-26).
+    /// Nil: nothing to show (the hunt and BBC Good Food are off, or paused with the targets, DR-26).
     var newThisWeek: NewThisWeek? {
-        guard huntOn, targetsOff == nil else { return nil }
+        guard targetsOff == nil, huntOn || siteIdeasOn else { return nil }
         // E5: a word put on a list since Sunday hides an idea at once.
-        let ideas = huntRecords.first?.ideas.filter { !hides($0) } ?? []
-        let nothing = hunt.memory.emptyWeek.map { $0 >= HuntWeek.newest(now: now) } ?? false
-        return NewThisWeek(ideas: ideas, first: huntRecords.isEmpty && !nothing, nothingNew: nothing)
+        let hunted = huntOn ? huntRuns.first?.ideas.filter { !hides($0) } ?? [] : []
+        // N17: the phone's own BBC Good Food ideas, one site after another with the hunt's.
+        let site = siteIdeasOn ? siteRuns.first?.ideas.filter { !hides($0) } ?? [] : []
+        let ideas = SiteIdeas.mixed(hunt: hunted, site: site)
+        // With the hunt off there is no Sunday to wait for: no ideas, no section.
+        guard huntOn || !ideas.isEmpty else { return nil }
+        let week = HuntWeek.newest(now: now)
+        let newFromSite = !site.isEmpty && (siteRuns.first?.startedAt ?? .distantPast) >= week
+        let nothing = huntOn && !newFromSite && (hunt.memory.emptyWeek.map { $0 >= week } ?? false)
+        return NewThisWeek(ideas: ideas, first: huntOn && huntRuns.isEmpty && site.isEmpty && !nothing,
+                           nothingNew: nothing)
     }
+
+    /// N17: the hunt's own runs. A record whose run ID starts "site:" holds the phone's BBC Good Food ideas, so the
+    /// hunt's timing never reads it.
+    var huntRuns: [HuntRecord] { huntRecords.filter { !$0.runID.hasPrefix(SiteIdeas.runPrefix) } }
+    var siteRuns: [HuntRecord] { huntRecords.filter { $0.runID.hasPrefix(SiteIdeas.runPrefix) } }
 
     /// E5: a "never" food anywhere; a "not keen on" food only as a main ingredient. Both are checked against what the
     /// hunt says and against the page's own ingredients, because the hunt can miss one.
-    private func hides(_ idea: HuntIdea) -> Bool {
+    func hides(_ idea: HuntIdea) -> Bool {
         let lines = idea.ingredients ?? []
         return neverList.blocks((idea.texts + lines).joined(separator: ", ")) || dislikeList.names(idea.texts)
             || dislikeList.isMain(in: lines, servings: idea.servings)
     }
 
     /// N13: every link suggested or copied.
-    var seenLinks: [String] {
-        let suggested = huntRecords.reversed().flatMap(\.ideas).map(\.link)
+    var seenLinks: [String] { links(in: huntRecords) }
+
+    private func links(in records: [HuntRecord]) -> [String] {
+        let suggested = records.reversed().flatMap(\.ideas).map(\.link)
         return Array((recipes.map(\.link) + suggested).reduce(into: [String]()) { links, link in
             if !link.isEmpty, !links.contains(link) { links.append(link) }
         })
     }
 
-    /// N10: the food rules and the seen links, nothing else.
+    /// N10: the food rules and the seen links, nothing else. N17: the phone's own BBC Good Food ideas are not sent:
+    /// the hunt cannot read that site, so it cannot offer them.
     var huntMessage: String {
         let likes = myFoods.filter(\.liked).map { Words.short($0.shownName).lowercased() }
             .reduce(into: [String]()) { names, name in if !names.contains(name) { names.append(name) } }
-        return Hunt.message(likes: likes, never: neverList.words, dislikes: dislikeList.words, seen: seenLinks)
+        return Hunt.message(likes: likes, never: neverList.words, dislikes: dislikeList.words, seen: links(in: huntRuns))
     }
 
     private func huntService(key: String) -> HuntService? {
@@ -218,7 +248,7 @@ extension AppModel {
     private func readHunt(_ service: HuntService) async {
         guard let on = hunt.memory.turnedOnAt else { return }
         let sunday = HuntWeek.newest(now: now)
-        let shown = huntRecords.first?.startedAt ?? .distantPast
+        let shown = huntRuns.first?.startedAt ?? .distantPast
         let due = on < sunday && hunt.memory.emptyWeek != sunday && shown < sunday
         do {
             let runs = try await service.runs().filter {
@@ -300,7 +330,20 @@ extension AppModel {
         }
     }
 
-    /// The page's photo for the preview: shown, not stored.
+    /// Owner, 11 December 2026: a new idea shows its own photo from its page, not a made picture. Read once, then kept
+    /// in the phone's cache folder (`IdeaPhotos`): not in iCloud, and iOS may clear it. Nil when the page has no photo.
+    func ideaPhoto(_ idea: HuntIdea) async -> Data? {
+        if let kept = IdeaPhotos.kept(idea.link) { return kept }
+        #if EZFEED_DEV
+        if launch.isSample { return SamplePhotos.dish(idea.link) }
+        #endif
+        guard !launch.isSample, case .success(let page) = await preview(idea), let data = await previewPhoto(page),
+              let small = RecipePhoto.resized(data, longEdge: IdeaPhotos.longEdge) else { return nil }
+        IdeaPhotos.keep(small, for: idea.link)
+        return small
+    }
+
+    /// The page's photo for the preview.
     func previewPhoto(_ page: PageRecipe) async -> Data? {
         guard !launch.isSample, let link = page.imageLinks.first.flatMap(URL.init(string:)),
               case .success(let data) = await Downloader.photo(link) else { return nil }
@@ -360,5 +403,25 @@ extension AppModel {
 
     static func digest(_ message: String) -> String {
         SHA256.hash(data: Data(message.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// The new ideas' photos, kept on the phone only: the cache folder, never iCloud (E26) or the store. iOS may clear it;
+/// a photo is then read again.
+enum IdeaPhotos {
+    /// Enough for a card across the open phone's half.
+    static let longEdge = 900
+    static var folder: URL { URL.cachesDirectory.appending(path: "IdeaPhotos") }
+
+    static func kept(_ link: String) -> Data? { try? Data(contentsOf: file(link)) }
+
+    static func keep(_ data: Data, for link: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: file(link), options: .atomic)
+    }
+
+    private static func file(_ link: String) -> URL {
+        let name = SHA256.hash(data: Data(link.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: name + ".jpg")
     }
 }

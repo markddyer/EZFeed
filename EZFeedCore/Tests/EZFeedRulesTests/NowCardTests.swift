@@ -161,3 +161,41 @@ func fixed(_ name: String, _ values: [Nutrient: Double]) -> Food {
         #expect(list.map(\.food.name) == ["Chicken"])
     }
 }
+
+/// N18 (owner's choice B, 14 December 2026): the lazy score.
+@Suite struct LazyScoreTests {
+    @Test func n18_foodFromThePackIsTen() {
+        #expect(LazyScore.score(handsOnMinutes: 0, washingUpItems: 0) == 10)
+    }
+
+    @Test func n18_theFirstTwoToWashAndSixIngredientsAreFree() {
+        #expect(LazyScore.score(handsOnMinutes: 0, washingUpItems: 2, ingredients: 6) == 10)
+    }
+
+    /// 10 - 2.5 (15 minutes) - 2.25 (3 things past the first 2) - 0.4 (2 ingredients past the first 6) = 4.85.
+    @Test func n18_fifteenMinutesFiveToWashEightIngredientsIsFive() {
+        #expect(LazyScore.score(handsOnMinutes: 15, washingUpItems: 5, ingredients: 8) == 5)
+    }
+
+    @Test func n18_oneCookSeveralMealsAddsOne() {
+        let score = { (freezes: Bool, servings: Double) in
+            LazyScore.score(handsOnMinutes: 15, washingUpItems: 5, ingredients: 8, freezesWell: freezes,
+                            servings: servings)
+        }
+        #expect(score(true, 4) == 6)
+        #expect(score(true, 3) == 6)
+        #expect(score(true, 2) == 5)
+        #expect(score(false, 4) == 5)
+    }
+
+    @Test func n18_eachPartHasALimitAndTheScoreIsNeverUnderOne() {
+        #expect(LazyScore.score(handsOnMinutes: 600, washingUpItems: 0) == 5)
+        #expect(LazyScore.score(handsOnMinutes: 0, washingUpItems: 30) == 7)
+        #expect(LazyScore.score(handsOnMinutes: 0, washingUpItems: 0, ingredients: 60) == 8)
+        #expect(LazyScore.score(handsOnMinutes: 600, washingUpItems: 30, ingredients: 60) == 1)
+    }
+
+    @Test func n18_theScoreIsNeverOverTen() {
+        #expect(LazyScore.score(handsOnMinutes: 0, washingUpItems: 0, freezesWell: true, servings: 6) == 10)
+    }
+}

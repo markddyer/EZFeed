@@ -113,6 +113,7 @@ enum SampleStore {
         soup.createdAt = now
         soup.link = "https://example.com/recipes/made-up-lentil-soup"
         soup.name = "Made-up red lentil soup"
+        soup.photo = SamplePhotos.dish(soup.name)
         soup.servings = 4
         soup.servingsSetBy = LineSetBy.ai.rawValue
         soup.method = ["Soften the onion in the oil for 5 minutes.", "Add the lentils, tomatoes and stock.",

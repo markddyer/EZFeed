@@ -1,0 +1,43 @@
+Use your built-in image generation tool (image_gen) to make FOUR pictures, one after the other. Do not draw them with code and do not use any other service.
+
+All four pictures share this style: a classy editorial flat-lay food photograph seen from directly above, like a page of a premium cookbook, styled by a good food stylist. Photorealistic, true natural colours, a little matte (no water drops, no wet gloss), fine real detail. THE LIGHT: the food lies on a table next to a window that is at the TOP LEFT: one soft, diffuse daylight source from the top left. On every piece the side toward the top left is the bright side with a soft broad highlight, and the surface falls off gently to a clearly darker, soft shaded side toward the bottom right (about one third darker). The light is the same on every piece. The background is GENUINELY TRANSPARENT (PNG with an alpha channel): no table, no surface, no board, no cloth, no bowl, no cutlery, no ground shadow, no text, no border, no hands. Every piece lies fully inside the frame: nothing is cut off by the edge of the picture. All pieces are at ONE true scale.
+
+THE MOST IMPORTANT RULES for pictures 1 and 2 (this is what makes it look classy and not like stock art):
+1. LIKE LIES WITH LIKE. Each kind of food makes its own small group. The kinds are NOT mixed through each other and NOT sprinkled evenly. Inside a group the pieces lie naturally close, some touching or overlapping, at different angles.
+2. BARE SPACE. Between one group and the next there is a clear gap of EMPTY transparent space, and the gaps are of different widths. More than half of the picture is completely empty.
+3. NOT EVERYTHING IS IN A GROUP: one or two single pieces have strayed and lie alone, far from the rest.
+4. Small bits lie ONLY right beside the food they came from, in one small uneven spill. There are no bits anywhere else. No confetti.
+5. It must not look arranged: no rows, no grid, no ring, no symmetry, no even spacing.
+
+Scale for this set: a blueberry is much smaller than a strawberry; a strawberry is much smaller than an orange; an egg is a little smaller than an orange; a mint leaf is about as long as a strawberry.
+
+Picture 1, save as ./lay-topright.png (landscape, twice as wide as it is tall). Breakfast fruit. The food hugs the TOP RIGHT corner and the top edge; the whole lower left half of the picture is EMPTY.
+- In the top right corner: six ripe red strawberries with their green tops, lying together at different angles, some touching. This is the main group.
+- Directly under them, at the right edge: one strawberry cut in two, both halves cut side up, lying together.
+- Left of the strawberries along the top edge, after a small gap: a short sprig of fresh mint with its stem and four loose mint leaves lying together, some overlapping. Only mint.
+- Further left along the top edge, after a WIDE empty gap: about twelve blueberries lying close together as if tipped from a punnet; two more have rolled a little way off.
+- Far left, alone near the top edge: one single small mint leaf.
+
+Picture 2, save as ./lay-bottomleft.png (square). The food hugs the BOTTOM LEFT corner, the left edge and the bottom edge; the whole upper right half of the picture is EMPTY.
+- In the bottom left corner: one whole orange, two orange halves cut side up and one orange wedge, lying together and touching, with three thin curls of orange zest right beside them. This is the main group.
+- Along the bottom edge to the right, after a clear gap: about ten whole almonds in their brown skins lying close together as if tipped from a jar; two more have rolled a little way off.
+- Up the left edge above the oranges, after a clear gap: a small loose heap of rolled oats, thinning out to one side.
+- Alone, toward the middle of the picture: one single mint leaf. Alone, further out along the bottom edge: one single blueberry.
+
+Pictures 3 and 4 hold ONLY small bits, no big pieces at all: the small accidental mess left on a cook's worktop. Think of each picture as four quarters (top left, top right, bottom left, bottom right). In EACH quarter there is exactly one small uneven spill, well inside that quarter and away from the lines between the quarters (a band of completely empty space runs along the middle of the picture from left to right and from top to bottom), and each spill is a different thing with a different shape and size. Then six or seven single stray bits lie far from the spills at random, but never on the middle lines. Most of the picture, more than three quarters of it, is completely empty and transparent. Every bit is tiny: the largest single bit is no more than 3 percent of the picture's width, and each spill is no wider than 15 percent of the picture's width.
+
+Picture 3, landscape (3:2), save as ./lay-crumbs-a.png:
+- top left: a loose pinch of rolled oats, thinning out to one side;
+- top right: three or four small torn bits of green mint leaf with a few grains of golden brown sugar among them;
+- bottom left: a few thin curls and shreds of orange zest lying in a short loose streak;
+- bottom right: a small scatter of toasted flaked almonds.
+The strays: one oat, one sugar grain, one pumpkin seed, one zest shred, one mint speck, one flaked almond.
+
+Picture 4, landscape (3:2), save as ./lay-crumbs-b.png:
+- top left: a small scatter of golden granola crumbs of mixed sizes, thinning out to one side;
+- top right: a pinch of sesame seeds and poppy seeds;
+- bottom left: five or six green pumpkin seeds and pale sunflower seeds lying loose;
+- bottom right: golden brown toast crumbs of mixed sizes in a short loose streak.
+The strays: one pumpkin seed, one sunflower seed, one granola crumb, one oat, one toast crumb, two sesame seeds.
+
+After each picture is made, copy it into the current directory under the given name, keeping the alpha channel and the full generated size (do not resize). At the end reply with one line for each file: its path, its pixel size, and yes or no for a truly transparent background.

@@ -51,6 +51,13 @@ struct CheckAndLogView: View {
         }
     }
 
+    /// DR-37 (R8): a recipe is logged in servings. An entry logged before its recipe changed keeps its grams.
+    private var inServings: Bool {
+        guard case .recipe = ref, let saved = model.savedFood(for: ref), saved.portionGrams > 0 else { return false }
+        if case .edit(let entry) = item { return model.servings(entry.grams, of: ref) != nil }
+        return true
+    }
+
     /// The food as saved now: a packet's link or pack size can change while the sheet is open (N8, N9).
     private func current(_ food: Food) -> Food {
         packet?.food ?? food
@@ -87,7 +94,7 @@ struct CheckAndLogView: View {
                     Text(sourceLine).textRole(.detail).foregroundStyle(.quiet).onPage()
                 }
                 if case .new = item, let packet, packet.portionGrams <= 0 { packSize(packet) }
-                AmountField(grams: $grams, portion: portion, typing: $typing)
+                AmountField(grams: $grams, portion: portion, typing: $typing, inServings: inServings)
                 Text(Words.adds(preview.nutrients))
                     .textRole(.body)
                     .foregroundStyle(Palette.ink)
@@ -103,7 +110,8 @@ struct CheckAndLogView: View {
             .padding(16)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) { buttons.padding(16).background(.page) }
+        .fadesAtFoot()  // DR-45: no band behind the buttons
+        .safeAreaInset(edge: .bottom) { buttons.pinnedBand().padding(16) }  // DR-42: the corner's food lies above them
         .dayPage()
         .onAppear(perform: start)
     }
@@ -145,7 +153,7 @@ struct CheckAndLogView: View {
             } label: {
                 Text(Words.vitaminsFrom(model.linkedName(packet) ?? "none"))
                     .textRole(.detail)
-                    .foregroundStyle(Palette.action)
+                    .foregroundStyle(Palette.link)
             }
         }
     }
@@ -222,29 +230,48 @@ extension AppModel {
     }
 }
 
-/// N8: the amount in grams, with the quick buttons: shares of the usual portion.
+/// N8: the amount in grams, with the quick buttons: shares of the usual portion. DR-37 (R8): a recipe's amount is in
+/// servings, with ½, 1, 1½ and 2.
 struct AmountField: View {
     @Binding var grams: Double
     let portion: Double
     @FocusState.Binding var typing: Bool
+    var inServings = false
+
+    static let servingShares: [Double] = [0.5, 1, 1.5, 2]
+
+    private var servings: Binding<Double> {
+        Binding(get: { portion > 0 ? grams / portion : 0 }, set: { grams = $0 * portion })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 // The "0" keeps the field as wide as its number, so "g" stands beside it.
-                TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)), prompt: Text("0"))
-                    .keyboardType(.decimalPad)
-                    .focused($typing)
-                    .textRole(.answer)
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize()
-                Text("g").textRole(.headline).foregroundStyle(.quiet)
+                if inServings {
+                    TextField("Servings", value: servings, format: .number.precision(.fractionLength(0...2)),
+                              prompt: Text("0"))
+                        .keyboardType(.decimalPad)
+                        .focused($typing)
+                        .textRole(.answer)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize()
+                    Text(grams > portion ? "servings" : "serving").textRole(.headline).foregroundStyle(.quiet)
+                } else {
+                    TextField("Grams", value: $grams, format: .number.precision(.fractionLength(0...1)), prompt: Text("0"))
+                        .keyboardType(.decimalPad)
+                        .focused($typing)
+                        .textRole(.answer)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize()
+                    Text("g").textRole(.headline).foregroundStyle(.quiet)
+                }
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(LogWriter.quickAmounts, id: \.self) { share in
-                        let value = (portion * share).rounded()
-                        Button(Self.shareLabel(share) + " · " + Words.grams(value)) {
+                    ForEach(inServings ? Self.servingShares : LogWriter.quickAmounts, id: \.self) { share in
+                        let value = inServings ? portion * share : (portion * share).rounded()
+                        Button(inServings ? Self.shareLabel(share) : Self.shareLabel(share) + " · " + Words.grams(value)) {
                             typing = false
                             grams = value
                         }

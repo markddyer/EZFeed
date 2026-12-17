@@ -49,9 +49,10 @@ struct PacketFlowTests {
         #expect(Words.source(record) == "Label photo")
     }
 
-    /// N12: automatic label retries stop after 3 tries; the photo stays saved.
+    /// N12 and DR-34: automatic label retries stop after 3 failed tries with signal; the photo stays saved, and the
+    /// label says it can't be read.
     @Test func n12_labelRetriesStopAfterThreeTries() async {
-        let transport = ScriptedTransport([])
+        let transport = ScriptedTransport(Array(repeating: .fail(URLError(.timedOut)), count: 5))
         let model = await model(.empty, transport: transport)
         _ = await model.readLabel(barcode: "5000000000024", photo: Data([9]), ingredients: nil)
         await model.retryWaitingReads()
@@ -61,7 +62,66 @@ struct PacketFlowTests {
         let record = model.savedFood(for: .packet(barcode: "5000000000024"))
         #expect(record?.readingLater == true)
         #expect(record?.labelPhoto == Data([9]))
+        #expect(record.map(Words.source) == "Can't read the label")
     }
+
+    /// N12: no signal waits as long as it takes; it never uses up the tries.
+    @Test func n12_noSignalNeverUsesUpTheLabelTries() async {
+        let transport = ScriptedTransport([])
+        let model = await model(.empty, transport: transport)
+        guard case .later(let record) = await model.readLabel(barcode: nil, photo: Data([4]), ingredients: nil) else {
+            Issue.record("expected Reading later")
+            return
+        }
+        for _ in 0..<5 { await model.retryWaitingReads() }
+        #expect(await transport.calls == 6)
+        #expect(record.labelTries == 0)
+        #expect(Words.source(record) == "Reading later")
+    }
+
+    /// DR-34 (owner, 11 December 2026): a label the AI saw but found no values on says so at once, and the same
+    /// photo is not sent again. "Reading later" stayed for hours on the phone, after 3 alike answers.
+    @Test func dr34_aLabelWithNoValuesCantBeReadAndIsNotSentAgain() async {
+        let transport = ScriptedTransport([.answer(.label(Self.noValues))])
+        let model = await model(.empty, transport: transport)
+        guard case .unreadable(let record) = await model.readLabel(barcode: nil, photo: Data([5]), ingredients: nil)
+        else {
+            Issue.record("expected Can't read the label")
+            return
+        }
+        #expect(record.readingLater && record.labelGivenUp)
+        #expect(record.labelPhoto == Data([5]))
+        #expect(Words.source(record) == "Can't read the label")
+        await model.retryWaitingReads()
+        #expect(await transport.calls == 1)
+    }
+
+    /// DR-34: "Photograph again" replaces the label's photos and reads them; the food is saved once, not twice.
+    @Test func dr34_photographingAgainReadsTheSameFood() async {
+        let transport = ScriptedTransport([.answer(.label(Self.noValues)), .answer(.label(RecordedAI.oatBar))])
+        let model = await model(.empty, transport: transport)
+        guard case .unreadable(let stuck) = await model.readLabel(barcode: nil, photo: Data([5]), ingredients: nil)
+        else {
+            Issue.record("expected Can't read the label")
+            return
+        }
+        guard case .read(let read) = await model.readLabel(barcode: nil, photo: Data([6]), ingredients: nil,
+                                                           into: stuck) else {
+            Issue.record("expected the label read")
+            return
+        }
+        #expect(read === stuck)
+        #expect(!read.readingLater && !read.labelGivenUp)
+        #expect(read.name == "Made-up Oat Bar")
+        #expect(model.myFoods.count == 1)
+    }
+
+    /// A label answer with a name but no values printed (DR-34).
+    static let noValues = LabelAnswer(
+        name: "Made-up Biscuits", foodType: "biscuits", energyKcal: .init(shown: false), fat: .init(shown: false),
+        saturates: .init(shown: false), carbohydrate: .init(shown: false), sugars: .init(shown: false),
+        fibre: .init(shown: false), protein: .init(shown: false), salt: .init(shown: false),
+        portionGrams: .init(shown: false), packGrams: .init(shown: false), ingredients: "", isDrink: false)
 
     /// N8: a packet with no portion and no pack size asks once; the answer becomes its portion.
     @Test func n8_packSizeIsAskedOnceAndRemembered() async {

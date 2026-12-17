@@ -56,7 +56,9 @@ public struct RecipeCheckRequest: Sendable, Equatable {
         example "1.03 milligram of sodium" when the page text prints salt 1.03 g) gets a corrected value in kcal or \
         grams, salt not sodium, with the reason; a figure you cannot correct is unclear. Use the names energyKcal, \
         fatG, saturatesG, carbohydrateG, sugarsG, fibreG, proteinG and saltG.
-        5. Estimate the hands-on minutes (active work, not waiting), the items to wash up, and whether it freezes well.
+        5. Estimate the hands-on minutes (active work, not waiting), the items to wash up, and whether it freezes \
+        well. Items to wash up are pans, pots, trays, bowls and machines (a blender); never cutlery, a knife or a \
+        chopping board.
         When there is no recipe data, copy the recipe's name, servings, ingredient lines and method steps from the \
         page text, leave the line answers empty and report no fixes.
         """
@@ -405,9 +407,10 @@ public enum RecipeShortlist {
     public static func make(for line: IngredientLine, own: [Food], table: CoFIDTable?) -> [Food] {
         let words = line.foodWords.isEmpty ? line.text : line.foodWords
         var state = line.state
-        // A weighed dried good with no word for its state is weighed dry ("300 g basmati rice").
+        // A weighed dried good with no word for its state is weighed dry ("300 g basmati rice"). Fresh beans are not
+        // dried goods: "300 g pack extra fine beans" must find "Beans, green, raw" (accuracy test, 14 December 2026).
         if state == nil, line.unit != nil, line.unit != .tin,
-           Yields.dryGoods.keys.contains(where: CoFIDFold.words(words).contains) {
+           Yields.dryYield(Set(CoFIDFold.words(words).map { String($0) })) != nil {
             state = .dry
         }
         let mine = Yields.preferring(state, Shortlist.make(for: words, own: own, table: nil, limit: limit)) { $0.name }

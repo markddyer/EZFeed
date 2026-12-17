@@ -40,9 +40,12 @@ extension AppModel {
             let saved = record.flatMap { $0.portionGrams > 0 ? $0.portionGrams : nil }
             let grams = saved ?? item.grams ?? 100
             guard !MealFit.slots(for: food, isRecipe: false, portionGrams: grams).isEmpty else { return nil }
-            return NowCandidate(food: food, grams: grams, liked: record?.liked ?? false, lazyScore: record?.lazyScore ?? 10)
+            return NowCandidate(food: food, grams: grams, liked: record?.liked ?? false, lazyScore: record.map { lazyScore(of: $0) } ?? 10)
         }
-        return nowCard(candidates).state
+        let state = nowCard(candidates).state
+        // Part 7: at most 3.
+        if case .suggest(let list) = state { return .suggest(Array(list.prefix(3))) }
+        return state
     }
 
     /// N14: the lines still to buy that the photo shows.

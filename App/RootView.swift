@@ -1,22 +1,18 @@
 import SwiftUI
 
-/// The four tabs (DR-4), after the store opens and the profile is set. The background runs edge to edge under both
-/// screens (D12).
+/// The five tabs (DR-31), after the store opens and the profile is set. Each has one job. The time-of-day colours run
+/// edge to edge under both screens (D11, D12).
 struct RootView: View {
     let launch: AppLaunch
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab: AppScreen
+    /// DR-46: light, dark, or as the phone is set.
+    @AppStorage(Appearance.key) private var appearance = Appearance.auto
+    @State private var tab: Place
 
     init(launch: AppLaunch) {
         self.launch = launch
-        let first: AppScreen = switch launch.screen {
-        case .styles: .today
-        case .aiUse: .me
-        case .recipe: .food
-        default: launch.screen
-        }
-        _tab = State(initialValue: first)
+        _tab = State(initialValue: launch.screen.tab)
     }
 
     var body: some View {
@@ -32,6 +28,7 @@ struct RootView: View {
             #endif
         }
         .followsTheDay()
+        .preferredColorScheme(appearance.scheme)  // DR-46: the whole app, with its sheets
         .task {
             model.activeSince = Date()
             await model.start()
@@ -44,7 +41,9 @@ struct RootView: View {
             // tools/show-screen.sh waits for this line before it takes the screenshot.
             guard launch.isSample else { return }
             try? await Task.sleep(for: .milliseconds(600))
-            SampleLaunch.say("sample: \(launch.screen.rawValue) ready")
+            // DX19: the window's width tells the tool when the Duo simulator is closed (382 points) or open (951).
+            let wide = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.width }.first ?? 0
+            SampleLaunch.say("sample: \(launch.screen.rawValue) ready, \(Int(wide.rounded())) wide")
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
@@ -82,13 +81,23 @@ struct RootView: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Today", systemImage: "sun.max", value: AppScreen.today) { TodayView() }
-            Tab("Week", systemImage: "calendar", value: AppScreen.week) { WeekView() }
-            Tab("Food", systemImage: "fork.knife", value: AppScreen.food) { FoodView() }
-            Tab("Me", systemImage: "person", value: AppScreen.me) { MeView() }
+            Tab("Eat", systemImage: "fork.knife", value: Place.eat) { EatView().inTab(.eat) }
+            Tab(ScreenLines.today, systemImage: "chart.pie.fill", value: Place.today) { TodayView().inTab(.today) }
+            Tab(ScreenLines.plan, systemImage: "calendar", value: Place.plan) { PlanView().inTab(.plan) }
+            Tab(ScreenLines.shoppingTab, systemImage: "cart.fill", value: Place.shopping) {
+                ShoppingView().inTab(.shopping)
+            }
+            Tab(ScreenLines.recipes, systemImage: "book.closed.fill", value: Place.recipes) {
+                RecipesView().inTab(.recipes)
+            }
         }
         .tint(Palette.action)
     }
+}
+
+private extension View {
+    /// The app's "tap here" colour for the tab's controls, not the tab bar's.
+    func inTab(_ place: Place) -> some View { tint(Palette.link) }
 }
 
 /// DX-T5, DR-10: the store would not open. Nothing is deleted or reset (DX15); "Try again" opens it again.

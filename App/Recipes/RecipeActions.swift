@@ -58,11 +58,33 @@ enum RecipeState: String {
     case notChecked, checked, notRead, noRecipe
 }
 
+/// E63 (R26): a recipe's page read its stored lines about ten times for each draw. Each recipe's decoded lines are kept
+/// here until its stored text changes.
+final class DecodedLines: @unchecked Sendable {
+    static let shared = DecodedLines()
+    private let lock = NSLock()
+    private var kept: [UUID: (stored: Data, lines: [RecipeLine])] = [:]
+    /// How often the stored text was decoded (the test's count).
+    private(set) var decodes = 0
+
+    func lines(of id: UUID, stored: Data) -> [RecipeLine] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let hit = kept[id], hit.stored == stored { return hit.lines }
+        let lines = (try? JSONDecoder().decode([RecipeLine].self, from: stored)) ?? []
+        decodes += 1
+        if kept.count >= 300 { kept.removeAll() }
+        kept[id] = (stored, lines)
+        return lines
+    }
+}
+
 extension RecipeRecord {
     var state: RecipeState { RecipeState(rawValue: checkState) ?? .notChecked }
 
+    /// E63: decoded once, and kept until the stored text changes.
     var lines: [RecipeLine] {
-        get { (try? JSONDecoder().decode([RecipeLine].self, from: linesJSON)) ?? [] }
+        get { DecodedLines.shared.lines(of: id, stored: linesJSON) }
         set { linesJSON = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
 
@@ -103,7 +125,20 @@ extension RecipeRecord {
     /// N12: after 3 failed tries: "Check failed · Retry".
     var checkFailed: Bool { (state == .notChecked || state == .notRead) && checkTries >= 3 }
 
-    var lazyScore: Double { LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems) }
+    /// N18: a pinch of spice and a "to serve" line do not count.
+    var scoredIngredients: Int { lines.filter { !$0.negligible && !$0.toServe }.count }
+
+    /// N18.
+    var lazyScore: Double {
+        LazyScore.score(handsOnMinutes: handsOnMinutes, washingUpItems: washingUpItems, ingredients: scoredIngredients,
+                        freezesWell: freezesWell, servings: servings)
+    }
+
+    /// DR-35: the page's preparation and cooking minutes together; nil when it gives none.
+    var totalMinutes: Double? {
+        let total = prepMinutes + cookMinutes
+        return total > 0 ? Double(total) : nil
+    }
 
     var ref: FoodRef { .recipe(id) }
 }
@@ -164,6 +199,8 @@ extension AppModel {
     /// text (N11, E31, E61). Nil when the page has neither `Recipe` data nor text.
     func makeRecipe(link: URL, html: String) -> RecipeRecord? {
         let recipes = RecipeData.recipes(inHTML: html)
+        // E62 (R3): a list page is not a recipe: "No recipe on this page.", with no AI call.
+        guard recipes.isEmpty || recipes.contains(where: { !$0.isListPage }) else { return nil }
         let title = RecipeData.pageTitle(inHTML: html)
         let text = PageText.mainText(html: html)
         guard !recipes.isEmpty || text.count >= 100 else { return nil }
@@ -321,13 +358,13 @@ extension AppModel {
                 let pageWords = lines[at].text
                 let fixed = fixedText[index]
                 if let fixed { lines[at].text = fixed.text }
-                // The phone's fixed measure wins over the AI's grams when the words were not changed (N2, E37).
-                fill(&lines[at], answer, phoneGrams: fixed == nil ? request.lines[index].phoneGrams : nil)
+                // The phone's fixed measure wins over the AI's grams (N2, E37), for the fixed words too.
+                fill(&lines[at], answer, phoneGrams: fixed.map { Measures.grams(IngredientLine.parse($0.text)) }
+                    ?? request.lines[index].phoneGrams)
                 if let fixed {
                     fixes.append(RecipeFix(kind: .lineText, lineID: lines[at].id, before: pageWords, after: fixed.text,
                                            reason: fixed.reason,
-                                           gramsBefore: gramsForPageWords(pageWords, fixed: fixed.text,
-                                                                          fixedGrams: lines[at].grams),
+                                           gramsBefore: gramsForPageWords(pageWords, fixed: lines[at]),
                                            gramsAfter: lines[at].grams))
                 }
             } else if let added = addedText[index] {
@@ -365,11 +402,15 @@ extension AppModel {
         // E55: the phone's grams are in the state the line states ("400g tin chickpeas, drained": the tin as
         // bought); the AI's grams are in the state it names. A line that says "no need to peel" or "skin on" is
         // eaten whole, whoever gave the grams.
-        if let state = parsed.state, phoneGrams != nil || state == .ediblePart { line.state = state }
+        if let state = parsed.state, phoneGrams != nil || state == .ediblePart {
+            line.state = state
+        } else if phoneGrams != nil, let whole = Measures.wholeState(parsed) {
+            // N20: a counted whole item ("2 onions"): the phone, not the AI, says whether its peel comes off.
+            line.state = whole
+        }
         if let id = answer.choiceID, let food = food(choiceID: id), case .cofid = food.id {
-            let converted = Yields.stockCubeGrams(line: parsed, stated: stated, foodName: food.name)
-                ?? Yields.convert(stated, from: line.state, to: Yields.state(ofFoodNamed: food.name),
-                                  words: parsed.foodWords)
+            // E55, N21: drained only when the line says tin, can or jar.
+            let converted = Yields.counted(stated, line: parsed, state: line.state, foodName: food.name).grams
             line.grams = converted
             if abs(converted - stated) > 1 { line.reason += " · counted as \(Words.grams(converted))" }
         } else {
@@ -377,13 +418,25 @@ extension AppModel {
         }
     }
 
+    /// DR-36 (R4): why a line's counted weight differs from the page's, in one word ("drained"); nil when it does not.
+    func countedAs(_ line: RecipeLine) -> CountedAs? {
+        guard line.counts, let id = line.foodID, let food = food(choiceID: id), case .cofid = food.id else { return nil }
+        return Yields.counted(1, line: IngredientLine.parse(line.text), state: line.state, foodName: food.name).how
+    }
+
     /// DR-25: an Undo restores the page's words; the grams follow them when the phone can work them out (a fixed
     /// measure, or the same food in another amount); otherwise the line waits for the owner.
-    private func gramsForPageWords(_ page: String, fixed: String, fixedGrams: Double?) -> Double? {
-        if let grams = Measures.grams(IngredientLine.parse(page)) { return grams }
-        let before = IngredientLine.parse(page), after = IngredientLine.parse(fixed)
-        guard let fixedGrams, let old = before.amount, let new = after.amount, new > 0, before.unit == after.unit
-        else { return nil }
+    private func gramsForPageWords(_ page: String, fixed: RecipeLine) -> Double? {
+        let before = IngredientLine.parse(page)
+        if let stated = Measures.grams(before) {
+            // E55, N20, N21: counted as the chosen food counts it, like any other line.
+            guard let id = fixed.foodID, let food = food(choiceID: id), case .cofid = food.id else { return stated }
+            let state = before.state ?? Measures.wholeState(before) ?? fixed.state
+            return Yields.counted(stated, line: before, state: state, foodName: food.name).grams
+        }
+        let after = IngredientLine.parse(fixed.text)
+        guard let fixedGrams = fixed.grams, let old = before.amount, let new = after.amount, new > 0,
+              before.unit == after.unit else { return nil }
         return fixedGrams * old / new
     }
 

@@ -60,7 +60,7 @@ final class AppModel {
     var hunt: HuntState
     /// E4: the read under way for each waiting meal, and its own job ID.
     var mealReads: [UUID: UUID] = [:]
-    /// E14: pages shared from Safari that could not be copied, shown in the Food tab until dismissed (this open only).
+    /// E14: pages shared from Safari that could not be copied, shown in Recipes until dismissed (this open only).
     var copyNotes: [CopyNote] = [] {
         didSet { if !launch.isSample { Self.saveCopyNotes(copyNotes) } }
     }
@@ -71,8 +71,6 @@ final class AppModel {
     private(set) var medianLogSeconds: Double?
     /// DR-10: iCloud signed out: "Backup off: this phone only."
     private(set) var backupOff = false
-    /// "Something else" steps through the card's answers (DR-2).
-    var cardStep = 0
 
     /// Kept for the app's life: a context does not keep its container, and a dropped container crashes the next read.
     @ObservationIgnored private var container: ModelContainer?
@@ -352,7 +350,6 @@ final class AppModel {
         change(profile)
         save()
         reload()
-        cardStep = 0
         // DR-24: a new goal plans the rest of today again. E54: other new targets only check the rows.
         if targets != before { planChanged(.init(mustReplan: profile.goal != goal, mustRecheck: true)) }
     }
@@ -364,7 +361,21 @@ final class AppModel {
 
     var todayEntries: [LogEntry] { entries.filter { $0.foodDay == today }.sorted { $0.eatenAt < $1.eatenAt } }
 
-    var todayTotals: DayTotals { DayTotals(day: today, entries: entries, standIns: standIns) }
+    var todayTotals: DayTotals { eatenTotals(today) }
+
+    /// What was eaten on a food day (DR-40: Today also shows the 6 days before).
+    func eatenTotals(_ day: FoodDay) -> DayTotals { DayTotals(day: day, entries: entries, standIns: standIns) }
+
+    /// DR-40 (R18): a past day's rings, what was low over the whole day, and its warnings. Today's own for today.
+    func status(on day: FoodDay) -> TodayStatus? {
+        guard day != today else { return status }
+        if let targets {
+            let check = LimitCheck(targets: targets, standIns: standIns, today: day, entries: entries,
+                                   calendar: calendar)
+            return TodayStatus.make(targets: targets, limits: check, shareGone: 1)
+        }
+        return targetsOff == nil ? nil : TodayStatus.totalsOnly(eatenTotals(day))
+    }
 
     /// The numbers line, "Low today" and the warnings (DR-9, DR-26, DR-27); nil until the profile is complete.
     var status: TodayStatus? {
@@ -388,9 +399,6 @@ final class AppModel {
         let check = LimitCheck(targets: targets, standIns: standIns, today: today, entries: entries, calendar: calendar)
         return (check.oilyFishPortions, targets.limits.oilyFishAimPerWeek, targets.limits.oilyFishPerWeek)
     }
-
-    /// The Week tab's days (DR-13: past days open their own list): today and the 6 before it, newest first.
-    var lastSevenDays: [FoodDay] { (0..<7).map { today.adding(days: -$0, calendar: calendar) } }
 
     var mealTimes: MealTimes {
         var times = MealTimes()
@@ -442,10 +450,17 @@ final class AppModel {
             let food = record.food
             // N7: a batch portion that must be eaten soon (N6), today's plan, and "Already got it" (N14) score higher.
             return NowCandidate(food: food, grams: record.portionGrams > 0 ? record.portionGrams : 100,
-                                liked: record.liked, lazyScore: record.lazyScore, mustEatSoon: ready.contains(food.id),
+                                liked: record.liked, lazyScore: lazyScore(of: record), mustEatSoon: ready.contains(food.id),
                                 onPlanOrGot: onPlan.contains(food.id))
         }
         return nowCard(candidates)
+    }
+
+    /// N18: a recipe's food takes its recipe's score (ingredients, freezing and servings count there).
+    func lazyScore(of record: FoodRecord) -> Double {
+        guard record.refKind == "recipe", let recipe = recipes.first(where: { $0.id.uuidString == record.refValue })
+        else { return record.lazyScore }
+        return recipe.lazyScore
     }
 
     /// N7 over any foods: the owner's library (the card), or what a fridge photo shows (Part 7).
@@ -488,10 +503,9 @@ final class AppModel {
         }
         save()
         reload()
-        cardStep = 0
-        showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(Words.number(entry.grams)) g", undo: .unlog([entry.id]),
+        showBanner(Banner(text: "Logged: \(Words.short(entry.name)) \(amount(entry.grams, of: entry.food))", undo: .unlog([entry.id]),
                           changeID: entry.id))
-        planLogged([entry], row: row)
+        planLogged([entry], rows: row.map { [$0] } ?? [])
         DevLog.event(.logged)
         return entry
     }
@@ -516,7 +530,6 @@ final class AppModel {
         }
         save()
         reload()
-        cardStep = 0
         let text = items.count == 1 ? "Logged: \(Words.short(items[0].name))" : "Logged: \(items.count) items"
         showBanner(Banner(text: text, undo: .unlog(ids), changeID: items.count == 1 ? ids.first : nil))
         planLogged(new)
@@ -616,7 +629,7 @@ final class AppModel {
 
     // MARK: My foods
 
-    /// The Food tab's "My foods": everything but recipes, which have their own list (DR-4).
+    /// "My foods" in Me: everything but recipes, which have their own list (DR-4).
     var ownFoods: [FoodRecord] { myFoods.filter { $0.refKind != "recipe" } }
 
     func savedFood(for ref: FoodRef) -> FoodRecord? {
@@ -720,7 +733,7 @@ final class AppModel {
         huntRulesChanged()
     }
 
-    /// Search for "Type it" (step 2: on the phone, no AI) and the Food tab: the owner's own foods first, then CoFID
+    /// Search for "Type it" (step 2: on the phone, no AI) and for Recipes' search: the owner's own foods first, then CoFID
     /// (E40's order).
     func search(_ text: String) -> [Food] {
         let words = text.trimmingCharacters(in: .whitespaces)

@@ -445,7 +445,9 @@ page: it sends the `Recipe` data plus the page's visible main text (scripts, sty
 removed), capped at 24,000 characters (about 6,000 tokens). A page with no `Recipe` data sends only the capped text. Over the cap, the phone keeps the `Recipe` data whole, then the
 text from the first ingredients or method heading onward, then earlier text; the check then reports "Page text cut
 short" rather than a missing ingredient (E31).
-Photos are resized so the long edge is 1,200 pixels (about 1,440 tokens each).
+Photos are resized so the long edge is 1,200 pixels (about 1,440 tokens each). A label photo (DR-34) first keeps only
+the part with printed words, found on the phone by Apple's Vision (at least 6 lines, and less than 80% of the photo;
+else the whole photo), then fits the AI package's own limit (about 1.15 million pixels, 1,568 on the long edge).
 
 | Job | Model | Tokens in / out (each) | Cost each | Per month (normal) | Month cost |
 |---|---|---|---|---|---|
@@ -471,7 +473,7 @@ up). Tap logging, barcode lookups already cached, the Planner and "What do I eat
 |---|---|---|---|
 | Recipe check | The recipe from the page's `Recipe` data, marked "Not checked yet"; the Planner does not use it until checked | Automatically when the app next has signal, up to 3 times in 24 hours | Amber "Not checked yet" badge; after 3 failures "Check failed · Retry" |
 | Type it | The words and the time, as a "waiting to read" entry; counted as unknown (not zero) in totals | When signal returns | "Waiting to read" row; the owner confirms when it is read |
-| Label photo | The photos, saved against the barcode; Open Food Facts data used meanwhile if any | When signal returns | "Reading later" on the item |
+| Label photo | The photos, saved against the barcode; Open Food Facts data used meanwhile if any | When signal returns (no signal uses no try); 3 failed tries with signal at most. An answer that fails its check is not tried again (DR-34) | "Reading later" on the item. No values found, or 3 tries failed: "Can't read the label." with "Photograph again" (DR-34) |
 | Packet to CoFID match | Nothing extra; vitamins stay "unknown" | Next time the app opens | Nothing |
 | Fridge photo | Nothing (it only helps right now) | No | "Can't read the photo. Try later." |
 | Weekly hunt | Last week's list stays | Next week's run | "No new ideas this week." under the list |
@@ -519,7 +521,7 @@ Each case has tests with recorded sample answers.
      this keeps D8's "the phone does quick work" true for everything automatic). It needs web search through the
      package with App Attest (spike 0b). The screen shows progress ("Searching 3 of 6 sites"). If the app is closed
      part-way, the links found so far are kept and the hunt stops.
-  4. If none of these work: no hunt. The Food tab (DR-4) offers "Search BBC Good Food" and other site buttons that open
+  4. If none of these work: no hunt. The Recipes tab (DR-4, DR-31) offers "Search BBC Good Food" and other site buttons that open
      Safari, and the owner shares pages back through part 6.
 - **Route built: step 2 (owner's choice C, 10 December 2026).** Spike 0a fails: Anthropic's own pages say an App Attest
   token can only send messages and count tokens, so it cannot read a deployment. Spike 0b was not needed and not run.
@@ -594,7 +596,7 @@ showed no omega-3):
   "estimated"). A label photo read does not ask for omega-3 (no prompt change; DX13).
 - **Packets saved before N16** gain omega-3 from their link at the next app open; only the worked-out figures change,
   never the pack's own values or the link. Log entries keep the figures they had when logged (E2).
-- **Oily fish aim:** NHS advice is at least 2 portions of fish a week, 1 of them oily. The Week tab shows "Oily fish:
+- **Oily fish aim:** NHS advice is at least 2 portions of fish a week, 1 of them oily. The Plan tab's targets page shows "Oily fish:
   0 · aim 1–4" for today and the 6 food days before (E38's window); over N3's limit the line is a warning, under the
   aim it is only shown. Me > Your daily targets shows "Oily fish: 1 to 4 a week". The Planner does not chase the aim.
 
@@ -610,21 +612,38 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   foods with usual portions; the owner checks the list ("14 foods found", untick any wrong one) and goes on. Step 2,
   "Scan packets": the camera stays open and scans one barcode after another, with a running count and "Done".
   Step 3: "20 foods. Ideas ready." and Today. Every step has "Skip". Until the library holds 10 of the owner's own
-  foods, the "What do I eat now?" card says "Add foods you have." with [Type it] and [Scan] instead of an idea. The
+  foods, Eat's card says "Add foods you have." instead of an idea; "Log food" under it has "Type it" and "Scan". The
   owner types what is in the kitchen in step 1 (no diary was kept, D94).
-- **Today, phone closed (outer screen, 466 x 678 pt; content 382 pt wide). Order decided in the design review
-  (DR-1):** top to bottom: (1) the page title "Today" with two plain lines under it, "Good morning · Tuesday 8
-  December" and "1 of 3 eating times" (the owner, 9 December 2026, option A, replacing DR-1's upper-case greeting line
-  with no "Today" title: the headings were not clear enough and the top felt cramped; every tab now has a big title
-  and 32 pt of space above it); (2) one slim line of numbers, each with its target (DR-27: "1,140 / 2,500 kcal ·
-  48 / 50 g protein · 14 / 30 g fibre"), and "Low today"; (3) the "What do I eat now?" card: the answer, always showing, with "Ate it" and "Something else" (DR-2); (4) the "Recent" row,
-  which scrolls sideways, with "Same as yesterday's [meal]" as its first button (CEO-4); (5) "Today's plan", with
-  "Ate it" and "Swap" on each row still to eat and eaten rows folded into one "2 eaten" line; (6) two large add buttons
-  pinned at the bottom (DR-6): "Type it" (with the microphone) and "Scan". Scan offers "Photograph the label" when
-  the barcode is unknown and also has a "Label photo" choice. The fridge photo is "Ideas from my fridge" on the
-  "What do I eat now?" card. Items 1 to 4 and the first plan row fit without
-  scrolling at the default text size. Tabs (Today, Week, Food, Me; DR-4) float on the right, where iOS puts tab bars on
-  the Duo, with no strip behind them (D12).
+- **Five tabs, one job each (DR-31, the owner, 11 December 2026, choice A).** The owner: "the screens ... are too busy
+  ... hard to know exactly what I'm looking at ... more focused on a single job ... I don't mind having less on the
+  screen and more tabs ... grouped according to how the app would be used day to day ... not really colourful enough".
+  This replaces the four tabs (DR-4), the contents of Today (DR-1, DR-8), Me as a tab (DR-5) and the two add buttons on
+  Today (DR-6). No feature went away. Pictures: `build/screens/redesign/A-*.png` (on the owner's Mac only). The same
+  day the owner kept the tabs but took back the colour for each tab: the time-of-day colours stay (DR-32).
+
+  | Tab | Its one question | On it | Behind a tap |
+  |---|---|---|---|
+  | **Eat** (opens first) | What do I eat now? | One meal card, "Log food" | Other ideas, the fridge photo |
+  | **Today** | How am I doing? | Three rings, what is low, what was eaten | Vitamins and salt, Me |
+  | **Plan** | What is coming? | Seven day circles, the chosen day's meals | New plan, week's targets, last week |
+  | **Shopping** | What do I buy? | The list by aisle | Share, Add to Reminders |
+  | **Recipes** | What new thing can I cook? | New this week, My recipes | Paste a link, search |
+
+- **Eat (DR-31):** the title is "Eat now" and the line under it is the meal ("Lunch"). One card in the middle: the
+  food's picture, its name, "459 kcal · 23 g protein", "Ate it" and "Something else". "Log food" is pinned at the
+  bottom.
+  - **One answer:** when the plan has food left for this meal, the card shows that meal, all its foods as one. Only when
+    nothing is planned does the card use the N7 idea. Before this, the idea and the plan could give two answers.
+  - **Which meal:** breakfast until breakfast ends, lunch until lunch ends, then the snack, then dinner. The snack turns
+    into dinner halfway between their usual times. A meal already eaten gives way to the N7 idea.
+  - "Ate it" logs the whole planned meal, with one Undo. A dish that must be cooked first says "Cooked it" (E1).
+  - "Something else" opens a sheet with other ideas, each with "Ate it", and "Ideas from my fridge".
+  - "Log food" opens a sheet with two big buttons, "Type it" and "Scan", then "Same as yesterday's [meal]" (CEO-4), then
+    "Recent", each with one tap to log it again.
+  - Cooked dishes to freeze, move or bin (N6, E1) stand under the card on the day they are due.
+- **Today (DR-31):** the title "Today" and the date. The three rings with their targets, "Low: vitamin B12, vitamin C",
+  which opens vitamins and salt, then "Eaten" ("2 of 3 eating times"): every item with its time and amount, typed meals still waiting too. The
+  button with a person, at the top of the side bar, opens Me.
 - **Today's states (DR-9; the owner asked for plain, definitive wording and colours, not soft ones):**
   - Nothing logged: "Nothing logged today." Numbers read 0.
   - A typed meal waiting for the AI: "1 meal not read yet." The "What do I eat now?" card stops
@@ -634,7 +653,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - A limit passed (salt, saturated fat, sugars, vitamin A, N3): the bar and its words turn warning red: "Salt 6.4 g: over limit." Warning red: #B3261E in light mode (6.0:1 on the background, 6.5:1 on white), #FF5C5C in
     dark mode (5.7:1 on #1C1A17). It is close to the calories coral, so a warning always carries its words and a
     warning symbol; colour never carries the meaning alone.
-  - A missed day: Today does not mention it. Week shows "Not logged" on that day; Me's "Logged days" count shows it.
+  - A missed day: Today does not mention it. Plan shows "Nothing logged today." on that day; Me's "Logged days" count shows it.
 - **Targets off (DR-26; pregnant or breastfeeding ticked, or an age under 18, CEO-3):** a one-line note at the top of
   Today (Part 1's notes, such as "Targets off while pregnant. Ask your midwife." with its "NHS advice" link, or
   "Targets: adults only."). The numbers line shows amounts eaten only ("Eaten today: 1,140 kcal · 48 g protein · 14 g
@@ -642,7 +661,7 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   Recent, Same as yesterday, Scan and Type it work. Paused: "What do I eat now?", the Planner, fridge ideas, the
   plan-based shopping list and the weekly hunt.
 - **Other screens' states (DR-10), one line and one button each:**
-  - Week with no plan: "No plan yet." [Make this week's plan]. While the Planner runs, the old plan stays on screen
+  - Plan with no plan: "No plan yet." [Make this week's plan]. While the Planner runs, the old plan stays on screen
     with a "Planning..." line until the new one is ready.
   - Shopping list with no plan: "Nothing to buy: no plan."
   - "New this week" in the first week: "First ideas Sunday."
@@ -654,29 +673,45 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Camera permission off: "Camera off." [Open Settings]
   - iCloud signed out or full: "Backup off: this phone only." Shown once on Today when it starts, and
     always at the top of Me until fixed (closes the CEO review's iCloud gap on the screen side).
-- **Changing a logged item (DR-13):** Today's folded "3 eaten" line opens "Logged today": every item logged today
-  with its time and amount, whether from the plan, Recent, a scan or Type it. A tap opens the "Check and log" sheet
-  (DR-7) with "Save" and "Delete" in place of "Log it"; the amount, time and day can change. A swipe left deletes,
-  with the 5-second Undo bar. Past days: open the day on the Week tab, same list and sheet. Eaten plan rows show a
+- **Changing a logged item (DR-13):** Today's "Eaten" list has every item logged today with its time and amount,
+  whether from the plan, Recent, a scan or Type it (DR-31: on the page itself, not behind a line). A tap opens the "Check
+  and log" sheet (DR-7) with "Save" and "Delete" in place of "Log it"; the amount, time and day can change. A swipe left
+  deletes, with the 5-second Undo bar. Past days: choose the day on the Plan tab, same list and sheet. Eaten plan rows show a
   tick and secondary-colour text with no button, so only rows still to eat look tappable.
 - **The food day (DR-14):** a food day runs from 04:00 to 04:00 in the phone's local time. Anything logged from
   midnight to 04:00 counts for the day before. On the clock-change days (British Summer Time to GMT and back) the food
   day is 23 or 25 hours long; nothing else changes. Totals, the logged-day count, reminders and the Planner all use the
   food day. An item can still be moved to another day in its sheet (DR-13).
-- **Logging count and reminders (DR-12):** Today's greeting line ends with the count of eating times logged today
-  ("2 of 3 eating times", CEO-11). Meal times come from the eating window (default breakfast ends 10:30, lunch 14:30,
+- **Logging count and reminders (DR-12):** the count of eating times logged today
+  ("2 of 3 eating times", CEO-11) stands beside "Eaten" on Today (DR-31). Meal times come from the eating window (default breakfast ends 10:30, lunch 14:30,
   evening meal 20:30; changed in Me). When a meal time ends with nothing logged in it, one notification: "No lunch logged." with two buttons: "Same as yesterday's lunch" (logs it without opening the app; if yesterday's
   lunch is empty, the last day with a lunch logged) and "Open". No notification when that meal is already logged. Me
   has one switch, "Meal reminders", on by default.
-- **Week tab (DR-3):** top: one line on how the week's plan meets the targets ("This week: meets 9 of 11 targets")
-  and what is low ("Low: vitamin D, iron"), and a "Shopping list (12)" button with the count of lines still to get.
-  Then one row per day, Monday to Sunday: the day's meals in short ("Oats · Tuna sandwich · Chilli"), a small bar
-  for how close that day's plan is to its targets (as a percent, with the number beside it), and "Swap". A tap on a
-  day opens it. Open screen: the days on the left half, the chosen day's meals and nutrients on the right half.
+- **Plan tab (DR-3, DR-31; was "Week"):** the title "Plan" and the week's dates. Seven day circles, Monday to Sunday;
+  the edge of each fills with how close that day is to its targets, and the chosen day is filled. Under them one day: its
+  name, then one box with a row for each meal (picture, meal, foods) and "Swap", or a tick when it is eaten. The "…"
+  button holds "New plan" and the week's targets (met, low, oily fish, notes, foods that would help). Past days are on
+  Today since 14 December 2026 (DR-40). Open screen: the chosen day on the left, the day after it on the right.
+- **Shopping tab (N14, DR-31; was behind a button on Week):** the count to buy under the title, then the aisles, each
+  with a picture. A button opens "Share" and "Add to Reminders".
+- **The five tabs, as built (DR-31, 11 December 2026; Claude's choices, the owner can change any):**
+  - A cooked dish gives a planned meal its name, else the food with the most energy does: "Pasta", then "400 g with 200 g
+    eggs".
+  - A tap on a meal in Plan opens a small sheet with each food's grams. Today's meals also have "Ate it" there, so a meal
+    can be eaten early or late; a dish not cooked yet has "Cooked it".
+  - The lines about changes to the plan ("Lunch now: Bread rolls", with "Undo") stand on Plan only.
+  - Plan's "…" also has "Day's nutrients", for the chosen day.
+  - The sheet under "Log food" stays open after a "+" on "Recent", so a meal of three foods is three taps.
+  - "Save" on a new recipe copies it (it was "Copy"; "Save" is the word in the approved picture).
+  - "Not keen on" (the hunt's list) is on the "Weekly recipes" page; the "never" list is in Settings.
+  - Open phone: Shopping has its aisles in two halves of about the same length; Recipes has the new ones on the left and
+    "My recipes" on the right.
+  - A new recipe's card loads the photo from its page once, then keeps it in the phone's cache folder (not iCloud;
+    iOS may clear it). A copied recipe uses its own saved photo.
 - **Week plan, as built (build step 5, 10 December 2026; Claude's choices, the owner can change any):**
-  - The summary reads "Meets 8 of 9 targets" under the week's name ("This week · 7 to 13 December"). A day's percent
+  - The week's targets page reads "Meets 8 of 9 targets" (DR-31: behind "…"). A day's percent
     is the average of its targets' shares, each share capped at 100%. Days gone by show what was logged.
-  - "Swap" on a week row with more than one meal left opens a short menu of its meals first.
+  - "Swap" on a meal of more than one food opens a short menu of its foods first (DR-31).
   - A food or recipe the owner chose (Swap, "Add to this week", "Cook today") is kept when the app plans again. It
     moves only for a "never give way" rule; Undo after a limit swap (E54) puts it back for good. A "never" word has
     no Undo there: take the word off the list in Me.
@@ -695,11 +730,19 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - Swap never offers a food the same meal already has.
   - "Add to Reminders" only adds lines to the owner's "EZFeed" list in Apple Reminders. It never changes or deletes
     one, and skips a line that is already there.
-- **Food tab (DR-4; was "Recipes" in the D9 sketch):** the food library and the recipes in one tab. Top: an "Add"
-  button (paste a link, scan, or type) and a search field for foods and recipes. Then "New this week" (the weekly
-  hunt's ideas, about 5, each with its reason in a few words ("15 min, one pan") and a "Copy" button); "My foods" (grab foods and packets, liked first,
-  with a count; a tap opens a food to change its usual portion, mark it liked or put it on the "never" list, D14); and
-  "Recipes" (photo, hands-on minutes, lazy score). Recipes copied from Safari's Share button land here too.
+- **Recipes tab (DR-4, DR-31, DR-33; was "Food"):** "New this week" (the weekly hunt's ideas, about 5, as big cards
+  that move sideways, each with the recipe's own photo from its page (DR-32), its reason in a few words ("15 min, one
+  pan") and "Save", which copies the recipe), then "My recipes" (picture, hands-on minutes, lazy score). Two buttons:
+  "+" (paste a link) and search, for foods and recipes. Recipes copied from Safari's Share button land here too.
+  - **Only whole cards (DR-33):** one card across the closed phone, two in the laptop pose, four across the open phone
+    (an even number, so the fold falls between the columns of the page). Under the cards: a round arrow each side and
+    a dot for each place; an arrow is faded at the end. A swipe moves one card on the closed phone. At the
+    accessibility text sizes the cards stand one under the other, with no arrows.
+  - **Open phone (DR-33):** one column across the whole inner screen: the cards across the top, "My recipes" under
+    them in two columns, one each side of the fold (newest first, down the left, then down the right). Scrolling cards
+    may cross the fold (Apple's Duo design talk); a list may not.
+- **My foods (DR-31: in Me; DR-39, 14 December 2026: a row on the Recipes tab):** the food library, liked first, with "Add" (scan or type) at the top. A tap opens a
+  food to change its usual portion, mark it liked or put it on the "never" list (D14).
 - **A scanned food's own name (owner, 10 December 2026: "I'd like to be able to edit the name of that food within the
   app"):** a pencil beside the name, on the screen after a scan and on the food's own page, opens "Edit name". Built
   as follows (Claude's choices, the owner can change any):
@@ -738,20 +781,22 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   - The fridge's shopping lines are ticked on the fridge screen only; "Tick 3 on your list" saves them (E19, N14). A
     line matches when the food is the same or the words match both ways, so "coconut milk" is not "milk".
   - The fridge photo fails at once when the AI is busy (the owner is waiting), and is never tried again or kept (N12).
-- **Me tab (DR-5):** top: "Logged days: 9 of 10" (CEO-11) and the goal with its aim and range (for example "Aim
-  1,550 kcal · range 1,400 to 1,550"), and the need it comes from ("Need 2,150 kcal: watch, 14-day average",
-  CEO-13). Then "Your daily targets" (heading renamed 9 December 2026, owner option A; the weekly rows say "a
-  week"): each daily target with its reason in a few words ("UK advice"; a tap shows the source, such as the UK
-  reference value). Then "You": weight and height marked "from Apple Health" when they come from Health (CEO-6), age,
-  sex, activity. Then the eating window (default 07:00 to 21:00, rule N7), then settings. Example figures here are
-  made up; the plan never holds the owner's real data.
+- **Me (DR-5, DR-31: opened from Today, no longer a tab):** rows with coloured pictures, each opening its own page, so
+  no page is long. First box: "Goal" (the aim, the range and the need it comes from, such as "Need 2,150 kcal: watch,
+  14-day average", CEO-13), "Daily targets" (each with its source behind a tap; the weekly rows say "a week"), "About me"
+  (weight and height marked "from Apple Health" when they come from Health (CEO-6), age, sex, activity), "Eating times"
+  (default 07:00 to 21:00, rule N7). Second box: "My foods", "Weekly recipes" (the hunt, N13, and "Not keen on"),
+  "Settings" (meal reminders, never list, AI use). **Changed 14 December 2026 (DR-39):** the second box is "Food rules"
+  ("Never" and "Not keen on"), "Weekly recipes" (the hunt and "BBC Good Food", N17) and "Settings" ("Appearance":
+  "Auto", "Light" or "Dark", DR-46; meal reminders; AI use); "My foods" is on the Recipes tab. "Logged days: 9 of 10" (CEO-11) is the line under the title. Example
+  figures here are made up; the plan never holds the owner's real data.
 - **AI cost, hidden in Settings (DR-28):** not on the Me page itself. Me > Settings > "AI use" opens one page:
   "AI this month: about US$1.84 of US$10", then the jobs by type with count and cost (recipe checks, typed meals,
   weekly hunt, photos). The phone works it out from the AI job log, so it is an estimate; the exact bill is on
   Anthropic's Console. No badge, alert or Today line points to it. When AI is paused, the N12 message sits at the
   top of this page (DR-29).
-- **Logging on screen (DR-7):** foods the app already knows log with one tap and no sheet: "Ate it" on a plan row
-  or on the "What do I eat now?" card, a Recent button and "Same as yesterday". A bar then shows "Logged: Greek
+- **Logging on screen (DR-7):** foods the app already knows log with one tap and no sheet: "Ate it" on Eat's card
+  or on another idea, a Recent row and "Same as yesterday". A bar then shows "Logged: Greek
   yoghurt 150 g · Undo · Change amount" for 5 seconds above the bottom buttons. New foods open one shared
   half-height "Check and log" sheet: Type it (after the AI reads the words; one row per item), and Scan or a label
   photo only after "Log it" (the owner, 9 December 2026: scanning went straight to the sheet and every scanned food
@@ -764,23 +809,20 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
   and after values and its own Undo, which restores the page's value and recalculates the recipe; lines marked
   "unclear" by CEO-8 still wait for the owner), the worked-out nutrition (which counts) beside the page's figures (rule N1), each ingredient's CoFID food
   and grams (rule N2), method.
-- **Today, phone open flat (inner screen, 951 x 669 pt). Halves decided in the design review (DR-8):** the left half
-  is "now", the right half is "the plan". Left half, top to bottom: the greeting, the three rings at full size with
-  "Low today", the "What do I eat now?" card (DR-2), the Recent row with "Same as yesterday" first (CEO-4), the
-  "Nutrients today" card (vitamins, minerals and the salt limit), and "Type it" and "Scan" at the bottom left (DR-6).
-  Right half: today's plan, the week (each day's bar shows how close it is to its targets, as on the Week tab, DR-3),
-  and "New this week" from the weekly hunt. The background flows across the fold; nothing tappable sits in it.
+- **Phone open flat (inner screen, 951 x 669 pt; DR-8's halves, new contents with DR-31):** Eat: its card and "Log
+  food" on the left, Today's rings and "Eaten" on the right. Plan: the chosen day on the left, the next day on the right.
+  Today: rings on the left, "Eaten" on the right. The colour flows across the fold; nothing tappable sits in it.
 
 ### Duo poses (DR-21; sizes measured on a real Duo for Little Log, `~/.claude/reference/iphone-duo.md` section 9)
 
 | Pose | Window (pt) | Layout |
 |---|---|---|
-| Closed | 466 x 678, bar on the right (84 pt) | One column, 382 pt (DR-1) |
+| Closed | 466 x 678, bar on the right (84 pt) | One column, 382 pt (DR-31) |
 | Tent (small screen on its side) | 678 x 466, bar on the right | One column; the content scrolls |
 | Side by side with another app | 469 x 669, bar on the LEFT (content 385 pt) | One column; margins follow the safe area on each side |
-| Open flat | 951 x 669, bar on the right | Two halves: now and plan (DR-8) |
+| Open flat | 951 x 669, bar on the right | Two halves (DR-31, above) |
 | Book (half-folded, fold down the middle) | 951 x 669, fold region 40 pt at x 455.5 | Two halves; nothing tappable inside the fold region |
-| Laptop (half-folded, fold across) | 669 x 951, no side bar | **Laptop layout (owner's choice B):** top half (above the fold) shows the greeting, the numbers (full rings) and the "What do I eat now?" answer to read; bottom half holds everything to tap: the answer's "Ate it" and "Something else", Recent, today's plan, and Type it and Scan. Nothing tappable in the fold region (40 pt across, at y 373.5) |
+| Laptop (half-folded, fold across) | 669 x 951, no side bar | **Laptop layout (owner's choice B):** Eat: the food above the fold to read, its buttons and "Log food" below it to tap. The other tabs: one column that scrolls. Nothing tappable in the fold region (40 pt across, at y 373.5) |
 
 - The layout follows the window's size class and shape and the fold region (`ArrangementView`, `reservedRegions`),
   never the hinge angle and never a fixed width; the switch animates (DR-17).
@@ -791,70 +833,67 @@ Wireframe: `~/.gstack/projects/EZFeed/markddyer-main-sketch-20261208-035842.png`
 
 ### Look and colour (D11, D12)
 
-- **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #5C6178, main button indigo #4A3AB8
-  with white text. The top of Today is a soft glow whose colours follow the time of day: apricot in the morning
-  (#FFC48A), sky blue at midday (#BFDDFB), indigo in the evening. Fonts (DR-16): **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a
-  font file), bold, only for page titles, section titles and the answer line on the "What do I eat now?" card;
-  Apple's **SF Pro** for everything else, with fixed-width digits (`.monospacedDigit()`) for every number. Every size
-  scales with Dynamic Type (`relativeTo:` a text style), as in Little Log. Inspired by Tide Guide (Apple
-  Design Award 2026, Visuals and Graphics), where colour carries meaning.
-- **Dark mode, "Evening Kitchen" colours:** warm charcoal #1C1A17, cards #28241F, ink #F5F1EA, secondary #BDB4A6,
-  main button saffron #F2B441 with dark text. Same layout as light mode.
+- **Colours follow the time of day (D11, DR-19, DR-32).** Every tab and every screen has the same look; the time of day
+  sets it. The owner, 11 December 2026, after a strong colour for each tab (DR-31): "a bit overboard ... go back to
+  the colour system we were previously using with morning, daytime and evening". The five tabs stay.
+  - **Light mode, "Daylight":** background #F4F5FA, ink #1B1E2B, secondary text #444A5E (DR-44; it was #5C6178), main button indigo #4A3AB8
+    with white text. A soft glow at the top follows the time of day: apricot in the morning (#FFC48A), sky blue at
+    midday (#BFDDFB), indigo in the evening (#C9C2F5).
+  - **Dark mode, "Evening Kitchen":** warm charcoal #1C1A17, boxes #28241F, ink #F5F1EA, secondary #BDB4A6, main
+    button saffron #F2B441 with dark text. Glows: midday #2B3138, evening #3A2F4A.
+  - **The morning (04:00 to 11:00) is the same on every screen.** In dark mode the whole page is blue (page #17304C,
+    glow #244970, boxes #1F3B59), with wide, soft yellow light from above (#FFCC50 through rose #F8706C, then
+    nothing), its middle off the screen, 140 pt above the top edge (the owner, 11 December 2026: "put the center of the
+    glow off the screen and just have the diffuse areas on it", "much wider"). Light mode has the same light in cream.
+    From 10:00 to 11:00 the yellow goes first, then the blue: dim yellow over charcoal is brown.
+  - **At midday and in the evening only Eat and Today have the glow** (they were the old Today). Each time of day
+    blends into the next over an hour, never with a jump. Half-height sheets are one plain colour.
+- **Pictures of food (DR-31)** replace the letters in the small squares: an emoji on a soft tint. The app picks it from
+  the food's name, else from its group in the UK food table. A recipe with its own photo shows the photo. Eat's card
+  and the new recipes' cards have one picture across their width (the owner, 11 December 2026: "just the one image
+  stretched across the width of the card"): the recipe's own photo from its page, else the food's picture (DR-43, 14
+  December 2026: a real-looking plate of that kind of food).
+- **The page is a worktop (DR-41, DR-42, DR-44; the owner, 14 December 2026):** real-looking stone under every page,
+  in the time of day's colour. Real-looking food lies in two corners of the screen, with small bits between. Boxes
+  are frosted glass: the stone shows through them a little, out of focus.
+- **Fonts (DR-16):** **Bricolage Grotesque** (Google Fonts, SIL Open Font Licence, bundled as a font file), bold, only
+  for page titles, section titles and the food's name on Eat's card; Apple's **SF Pro** for everything else, with
+  fixed-width digits (`.monospacedDigit()`) for every number. Every size scales with Dynamic Type (`relativeTo:` a text
+  style), as in Little Log. Inspired by Tide Guide (Apple Design Award 2026, Visuals and Graphics), where colour carries
+  meaning.
 - **Movement (DR-17, the owner's own answer: "as much movement as possible ... all movement should be smooth ...
   and should look like a professional application"):** the app feels alive, and every movement is smooth.
   - **Style:** spring animations with no bounce (SwiftUI `.smooth` for layout, `.snappy` for taps), 0.25 to 0.5 s,
     running at the display's 120 Hz. No bounce, no wobble, no movement that delays a tap.
   - **Numbers and rings:** fill from 0 when a screen appears and count up or down to a new value after any log
     (`.contentTransition(.numericText())`; rings animate their stroke).
-  - **The answer card:** a new idea slides in from the right as the old one fades out; "Something else" moves to the
-    next idea the same way.
-  - **Logging:** the eaten plan row moves into the "eaten" line (matched movement), the "Logged · Undo" bar slides up,
-    and a light haptic tap confirms it (`.sensoryFeedback(.success)`).
+  - **Eat's card:** a new meal or idea slides in from the right as the old one fades out (DR-31: "Something else" opens
+    a sheet).
+  - **Logging:** the "Logged · Undo" bar slides up, and a light haptic tap confirms it (`.sensoryFeedback(.success)`).
   - **Lists:** rows that appear, disappear or reorder animate in place; section titles fade and settle as they scroll
     in (`.scrollTransition`).
   - **Screens:** a recipe or food opens from its row with Apple's zoom transition (`.navigationTransition(.zoom)`),
     its photo growing from the thumbnail; sheets use the system's own movement.
-  - **The glow:** the time-of-day glow drifts slowly and continuously (a slow `MeshGradient`), and blends from one
-    time of day to the next over minutes, never with a jump.
+  - **The light on Eat** drifts slowly and continuously, and fades away in the afternoon, never with a jump.
   - **Busy states:** recipe copy steps tick off with SF Symbols effects; places that wait for data show a soft
     shimmer of the layout to come, never a bare spinner.
   - **Warnings:** a limit passing (DR-9) pulses its bar once; nothing flashes or repeats.
   - **Fold and unfold:** the layout change between one and two columns animates.
   - **Reduce Motion on:** slides, zooms, drift and pulses become short fades; numbers change in place (Apple's
     accessibility setting always wins).
-- **Lists, not stacked boxes (DR-15):** rows of the same kind (Today's plan, Logged today, the Week's days, My foods,
-  Recipes, the shopping list) sit in one shared surface as a list with thin dividers, not one box per row. Only two
-  things get their own box: the "What do I eat now?" card and "Nutrients today".
+- **Lists, not stacked boxes (DR-15):** rows of the same kind (Eaten, a day's meals, My foods, My recipes, the shopping
+  list) sit in one shared surface as a list with thin dividers, not one box per row. Only Eat's card and the new recipes'
+  big cards get their own box.
 - **Each nutrient keeps one colour family in both modes:** calories coral (#E0522D light, #F4876A dark), protein
-  blue (#1F6FC5, #8DB6FF; DR-20, was indigo), fibre leaf green (#2F9E44, #8FD19B). Indigo #4A3AB8 means "tap
-  here" only: main buttons, "Ate it" and the chosen tab (DR-20). Colour never carries meaning alone: every ring and
-  bar also has a label and a number.
-- **Contrast:** on the plain backgrounds every text colour pair passes WCAG 4.5:1 and colours used only for graphics
-  pass 3:1 (checked 8 December 2026). **On the time-of-day glow some pairs fail** (measured by the design review,
-  8 December 2026): on the full apricot glow #FFC48A, secondary text #5C6178 is 3.93:1, calories coral 2.50:1 and
-  fibre green 2.22:1; on the midday sky #BFDDFB secondary text is 4.35:1. **The owner's decision (DR-19): build the
-  glow as designed, judge readability on the phone, and adjust colours or glow strength on the fly if anything is
-  hard to read.** Starting values for the glow colours the plan had not set: evening #C9C2F5; dark mode morning
-  #3D2E24, midday #2B3138, evening #3A2F4A (ink and secondary text pass 6:1 or better on each dark glow). **The dark
-  morning changed on 11 December 2026** (the owner: "that brown does not look like morning at all"; a dark apricot is
-  brown): the whole page is blue (page #17304C, glow #244970, boxes #1F3B59), with wide, soft yellow light from above
-  (#FFCC50 through rose #F8706C, then nothing). The middle of the light is off the screen, 140 pt above the top edge;
-  the light fills the width of the page and fades out behind the first box (the owner: "put the center of the glow off
-  the screen and just have the diffuse areas on it", "much wider", "not just a small strip of yellow at the top").
-  Refused before that: a thin sunrise at the top edge, a round sun, a soft glow with its middle on the screen, and a
-  narrow light from above. The rose is bright, as in a sunrise: yellow straight into blue turns green, and through a
-  dull rose, or over charcoal, it turns brown; so from 10:00 to 11:00 the yellow goes first, then the blue. Quiet text
-  is #E4E8ED in the boxes and white on the page, with a soft blue shade behind the greeting. Light mode has the same
-  light in cream. Measured on the closed Duo at 08:30, beside the words: title 3.0:1 or better (large text), greeting
-  line 4.2 to 6.2:1, the end of the longest date ("Wednesday 30 September") 3.8 to 5.1:1, other words on the page 4.9:1
-  or better; the calories bar is 2.6:1 (its number is above it). The owner on the phone: "The home screen is the correct
-  color"; the other screens had kept the charcoal, so **in the morning every screen has the same page, boxes and quiet
-  text** (`followsTheDay` in `RootView` sets them once; a screen uses `.dayPage()`, `.surface()` or `.box`, and
-  `.quiet`, never `Palette.background`, `surface` or `secondary`: a test checks it). Half-height sheets are plain blue:
-  the light comes from above the screen, not from its middle. A warning or a link on the light has a small blue plate
-  behind it (red and gold cannot be read on yellow). Small page titles ("Shopping list") are 4.0:1 or better. At
-  midday and in the evening only Today has a glow, as before.
-- **One surface, edge to edge (D12):** the background and glow run the full width of both screens, under the system's
+  blue (#1F6FC5, #8DB6FF; DR-20, was indigo), fibre leaf green (#2F9E44, #8FD19B). Indigo #4A3AB8 (saffron #F2B441 in
+  dark mode) means "tap here" only: main buttons, "Ate it" and the chosen tab (DR-20). Colour never carries meaning
+  alone: every ring and bar also has a label and a number.
+- **Contrast:** words on the page and in a box pass WCAG 4.5:1, big words and graphics 3:1, in both modes, at every
+  time of day; a test checks every pair (`AppTests/PlaceTests.swift`). On the morning light a warning or a link has a
+  small plate behind it. The glow's readability was judged on the phone (DR-19). `followsTheDay` in `RootView` sets
+  the colours once; a screen uses `.dayPage()`, `.surface()` or `.box`, and `.quiet`, never `Palette.background`,
+  `surface` or `secondary` (a test checks it).
+- **One surface, edge to edge (D12):** the page colour runs the full width of both screens, under the system's
   vertical bar and across the fold. Scrolling content stays inside the safe area (382 pt wide closed), so nothing sits
   under a button; this is Apple's "full-width background with inset content" pattern
   (`~/.claude/reference/iphone-duo.md`, section 3a). There is no divider line, no second background colour and no
@@ -870,15 +909,16 @@ text style. Items marked "pending" wait for a later design decision in this revi
 
 | Use | Font | Size and weight | Text style |
 |---|---|---|---|
-| Page title ("Today", "Week", "Food", "Me"; owner, 9 Dec 2026, replaces the upper-case greeting line) | Bricolage Grotesque | 32 pt bold | `.largeTitle` |
-| Page line under the title (greeting and date, "No plan yet.", "11 foods", "Logged days: 6 of 10") | SF Pro | 15 pt regular, `secondary` | `.subheadline` |
-| Section title ("Today's plan", "Recent") | Bricolage Grotesque | 20 pt bold | `.title3` |
-| Answer line on the "What do I eat now?" card | Bricolage Grotesque | 22 pt bold | `.title2` |
-| Slim numbers line; row titles; buttons | SF Pro | 17 pt semibold | `.headline` |
+| Page title ("Eat now", "Today", "Plan", "Shopping", "Recipes", "Me") | Bricolage Grotesque | 34 pt bold | `.largeTitle` |
+| Page line under the title (the meal, the date, "11 to buy", "Logged days: 6 of 10") | SF Pro | 15 pt regular, `secondary` | `.subheadline` |
+| Food's name on Eat's card (DR-31) | Bricolage Grotesque | 30 pt bold | `.largeTitle` |
+| Section title ("Eaten", "My recipes") | Bricolage Grotesque | 20 pt bold | `.title3` |
+| Answer line on a sheet | Bricolage Grotesque | 22 pt bold | `.title2` |
+| Row titles; buttons | SF Pro | 17 pt semibold | `.headline` |
 | Body | SF Pro | 17 pt regular | `.body` |
 | Row detail, chips | SF Pro | 15 pt regular / medium | `.subheadline` |
 | Small labels | SF Pro | 13 pt regular | `.footnote` |
-| Ring centre number (open screen) | SF Pro | 22 pt bold | `.title2` |
+| Ring centre number | SF Pro | 22 pt bold | `.title2` |
 
 Every number uses fixed-width digits. Leading alignment everywhere; only labels inside buttons are centred.
 
@@ -887,46 +927,60 @@ column; owner, 9 Dec 2026); 16 pt side margins inside the content area (382 pt c
 inside a group;
 list rows at least 56 pt tall.
 
-**Corners:** boxes and list surfaces 22 pt; buttons 14 pt; chips and the Logged bar fully round; thumbnails 10 pt;
+**Corners:** boxes and list surfaces 22 pt; buttons 16 pt (54 pt high); chips and the Logged bar fully round; food
+pictures a third of their size;
 sheets use the system's shape.
 
-**Depth:** light mode: the two boxes (DR-15) and the list surfaces are white with a 1 pt edge in #E3E5EE and a soft
+**Depth:** light mode: boxes and list surfaces are white frosted glass (DR-44) with a 1 pt edge in #E3E5EE and a soft
 offset shadow (y 2 pt, blur 8 pt, ink at 6%), so they stay distinct without relying on the shadow alone. Dark mode:
-#28241F on #1C1A17, no shadow. No other shadows, glows or blur, except the system's own glass on the tab bubble.
+#28241F glass on #1C1A17 (blue in the morning), no shadow. No other shadows or blur, except the system's own glass on
+the tab bubble and the shadows under the food on the worktop (DR-42).
 
-**Colour tokens** (values from D11, DR-9)
+**Colour tokens** (values from D11, DR-9; DR-32)
 
 | Token | Light (Daylight) | Dark (Evening Kitchen) |
 |---|---|---|
 | `background` | #F4F5FA | #1C1A17 |
 | `surface` (boxes, list surfaces) | #FFFFFF | #28241F |
 | `ink` | #1B1E2B | #F5F1EA |
-| `secondary` | #5C6178 | #BDB4A6 |
+| `secondary` (quiet words in a box, DR-44: stronger, because a box is frosted glass) | #444A5E | #BDB4A6 |
+| `skyQuiet` (quiet words on the page, DR-41: stronger, because the page is stone) | #3A3F52 | #D6CFC3 |
 | `edge` | #E3E5EE | none |
 | `action` (main buttons, Ate it, chosen tab) | #4A3AB8 | #F2B441 |
+| `link` (words to tap: "Swap", "Save") | #4A3AB8 | #F2B441 |
+| `pill` (behind those words) | #F1EFF9 | white at 8% |
+| `track` (the empty part of a ring or bar) | ink at 10% | white at 18% |
 | `calories` | #E0522D | #F4876A |
 | `protein` | #1F6FC5 (DR-20) | #8DB6FF (DR-20) |
 | `fibre` | #2F9E44 | #8FD19B |
-| `warning` | #B3261E | #FF5C5C |
-| `caution` ("unclear", "Not checked yet"; from the approved mockups) | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
-| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 (DR-19: judged on the phone) | morning #244970 (owner, 11 December 2026), #2B3138, #3A2F4A |
-| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #5C6178, #5C6178, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
+| `warning` (on `warningFill` where it stands on the page) | #B3261E on #FDE7E5 | #FF5C5C on #4A1212 |
+| `caution` on `cautionFill` ("unclear", "Not checked yet") | #8A5200 on #FFF1D6 | #F2C46B on #3A2E16 |
+| glow (morning, midday, evening) | #FFC48A, #BFDDFB, #C9C2F5 | morning #244970, #2B3138, #3A2F4A |
+| Every screen in the morning: page, boxes, quiet text in boxes, quiet text on the page, yellow light, rose it fades through | #F4F5FA, #FFFFFF, #444A5E, #3A3F52, #FFF6E8, #FFC48A | #17304C, #1F3B59, #E4E8ED, #FFFFFF, #FFCC50, #F8706C |
 
 **Shared parts**
 
-1. **Answer card:** a box; small heading "What do I eat now?"; the answer line; one detail line (minutes, washing up,
-   what it adds); "Ate it" (filled, `action`) and "Something else" (outlined); "Ideas from my fridge" as a text link.
-2. **List row:** 36 pt thumbnail, title, detail line, and at the trailing edge an outlined "Ate it" capsule (to eat)
-   or a tick with secondary-colour text (eaten).
-3. **Recent chip:** capsule with a 28 pt thumbnail, name and amount; the row scrolls sideways.
+1. **Eat's card (DR-31, DR-32):** a box in the middle of the page: one picture across its top (150 pt high), the food's
+   name, a quiet line for what goes with it, "459 kcal · 23 g protein"; "Ate it" (filled) and "Something else"
+   (outlined).
+2. **List row:** 42 pt food picture, title, detail line, and at the trailing edge a capsule ("Swap", "Ate it") or a green
+   tick (eaten).
+3. **Big tile (DR-31):** 104 pt high, a strong colour with a white picture and one or two white words ("Type it", "Scan",
+   "Ideas from my fridge").
 4. **Check and log sheet:** a half-height sheet (DR-7): name and source, amount buttons, what it adds, time, and a
    full-width "Log it" (or "Save" and "Delete", DR-13).
-5. **Logged bar:** a capsule above the bottom buttons, `ink` background in light mode and `surface` in dark, with
-   "Undo" and "Change amount"; 5 seconds.
-6. **Ring (open screen):** 96 pt across, 10 pt stroke, its track the same colour at 15%, the number in the centre and
-   the label with its target under it ("48 of 50 g protein", DR-27). Closed screen: the slim numbers line instead (DR-1).
+5. **Logged bar:** a capsule above the bottom buttons with "Undo" and "Change amount"; 5 seconds. 15 pt semibold; the
+   food's short name ("Spinach 90 g"), at most two lines, a long name cut in its middle so the amount always shows; the
+   two buttons never wrap. A solid fill, so nothing shows through it.
+6. **Ring (DR-31: on the closed screen too):** 104 pt across, 13 pt stroke, its track in `track`, the number in the centre
+   and the label with its target under it ("48 of 50 g protein", DR-27). In light mode the rings stand in a white box.
 7. **Warning bar:** label, value ("6.4 g of 6 g") and bar, all in `warning` with a warning symbol once a limit passes
    (DR-9).
+8. **Day circles (Plan, DR-31):** 46 pt, a 4.5 pt ring that fills with how close the day is to its targets, the date
+   inside and the day's letter under it; the chosen day is filled with `action`. At the accessibility sizes they scroll sideways.
+9. **Pinned bottom buttons ("Log food", "Add to this week"):** 8 pt above and below. Nothing is behind them (DR-45):
+   the stone shows there, and the page's rows fade out over the 28 pt above them, so no row shows through.
+10. **Search field:** its hint is in `secondary` (`prompt: .quiet(...)`), not the system's paler grey.
 
 **Movement:** DR-17.
 
@@ -945,15 +999,259 @@ if something does need explaining, explain it in as few words as possible"):**
 - Check: an app test fails on any screen text over 8 words, unless it is on the test's short allowed list (Design T17).
 
 **Large text (DR-22):** at the accessibility text sizes (`dynamicTypeSize.isAccessibilitySize`), side-by-side
-items stack and nothing is ever cut off: the slim numbers line becomes one line per nutrient; the Recent row becomes
-a short vertical list (the first 5, then "More"); "Ate it" and "Something else" stack; "Type it" and "Scan" stack;
-on the open screen the rings become labelled number rows. The page scrolls instead of truncating. Text is never
+items stack and nothing is ever cut off: the rings become labelled number rows; "Ate it" and "Something else" stack;
+"Type it" and "Scan" stack; a row's button goes under its words. The page scrolls instead of truncating. Text is never
 capped.
 
 **Accessibility rules (DR-23): not set for now (the owner: "We don't need to worry about accessibility for now. I
 have no special needs.").** No VoiceOver labels, 44 pt tap-area minimum or Reduce Transparency rule is required in
 the first version. Two related rules stay because they were approved on their own: Reduce Motion wins (DR-17) and
 large text stacks (DR-22). Colour never carries meaning alone (Look and colour) also stays.
+
+### Changes after the owner's review (14 December 2026)
+
+The review is `docs/reviews/2026-12-14-app-review.md` (changes R1 to R26). The owner's answers, 14 December 2026: BBC
+Good Food "A" (the phone finds the ideas); the lazy score "B" (tonight's work, plus a point when one cook gives several
+meals); the look "B, photorealistic though rather than emojis", then "make sure that the images look classy and the
+background has a nice texture to it, as though the work surface has texture"; and "B": build all of it. Where a rule
+here differs from a rule above, this one wins.
+
+**N17. BBC Good Food ideas, found by the phone (R1).**
+- **Why:** Anthropic's search cannot read BBC Good Food (Open Question 7), so the weekly hunt never offers it. The
+  phone reads the site itself: no AI, no cost, and nothing about the owner is sent.
+- **What it reads:** once in each hunt week (from Sunday 16:00, N13), at the first open: three list pages
+  (`/recipes/collection/quick-and-easy-family-recipes`, `/recipes/collection/one-pot-recipes`,
+  `/recipes/collection/quick-and-healthy-recipes`), then at most 12 recipe pages it has not seen (4 from each list, in
+  the list's order), one at a time, a second apart.
+- **Which links count:** only `https://www.bbcgoodfood.com/recipes/<one name>` (never `collection` or `category`),
+  after the same safe-link check as a copied page.
+- **What it keeps:** an idea needs a name and at least 2 ingredient lines in its `Recipe` data (an app-only recipe has
+  none, so it is dropped). A "never" or "not keen on" food in the name or the ingredients drops it. The easiest 3 are
+  kept, by N18's score from the page's preparation minutes and its count of ingredients (the washing up is not
+  known). The reason on the card comes from the page: "15 min prep".
+- **Where they show:** in "New this week", one site after another with the hunt's ideas, so no site fills the row: at
+  most 5 from the hunt and 3 from BBC Good Food. "Save" copies one like any idea (E19).
+- **Stored** as a hunt record whose run ID starts `site:` (no new stored field, E26). Its links join the seen links, so
+  none comes twice. The hunt's own timing reads only records without `site:`.
+- **When:** Me > Weekly recipes > "BBC Good Food" is on (it starts on; this phone only); targets are on (DR-26); never
+  in sample mode. It needs no key, so it also runs with the hunt off.
+- **Faults:** no signal or a refused page: nothing is shown and nothing is said; the next open tries again, at most 4
+  times a week (E17's count; no signal is not a try, N12).
+- **Terms (read 14 December 2026):** the site's terms are Immediate Media's
+  (`https://www.immediate.co.uk/terms-and-conditions/`): the content is for "your own personal and non-commercial
+  use". No clause about automatic reading was found. `robots.txt` allows `/recipes/` pages and forbids `/search` and
+  `/api/`. The phone reads at most 15 pages a week. For each of the 3 ideas it keeps what it keeps for any idea
+  (N13): the link, the name, its own reason, and the page's ingredients, method and picture link, for the owner's two
+  lists and the look before "Save". A recipe is copied only when the owner taps "Save".
+- **Pages that give no idea** (no recipe data, or a food on the owner's lists) are remembered on this phone (the
+  newest 300) and not read again. The lists hold about 65 recipes, so after about 5 months they may give nothing new;
+  then nothing is shown and nothing is said (`TODOS.md`).
+- **N13, one more rule (R2):** a hunt offers at most 3 ideas from one site (`tools/hunt/prompt.txt`).
+
+**E62. A list page is not a recipe (R3).** A page whose `Recipe` data has no method, and fewer than 2 ingredient
+lines or more than 40, gives "No recipe on this page." with no AI call. (A BBC Good Food list page names itself one
+`Recipe` with every ingredient of every recipe on it: 77 lines and no method, 14 December 2026.)
+
+**N18. The lazy score (R10, owner's choice B; closes Open Question 8).** 1 to 10, worked out on the phone from facts it
+already has, so saved recipes get it at once.
+- Start at 10.
+- Hands-on minutes: take off 1 for each 6 minutes, 5 at most.
+- Washing up: the first 2 things are free; take off ¾ for each one more, 3 at most.
+- Ingredients: the first 6 are free; take off 1 for each 5 more, 2 at most. A line marked negligible (a pinch of
+  spice) or "to serve" does not count.
+- Add 1 when it freezes well and serves 3 or more: one cook, several meals.
+- Round to a whole number, never under 1, never over 10. Food from the pack (no work, nothing to wash) stays 10.
+- **What counts as washing up (R13):** the recipe check counts pans, pots, trays, bowls and machines; never cutlery,
+  a knife or a board. Only new copies get this count.
+- Its place in the Planner and Eat's card is as before (N7, N15: it only breaks ties).
+
+**N19. Fixed amounts when the page gives none (R5).** A line with no amount and no measure ("olive oil", "salt and
+pepper") gets the phone's amount, so each try gives the same figure: oil is 1 tablespoon (14 g, E37) and salt is a
+pinch (N2). Never for a "to serve" line, a spray, or a line with a number of its own. Any other food with no
+amount stays the AI's estimate.
+
+**N20. Fixed UK weights for counted foods (R6).** N2's rule for the sweet potato, the pepper and the garlic clove now
+covers every counted food with a published weight that the pages found agree on (read 14 December 2026; each source
+and its words are in `Measures.wholeItems`):
+- onion 150 g (small 60 g, large 240 g), tomato 85 g, celery stick 30 g, spring onion 10 g, egg 50 g without its shell
+  (the Scottish Government's Parent Club recipes; the NHS portion counts agree for the tomato, celery and spring onion);
+- baking potato 180 g and a medium slice of bread 36 g (British Dietetic Association);
+- chicken breast 160 g raw (British Nutrition Foundation);
+- stock cube 10 g (Knorr's pack), an Oxo cube 5.9 g (Oxo's pack).
+- **The phone also says the weight's state**, so the AI's word cannot change the figure: an onion and a sweet potato
+  are as bought (the peel comes off, E55); the others are weighed as eaten.
+- **Left to the AI**, because the pages found do not agree or give no weight: carrot, potato, parsnip, leek, courgette,
+  lemon, lime, chilli, shallot, mushroom, banana, apple, cucumber, bacon, a piece of ginger. The Food Standards
+  Agency's "Food Portion Sizes" book has no page that can be opened.
+- A size word other than medium (but for the onion), a pack ("1 bunch"), or a weight on the line also leaves it to the
+  AI, as before.
+
+**N21. The phone decides when to drain (R7).** A weight is drained (E55's shares) only when the line itself says tin,
+can or jar. The AI's word "as bought" alone never drains: a plain "100g olives" stays 100 g.
+
+**E55, two fixes from the accuracy test of 14 December 2026.**
+- **Fresh beans are not dried beans.** Green, runner, French, broad, fine, string, dwarf and flat beans, edamame,
+  beansprouts and baked beans never get the dried-beans yield (2.5), and neither does a food called fresh ("fresh egg
+  noodles"). Before: "100g green beans" with a boiled food was counted as 250 g. One rule (`Yields.dryYield`) now
+  serves the counted weight, the short list of foods, the state word and the shopping list.
+- **A peel or a stalk comes off only the chosen food.** "Salt and freshly ground black pepper" with the food "Salt" is
+  not a pepper to trim. Before: its pinch of salt lost 15%.
+
+**DR-35. My recipes: a sort, and what makes the score (R11, R12).** One small menu on "My recipes": Newest, Laziest,
+Quickest (the page's preparation and cooking minutes together; a recipe with no times comes last). The phone keeps
+the choice. A recipe's page shows what the score counts: "15 min · 5 to wash · 8 ingredients".
+
+**DR-36. Say why an amount differs (R4).** An ingredient row keeps the page's own words first. Under them, the
+counted weight says why it differs: "246 g drained", "900 g peeled", "17 g cube", "500 g cooked". One word, no
+sentence.
+
+**DR-37. Servings, not grams (R8, R9).**
+- A recipe is logged in servings: the amount buttons are ½, 1, 1½ and 2. Eat's card, the Logged bar and the Eaten
+  list say "1 serving", not "232 g" (a serving's counted weight leaves out water, so a soup's grams looked wrong).
+  The stored entry keeps its grams and figures (E2, E26: no new field).
+- When the page gives a range ("Serves 4 to 6"), the serving button keeps the page's words: "Serves 4 · page 4 to 6".
+  The first number is used until the owner picks.
+
+**DR-38. A recipe's page: ingredients and method first (R14, R15).** Order: photo, name and source, the chips, any
+warning about the figures, one line of figures ("264 kcal · 15 g protein"), ingredients, method, then the table of
+figures, then "Log it". Phone open: ingredients on the left, method on the right, one each side of the fold; the photo
+is a band across the top, never the whole screen.
+
+**DR-39. One home for foods, one for food rules (R16, R17).** "My foods" is a row on the Recipes tab, under "My
+recipes" (was Me). Me has one row "Food rules", with both lists on its page: "Never" (was Me > Settings) and "Not keen
+on" (was Me > Weekly recipes).
+
+**DR-40. Past days on Today; search in "Log food" (R18, R19).**
+- Today's date has an arrow each side: back one food day at a time, as far as 6 days, and forward to today. A past
+  day shows its rings and its "Eaten" list, to change or delete (DR-13). Plan's "Last week" page is gone.
+- The "Log food" sheet has the search box itself (the phone's own search, no AI). Results take the place of the tiles
+  and "Recent"; a tap opens Check and log, as in "Type it".
+
+**DR-41. A worktop under every page (R20).** The page is a kitchen worktop seen from above: honed stone (the owner,
+14 December 2026: "a nice texture to it, as though the work surface has texture"). Three grey tiles lie over the page
+colour and its glow, so the stone takes each time of day's colour (D11) and the light falls on it:
+
+| Tile | Repeats every | Deepest mark, light mode | Dark mode |
+|---|---|---|---|
+| Fine grain | 256 pt | 5% | 3.6% |
+| Small flecks (2 to 4 pt) | 640 pt | 10% | 8% |
+| Soft clouds and long thin veins | 1024 pt | 7% | 5.5% |
+
+The three sizes differ, so the eye finds no pattern that repeats. The marks are dark on the light page and pale on the
+dark page; a tile holds only black or white. `tools/worktop/grain.py` makes the tiles.
+
+**The stone's photograph (changed 14 December 2026).** The owner, after the third trial of DR-42: "The background still
+doesn't look very textured ... as though the food is scattered across some kind of tabletop." A real-looking picture of
+pale honed stone lies under the three tiles, as wide as the screen, with no repeat. It is grey only: it darkens the
+light page's own colour and lightens the dark page's, so the stone keeps each time of day's colour (D11).
+`tools/worktop/stone.swift` makes the two pictures (`worktopStone`; mean 88% white for the light page, 6% for the dark
+page) from one picture that AI made from general words.
+
+Sheets, the bands of buttons at the bottom of a page, the plate behind words to tap on the page, and the tab bar stay
+plain: their words never stand on the stone. Boxes are frosted glass (DR-44): the stone under them is out of focus.
+With "Increase Contrast" on, the page is plain. Quiet words on the page are stronger than in a box: #3A3F52 in light
+mode, #D6CFC3 in dark mode (the morning's dark page keeps white).
+
+**The contrast rule (changed 14 December 2026).** The test reads the photograph and the tiles themselves. It checks
+every word on the page on: the plain colour; the stone (the photograph's mean); the stone's worst 1% (the darkest on
+the light page, the lightest on the dark page); and the stone with every tile's deepest mark on one point. Ink: 4.5 to
+1 on all of them. Quiet words: 4.5 to 1 on the plain colour and on the stone, and 3 to 1 on the stone's worst points,
+which are specks smaller than a letter's stroke. The same holds on the glow at its strongest. Before the photograph
+the rule was 4.5 to 1 on the tiles' worst point (3 to 1 on the glow). To keep 4.5 to 1 on the stone under the glow,
+quiet words on the light page went from #444A5E to #3A3F52.
+
+**DR-42. Food on the worktop (R21; changed 14 December 2026, after four trials that the owner judged by eye).**
+Real-looking food lies on the stone, as in a food photograph from above (the owner: "lay-flat food images ... a little
+messier").
+
+- **Two corners of the screen.** One group lies in the top right corner of the screen itself, behind the camera and
+  the clock ("move it all the way over to the top right corner of the phone"; on the open phone, the corner of the
+  whole screen). One group lies in the bottom left corner. The screen's edges cut both. Like lies with like, with bare
+  stone between (the third trial was "too tightly packed ... weirdly interspersed"). A tab's page and a page opened
+  from a tab have both groups; the other full pages have the bottom left one. On the open phone the bottom left group
+  is 1.2 times larger. On Eat the bottom left group lies above the band with "Log food", so the band does not hide it.
+- **Small bits** ("bits and pieces and crumbs ... just spread around the place", "a bit more random"): eight small
+  pictures for each time of day, each a small spill and a few strays. About one copy for each 26,000 square points
+  lies at a place, a turn and a size that a fixed chance picks. A page looks the same each time, and no pattern repeats.
+- **The time of day:** breakfast things in the morning (04:00 to 11:00: strawberries, blueberries, mint; oranges,
+  almonds, oats), fresh things at midday (to 17:00: tomatoes on the vine, basil; lemons, olives, salt), things for
+  cooking dinner in the evening (garlic, chillies, rosemary, shallots; red onion, mushrooms, thyme).
+- **One light** ("a soft diffuse light coming from a single direction so that all of the food looks like it's lit in
+  the same way"): a window at the top left. The pictures are lit from there. Each large piece throws two shadows on
+  the stone: a tight one where it touches (black at 34%, blur 1.5 pt) and a long soft one to the bottom right (26%,
+  blur 11 pt, 10 pt right, 11 pt down). The small bits throw one short shadow (22%).
+- **Dark mode** (the owner: not a dimmer picture; "deeper shadows on the food ... it needs to not look as though the
+  food has been superimposed on the tabletop. It needs to look as though it belongs there"): each picture has its own
+  dark-room version, with less light and deep shadows on the far side of each piece. The shadows on the stone are
+  deeper too (80% and 62%; small bits 70%). The dark-room version of the small bits has no window side, because the
+  app turns each bit.
+- **Words never stand on food.** Every word on the bare page tells the page where it stands. No small bit lies under
+  words: a soft clear space opens round each line (6 pt of room). Where words cross a large piece (a long page that
+  scrolls, very large text), a small plate in the page's colour comes under them, as under words to tap. Boxes lie
+  over the food.
+- **One scale.** A picture is shown at 3x, at about 10 points for each centimetre of real food, so a lemon beside a
+  tomato has a lemon's size.
+- With "Increase Contrast" on there is no food. No picture, no food: never an emoji in its place.
+- The pictures are made by AI (the picture maker in Codex) from general words only, then cut out, lit and darkened on
+  this Mac (`tools/worktop/README.md`). None is another person's photo (the repository is public).
+
+**As built, 14 December 2026:** in the app for the three times of day, light and dark. This replaces the row of
+ingredients beside each page's title (Claude's first choice for DR-42), which is removed.
+
+**DR-43. Eat's card for a plain food: the food on a plate (R22).** A food with no photo of its own shows a real-looking
+picture of that kind of food on a plate, from above, in place of the emoji on a tint. There are about twenty kinds
+(soup, sandwich, pasta, curry, salad, eggs, porridge, yogurt, fish, fruit and more), not one for each food. The small
+squares in lists keep their emoji (DR-31). No picture for a kind: the emoji, as before. **As built, 14 December 2026:**
+the card looks for the picture; the pictures are not made yet, so the card shows the emoji.
+
+**DR-44. Boxes are frosted glass (the owner, 14 December 2026).** "Can we also make all of the cards very
+semi-translucent so that the background slightly shows through them and is diffused? I don't want to do it to the point
+where it affects readability, but I find the elements on the screen stick out a little bit too much now that we have a
+good background." A box is the system's thinnest frosted glass with the box's own colour over it at 75%. What lies
+under it (stone, food) shows through a little, out of focus. The owner saw two levels side by side (85% and 70%) and
+chose "B", the more see-through one. The words in a box set the limit. The contrast test puts the stone, and the
+darkest and the lightest 24-point patch of that time of day's food, behind a box; ink, quiet words, caution words and
+words in the "tap here" colour must still have 4.5 to 1. So: the "tap here" words hold the level at 75% (at 70% they
+have 4.2 to 1 over the darkest food), and quiet words in a box are darker in light mode: #444A5E (they were #5C6178,
+which has 3.2 to 1 there). The small plate behind words to tap in a
+box ("Swap") keeps the box's plain colour under it. The rows of system lists are the same glass. Small round buttons
+and text fields stay plain. With "Reduce Transparency" or "Increase Contrast" on, a box is plain.
+
+**DR-45. No band behind pinned buttons (the owner, 14 December 2026).** On the open phone a plain band behind "Log
+food" ended in the middle of the screen: "quite a jarring vertical line ... The background is so nice that it should
+be more visible and not jarring in that way." So buttons pinned under a page that scrolls ("Log food", "Add to this
+week", the Logged bar, "Save", "Add", "Start") have nothing behind them: the stone shows there, as on the rest of the
+page. The page's rows fade out over the 28 points above the pinned buttons, so no row shows under them; with nothing
+pinned, the rows fade out in the same way at the screen's bottom edge. Only the rows fade: the page, its stone and its
+food do not. The plate behind a word that crosses food (DR-42) fades with its word. The food in the bottom left corner
+lies above the pinned buttons, and no small bit of food lies under them. This is for every screen and sheet.
+
+**DR-46. The owner chooses light or dark (the owner, 14 December 2026).** "I'd like a way to choose whether or not I
+use light or dark mode rather than have it automatically happen." Me > Settings has "Appearance" with three choices:
+"Auto" (the app follows the phone; the default), "Light" and "Dark". The choice is for the whole app, with its sheets.
+The phone keeps it: it is not in the stored data and not in iCloud. The time-of-day colours and the food follow the
+choice. A page shared from another app (the share sheet) still follows the phone.
+
+**Depth, changed for DR-42 and DR-44:** each piece of food throws its shadows on the stone (DR-42). Boxes are frosted
+glass (DR-44). Nothing else gains a shadow or blur.
+
+**DX19. Tools (R23 to R25).** The online tests run once for each push: on a pull request, and on `main`. The commit
+guard still runs on every push to every branch: it is quick, and a private file must be seen at once. The swipe test
+taps "Undo" as soon as it shows: the bar lasts 5 seconds, and a tap as it left did nothing (as built: 5 runs of 5 pass,
+14 December 2026). `tools/show-screen.sh` takes pictures until two in a row are the same, so a slow first launch is
+never a picture of the home screen. With `EZFEED_DISPLAY=inner` and a closed Duo simulator it prints one fix line
+(`SHOW_SCREEN_CLOSED`); no `simctl` command opens the hinge, so the tool cannot open it itself. A phone with one
+screen gets `SHOW_SCREEN_ONE_SCREEN`.
+
+**DX20. Two machines for the app tests, one second try for a tap test (16 December 2026).** On GitHub a good run of the
+app tests needed about 32 of its 35 minutes, and GitHub's machine sometimes stops for 1 to 3 minutes in the middle of a
+tap test, a different one each time. So two machines share the tests: part 1 runs the app tests and the tap suites
+named in `.github/workflows/ci.yml`; part 2 runs every other tap suite, so a new suite always runs. A tap test with no
+pass gets one second try, and the run's page then shows a warning with its name (`tools/ci/tap-tests.py`; Xcode's own
+second try leaves out a test that went over its time). The run passes only when every tap test has passed. A test that
+needs a second try again and again has a fault: fix it. The app tests get no second try: they find real faults.
+
+**E63. A recipe's stored lines are read once (R26).** The decoded lines are kept until the stored text changes.
 
 ## Open Questions
 
@@ -985,8 +1283,10 @@ large text stacks (DR-22). Colour never carries meaning alone (Look and colour) 
    `Recipe` data, so the phone cannot check its ingredients without AI). Left out: BBC Good Food (Anthropic's search cannot read it); BBC Food, Jamie
    Oliver, Olive, Mob and Good Housekeeping (their robots.txt names Claude or Anthropic); delicious. (refuses the
    download); Love Food Hate Waste (no recipe data). The owner can still copy a page from any site. Each site's written
-   terms were not read.
-8. **The lazy score's exact rules** (hands-on minutes, pans, washing up, waiting time).
+   terms were not read. **Changed 14 December 2026 (owner's choice A): the phone itself finds BBC Good Food ideas, with
+   no AI; its terms were read (N17).**
+8. **The lazy score's exact rules** (hands-on minutes, pans, washing up, waiting time). **Decided (14 December 2026,
+   owner's choice B): rule N18.**
 9. **Model per job:** starting choices are in rule N11 (Claude Haiku 5.5 for typed meals and packet matching, Claude
    Sonnet 5.5 for recipe checks, photos and the hunt). Confirm by cost and quality tests.
 10. **Weight-loss wording:** the rules are set (rule N5); open is checking each figure and screen's wording against
@@ -2021,6 +2321,10 @@ question "A) Check all 7 areas"). Prior learnings applied: no-monochrome-mockups
 | DR-28 | 7E: AI cost in the app | Owner's own answer: "Hidden somewhere". One "AI use" page inside Me > Settings, not on the Me page | Screens, "AI cost, hidden in Settings" |
 | DR-29 | 7F: Where "AI is paused" shows | C) Only in Settings: top of the "AI use" page; AI badges say "Waits" with no reason on screen | N12; Screens, "AI cost, hidden in Settings"; Sections 2, 8 and 11 |
 | DR-30 | Owner's instruction after the reviews (8 December 2026): too much explaining | "all explainer text throughout the app is kept to a minimum ... explain it in as few words as possible" | Design rules, "Words"; every message in Parts, N1-N15 and Screens shortened; Design T1, T16, T17 |
+| DR-31 | Owner, 11 December 2026: the screens are too busy, hard to tell apart and not colourful enough | A) Five tabs, strong colour (B: four tabs with softer colour, C: today's tabs with fewer parts were not chosen) | Screens (five tabs, Eat, Today, Plan, Shopping, Recipes, Me), Duo poses, Look and colour, Design rules. Replaces DR-1, DR-4, DR-5, DR-6, DR-8 and the time-of-day page on every screen |
+| DR-32 | Owner, 11 December 2026, on the phone after DR-31: the recipes show made pictures, not their own photos; Eat's card splits its picture into three; a colour for every tab "went a bit overboard" | Keep the five tabs. The time-of-day colours come back (morning, midday, evening; D11, DR-19). The new recipes' cards load the photo from the recipe's page. Eat's card has one picture across its width: the recipe's own photo, else the food's picture | Look and colour; Eat's card (shared part 1); Recipes tab |
+| DR-33 | Owner, 11 December 2026: "New this week" cuts off half a card. Open: the cards across the whole inner screen, "My recipes" under them. Closed: options asked | Closed: one whole card at a time, with dots (option A of A to D), and the owner's own change: left and right arrows, so it is clear the cards move. Open, as the owner asked; "My recipes" in two columns round the fold (Claude's choice: no words on the fold). Laptop pose: two cards | Recipes tab |
+| DR-34 | Owner, 11 December 2026: a label photo said "Reading later" for hours. The AI had read it 3 times and found no values each time; the app then stopped trying, and the row never changed | A) say "Can't read the label." at once, with "Photograph again", and send sharper photos (option A of A and B). The AI package caps a photo at about 1.15 million pixels (the app already sent 1.08 million), so "sharper" is Claude's choice: keep only the part with printed words (Apple's Vision, on the phone). No signal now uses no try | Scan, My foods |
 
 ### Pass 1: Information architecture (4/10 -> 9/10)
 
